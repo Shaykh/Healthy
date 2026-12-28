@@ -9,6 +9,7 @@
     "en"
   ],
   "defaultLocale": "fr",
+  "loginTheme": "seneya-pro",
   "localizationTexts": {
     "fr": {
       "loginOtpOneTime": "Code à 6 chiffres affiché par votre application d’authentification (FreeOTP, Google Authenticator ou Microsoft Authenticator), configurée lors de votre première connexion"
@@ -47,6 +48,19 @@
   "quickLoginCheckMilliSeconds": 1000,
   "browserFlow": "pro-browser",
   "registrationFlow": "pro-registration",
+  "resetCredentialsFlow": "pro-reset-credentials",
+  "eventsEnabled": false,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "attributes": {
+    "adminEventsExpiration": "157766400"
+  },
+  "webAuthnPolicyPasswordlessRpEntityName": "Seneya Pro",
+  "webAuthnPolicyPasswordlessRpId": "auth.recette.seneya.local",
+  "webAuthnPolicyPasswordlessUserVerificationRequirement": "required",
+  "webAuthnPolicyPasswordlessRequireResidentKey": "Yes",
+  "webAuthnPolicyPasswordlessResidentKey": "required",
+  "webAuthnPolicyPasswordlessPasskeysEnabled": true,
   "roles": {
     "realm": [
       {
@@ -466,7 +480,7 @@
         "subComponents": {},
         "config": {
           "kc.user.profile.config": [
-            "{\n  \"attributes\": [\n    {\n      \"name\": \"username\",\n      \"displayName\": \"${username}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    },\n    {\n      \"name\": \"email\",\n      \"displayName\": \"${email}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      }\n    },\n    {\n      \"name\": \"firstName\",\n      \"displayName\": \"${firstName}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      }\n    },\n    {\n      \"name\": \"lastName\",\n      \"displayName\": \"${lastName}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      }\n    },\n    {\n      \"name\": \"establishments\",\n      \"displayName\": \"Establishments (JSON)\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    },\n    {\n      \"name\": \"professional_id\",\n      \"displayName\": \"Professional identifier\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    }\n  ],\n  \"groups\": []\n}"
+            "{\n  \"attributes\": [\n    {\n      \"name\": \"username\",\n      \"displayName\": \"${username}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    },\n    {\n      \"name\": \"email\",\n      \"displayName\": \"${email}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      }\n    },\n    {\n      \"name\": \"firstName\",\n      \"displayName\": \"${firstName}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      }\n    },\n    {\n      \"name\": \"lastName\",\n      \"displayName\": \"${lastName}\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      }\n    },\n    {\n      \"name\": \"establishments\",\n      \"displayName\": \"Establishments (JSON)\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    },\n    {\n      \"name\": \"professional_id\",\n      \"displayName\": \"Professional identifier\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    },\n    {\n      \"name\": \"mfa_logout_pending\",\n      \"displayName\": \"Sessions to close (second factor just required)\",\n      \"validations\": {},\n      \"permissions\": {\n        \"view\": [\n          \"admin\"\n        ],\n        \"edit\": [\n          \"admin\"\n        ]\n      }\n    }\n  ],\n  \"groups\": []\n}"
           ]
         }
       }
@@ -491,6 +505,13 @@
       "alias": "pro-registration-password",
       "config": {
         "always_set_password_on_register_form": "true"
+      }
+    },
+    {
+      "alias": "no-passkey-used",
+      "config": {
+        "credentials": "webauthn-passwordless",
+        "included": "false"
       }
     }
   ],
@@ -541,7 +562,7 @@
     },
     {
       "alias": "pro-browser",
-      "description": "Seneya professional sign-in: password, TOTP mandatory for privileged roles (D6)",
+      "description": "Seneya professional sign-in: passkey, or password and TOTP (mandatory for privileged roles) (D6, D16)",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -594,12 +615,147 @@
           "priority": 30,
           "userSetupAllowed": false,
           "flowAlias": "pro-browser-otp-optional"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 40,
+          "userSetupAllowed": false,
+          "authenticator": "healthy-propose-passkey"
         }
       ]
     },
     {
       "alias": "pro-browser-otp-mandatory",
       "description": "TOTP required (and enrolled at first sign-in) for mfa_required",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "mfa-required-role"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 15,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-credential",
+          "authenticatorConfig": "no-passkey-used"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    },
+    {
+      "alias": "pro-browser-otp-optional",
+      "description": "TOTP asked when the user enrolled one",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "mfa-not-required-role"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-user-configured"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 25,
+          "userSetupAllowed": false,
+          "authenticator": "conditional-credential",
+          "authenticatorConfig": "no-passkey-used"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "authenticator": "auth-otp-form"
+        }
+      ]
+    },
+    {
+      "alias": "pro-reset-credentials",
+      "description": "Forgotten password: the mailbox alone never opens a session nor replaces the second factor (D16)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticator": "reset-credentials-choose-user"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "authenticator": "reset-credential-email"
+        },
+        {
+          "authenticatorFlow": true,
+          "autheticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "flowAlias": "pro-reset-otp-mandatory"
+        },
+        {
+          "authenticatorFlow": true,
+          "autheticatorFlow": true,
+          "requirement": "CONDITIONAL",
+          "priority": 40,
+          "userSetupAllowed": false,
+          "flowAlias": "pro-reset-otp-optional"
+        },
+        {
+          "authenticatorFlow": false,
+          "autheticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false,
+          "authenticator": "reset-password"
+        }
+      ]
+    },
+    {
+      "alias": "pro-reset-otp-mandatory",
+      "description": "Current TOTP required, or enrolled first, for privileged roles",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
@@ -624,8 +780,8 @@
       ]
     },
     {
-      "alias": "pro-browser-otp-optional",
-      "description": "TOTP asked when the user enrolled one",
+      "alias": "pro-reset-otp-optional",
+      "description": "Current TOTP required when the account has one",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,

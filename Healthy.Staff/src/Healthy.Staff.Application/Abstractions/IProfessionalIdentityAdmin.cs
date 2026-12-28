@@ -18,7 +18,10 @@ public interface IProfessionalIdentityAdmin
     /// <exception cref="IdentityAdminException">Utilisateur introuvable ou Keycloak indisponible.</exception>
     Task SetEstablishmentsAsync(string keycloakUserId, IReadOnlyList<IdentityEstablishment> establishments, CancellationToken cancellationToken = default);
 
-    /// <summary>Attribue (<paramref name="required"/> vrai) ou retire (faux) le rôle de realm <c>mfa_required</c> de l'utilisateur.</summary>
+    /// <summary>
+    /// Attribue (<paramref name="required"/> vrai) ou retire (faux) le rôle de realm <c>mfa_required</c> de l'utilisateur. Au passage de « non exigé » à « exigé », et là
+    /// seulement, les sessions du compte sont fermées : une session ouverte sans second facteur ne doit pas rester valable. Une fermeture échouée est refaite au rejeu.
+    /// </summary>
     /// <exception cref="IdentityAdminException">Utilisateur ou rôle introuvable, ou Keycloak indisponible.</exception>
     Task SetMfaRequiredAsync(string keycloakUserId, bool required, CancellationToken cancellationToken = default);
 }

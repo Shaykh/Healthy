@@ -119,6 +119,10 @@ public sealed class NextAvailabilityRecalculator(
             return none;
 
         var settings = await repository.GetSettingsAsync(cancellationToken);
+        // D5 : sans paiement sur place, l'établissement n'est pas réservable en ligne.
+        if (settings is not null && (settings.IsSuspendedAt(now) || !settings.OnSitePaymentAllowed))
+            return none;
+
         var horizonDays = settings?.BookingHorizonDays ?? SlotCalculator.DefaultHorizonDays;
         var noticeHours = settings?.MinimumNoticeHours ?? SlotCalculator.DefaultMinimumNoticeHours;
         var acts = await repository.ListActsAsync(professionalId, cancellationToken);

@@ -264,4 +264,28 @@ public class AccountViewModelTests
 
         viewModel.GatewayStatusKey.ShouldBe(expectedKey);
     }
+    [Fact]
+    public async Task Given_AnUnlockedDeviceWithoutNetwork_When_Unlocking_Then_TheCachedAppointmentsAreReachableUntilSignOut()
+    {
+        var authentication = new FakeAuthenticationService { NextRefresh = new RefreshResult(RefreshStatus.Unavailable) };
+        var store = new InMemoryTokenStore { Session = new StoredSession("refresh", DateTimeOffset.UtcNow) };
+        var model = new AccountViewModel(new SessionService(authentication, store, new FakeDeviceUnlock()), new ReachableGateway());
+        await model.InitializeAsync();
+
+        model.CanViewOffline.ShouldBeFalse();
+        await model.UnlockCommand.ExecuteAsync(null);
+
+        model.CanViewOffline.ShouldBeTrue();
+        authentication.NextSignIn = new SignInResult(SignInStatus.Succeeded, new AuthTokens("access", "refresh"));
+        await model.SignInCommand.ExecuteAsync(null);
+        model.CanViewOffline.ShouldBeFalse("the account menu already offers the appointments");
+        await model.SignOutCommand.ExecuteAsync(null);
+        model.CanViewOffline.ShouldBeFalse();
+    }
+
+    private sealed class ReachableGateway : Healthy.Mobile.Core.Api.IGatewayHealthChecker
+    {
+        public Task<bool> CheckAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+    }
+
 }

@@ -3,7 +3,13 @@
 
 import { AvailabilityConflict } from '../models/availability-conflict';
 import { ConflictingAppointment } from '../models/conflicting-appointment';
+import { Slot } from '../models/slot';
 export interface Problem {
+
+  /**
+   * Pour `appointment.slot_unavailable` seulement, les trois créneaux libres suivants du même acte (même praticien et même site), le plus proche d'abord (RG-032, D2).
+   */
+  alternatives?: Array<Slot>;
 
   /**
    * Pour `appointment.block_has_appointments` seulement, rendez-vous à traiter (RG-045).
@@ -30,6 +36,11 @@ export interface Problem {
    * Pour `staff.missing_document` seulement, codes des pièces manquantes, que le client traduit (`diploma`, `identity`, `order_registration`, `practice_authorisation`).
    */
   missingDocuments?: Array<string>;
+
+  /**
+   * Pour `appointment.profile_incomplete` seulement, noms des champs de profil manquants (jamais de valeur), même vocabulaire que `PatientProfile.missingFields` ; vide si le profil n'est pas encore connu du service des rendez-vous.
+   */
+  missingFields?: Array<'firstName' | 'lastName' | 'dateOfBirth' | 'gender'>;
   status: number;
   title: string;
   type?: string;

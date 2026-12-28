@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Healthy.E2E.Tests.Seed;
 using Shouldly;
 using Xunit;
 
@@ -18,8 +19,13 @@ public sealed class GatewayE2ETests
         ["patient-api", "staff-api", "billing-api", "inventory-api", "medicalrecords-api", "appointment-api", "notification-api"];
 
     private readonly GatewayE2EFixture _fixture;
+    private readonly ProfessionalPublisher _publisher;
 
-    public GatewayE2ETests(GatewayE2EFixture fixture) => _fixture = fixture;
+    public GatewayE2ETests(GatewayE2EFixture fixture)
+    {
+        _fixture = fixture;
+        _publisher = new ProfessionalPublisher(fixture);
+    }
 
     #region Santé
 
@@ -112,16 +118,15 @@ public sealed class GatewayE2ETests
 
     #region Routage Gateway vers API (requêtes authentifiées)
 
-    // Routes réellement exposées : pas de liste à la racine pour Appointment, MedicalRecords et Notification.
+    // Routes réellement exposées : pas de liste à la racine pour MedicalRecords et Notification (Appointment : voir le parcours « mes rendez-vous » ci-dessous).
     [Theory]
     [InlineData("/api/invoices")]
     [InlineData("/api/v1/invoices")]
     [InlineData("/api/patients")]
     [InlineData("/api/staff")]
     [InlineData("/api/items")]
-    [InlineData("/api/appointments/patient/00000000-0000-0000-0000-000000000001")]
     [InlineData("/api/medicalrecords/patient/00000000-0000-0000-0000-000000000001")]
-    [InlineData("/api/notifications?targetId=00000000-0000-0000-0000-000000000001")]
+    [InlineData("/api/v1/notifications")]
     public async Task Gateway_ProxiesToApi_WhenAuthenticated_Returns200Json(string path)
     {
         var response = await _fixture.GetAsync(path);
@@ -261,106 +266,122 @@ public sealed class GatewayE2ETests
 
     #endregion
 
-    #region Parcours inter-services (Patient, Staff, Appointment, Billing)
+    #region Parcours inter-services (Patient, Staff, Directory, Appointment)
 
+    // Itération 16 (D1) : l'ancien agrégat Appointment et ses routes /api/appointments sont retirés ; la lecture de « mes rendez-vous » passe par la route de la plateforme
+    // (POL-120, jeton du realm patients), et le parcours entre services réserve un créneau de bout en bout. Exige le mode Keycloak.
     [Fact]
-    public async Task CrossService_CreatePatient_ThenCreateAppointment_ThenGetAppointmentsByPatient()
+    public async Task Gateway_ListMyAppointments_WithAPatientToken_Returns200Json()
     {
-        var (patientId, _, _, appointmentId) = await CreateAppointmentAsync();
+        RequireKeycloakMode();
+        var (_, patientToken) = await _publisher.RegisterPatientAsync();
 
-        var getByPatientResponse = await _fixture.GetAsync($"/api/appointments/patient/{patientId}");
+        var response = await _publisher.SendAsync(patientToken, HttpMethod.Get, "/api/v1/appointments/mine");
 
-        getByPatientResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-        using var doc = JsonDocument.Parse(await getByPatientResponse.Content.ReadAsStringAsync());
-        doc.RootElement.EnumerateArray()
-            .Any(e => e.GetProperty("id").GetGuid() == appointmentId)
-            .ShouldBeTrue("Created appointment should appear in GET /api/appointments/patient/{patientId}");
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (response.Content.Headers.ContentType?.MediaType ?? "").ShouldContain("json");
+        var page = await ProfessionalPublisher.ReadAsync(response);
+        page.GetProperty("items").GetArrayLength().ShouldBe(0);
     }
 
-    // Événement appointment.completed : Appointment (outbox) -> RabbitMQ -> Billing crée une facture brouillon, visible par la Gateway.
+    // Parcours Patient (inscription), Staff (profil du praticien), Directory (fiche publiée), Appointment (plage, réservation) : le rendez-vous réservé est lu par le patient,
+    // qui reçoit le SMS de confirmation (simulateur, Mailpit) et la notification de l'application de même contenu (Notification).
     [Fact]
-    public async Task Publish_AppointmentCompleted_InvoiceVisibleViaGateway()
+    public async Task CrossService_PublishPractitioner_ThenPatientBooksASlot_ThenGetsItInMyAppointmentsAndIsNotified()
     {
-        var (patientId, _, _, appointmentId) = await CreateAppointmentAsync();
+        RequireKeycloakMode();
+        var practitioner = await _publisher.PublishPractitionerAsync();
+        var actId = await _publisher.WaitForPublishedActAsync(practitioner);
+        var tomorrow = DateTime.UtcNow.Date.AddDays(1);
+        var rule = await _publisher.CreateRuleAsync(practitioner, actId, tomorrow);
+        rule.StatusCode.ShouldBe(HttpStatusCode.Created, await rule.Content.ReadAsStringAsync());
 
-        var confirmResponse = await _fixture.SendAsync(HttpMethod.Post, $"/api/appointments/{appointmentId}/confirm");
-        confirmResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent, await confirmResponse.Content.ReadAsStringAsync());
-        var completeResponse = await _fixture.SendAsync(HttpMethod.Post, $"/api/appointments/{appointmentId}/complete");
-        completeResponse.StatusCode.ShouldBe(HttpStatusCode.NoContent, await completeResponse.Content.ReadAsStringAsync());
+        // Depuis D8, les créneaux ne sont servis qu'une fois la fiche publiée dans la projection listings d'Appointment : lecture attendue par sondage borné.
+        var from = new DateTimeOffset(tomorrow, TimeSpan.Zero);
+        var slots = await _publisher.SlotsAsync(practitioner.ProfessionalId, actId, from, from.AddDays(1), untilNotEmpty: true);
+        var slot = slots[0];
 
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        Guid? invoiceAppointmentId = null;
-        while (DateTime.UtcNow < deadline)
+        var phone = PatientOtpLogin.NewPhoneNumber();
+        var (patientId, patientToken) = await _publisher.RegisterPatientAsync(phone);
+        var booking = await ProfessionalPublisher.WhenEligibleAsync(() => _publisher.SendAsync(patientToken, HttpMethod.Post, "/api/v1/appointments", new
         {
-            var listResponse = await _fixture.GetAsync($"/api/invoices?patientId={patientId}");
-            listResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-            using var doc = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
-            var match = doc.RootElement.GetProperty("items").EnumerateArray()
-                .Where(i => i.TryGetProperty("appointmentId", out var a) && a.ValueKind == JsonValueKind.String && a.GetGuid() == appointmentId)
-                .ToList();
-            if (match.Count > 0)
+            professionalId = practitioner.ProfessionalId,
+            siteId = practitioner.SiteId,
+            actId,
+            start = slot.Start.UtcDateTime.ToString("O"),
+            slotId = slot.Id,
+            paymentMode = "on_site"
+        }, idempotent: true));
+        booking.StatusCode.ShouldBe(HttpStatusCode.Created, await booking.Content.ReadAsStringAsync());
+        var booked = await ProfessionalPublisher.ReadAsync(booking);
+        var appointmentId = booked.GetProperty("id").GetGuid();
+        var code = booked.GetProperty("code").GetString()!;
+
+        var mine = await _publisher.SendAsync(patientToken, HttpMethod.Get, "/api/v1/appointments/mine");
+
+        mine.StatusCode.ShouldBe(HttpStatusCode.OK, await mine.Content.ReadAsStringAsync());
+        (await ProfessionalPublisher.ReadAsync(mine)).GetProperty("items").EnumerateArray()
+            .Any(e => e.GetProperty("id").GetGuid() == appointmentId)
+            .ShouldBeTrue($"The booked appointment of patient {patientId} should appear in GET /api/v1/appointments/mine");
+
+        var sms = await WaitForSmsAsync(phone);
+        sms.ShouldContain(code);
+        sms.Length.ShouldBeLessThanOrEqualTo(160);
+
+        JsonElement notification = default;
+        await SeedWait.UntilAsync(
+            "application notification of the booking",
+            async () =>
             {
-                invoiceAppointmentId = match[0].GetProperty("appointmentId").GetGuid();
-                break;
-            }
+                var response = await _publisher.SendAsync(patientToken, HttpMethod.Get, "/api/v1/notifications");
+                response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+                var found = (await ProfessionalPublisher.ReadAsync(response)).GetProperty("items").EnumerateArray()
+                    .Where(n => n.GetProperty("appointmentId").GetGuid() == appointmentId).ToList();
+                if (found.Count > 0)
+                    notification = found[0];
+                return found.Count;
+            },
+            count => count == 1,
+            _ => "no notification",
+            timeout: TimeSpan.FromSeconds(30));
+        notification.GetProperty("kind").GetString().ShouldBe("appointment_confirmed");
+        notification.GetProperty("body").GetString()!.Trim().ShouldBe(sms);
+        (await _publisher.SendAsync(patientToken, HttpMethod.Patch, $"/api/v1/notifications/{notification.GetProperty("id").GetGuid()}/read"))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
 
-            await Task.Delay(500);
-        }
+    /// <summary>Attend le SMS déposé par Notification dans Mailpit pour ce numéro et renvoie son texte.</summary>
+    private static async Task<string> WaitForSmsAsync(string phone)
+    {
+        var mailpit = (Environment.GetEnvironmentVariable("E2E__MailpitBaseUrl") ?? "http://localhost:8025").TrimEnd('/');
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var text = string.Empty;
+        await SeedWait.UntilAsync(
+            "booking SMS in Mailpit",
+            async () =>
+            {
+                using var search = await client.GetAsync($"{mailpit}/api/v1/search?query={Uri.EscapeDataString($"to:{phone.TrimStart('+')}@sms.seneya.local")}");
+                search.StatusCode.ShouldBe(HttpStatusCode.OK);
+                var messages = (await ProfessionalPublisher.ReadAsync(search)).GetProperty("messages").EnumerateArray().ToList();
+                if (messages.Count == 0)
+                    return 0;
+                using var message = await client.GetAsync($"{mailpit}/api/v1/message/{messages[0].GetProperty("ID").GetString()}");
+                text = (await ProfessionalPublisher.ReadAsync(message)).GetProperty("Text").GetString()?.Trim() ?? string.Empty;
+                return messages.Count;
+            },
+            count => count > 0,
+            _ => "no SMS",
+            timeout: TimeSpan.FromSeconds(60));
+        return text;
+    }
 
-        invoiceAppointmentId.ShouldBe(appointmentId, "A draft invoice should be created for the completed appointment within 15 seconds");
+    private void RequireKeycloakMode()
+    {
+        if (_fixture.AuthMode != E2EAuthMode.Keycloak)
+            throw new InvalidOperationException("The cross-service journey requires E2E:AuthMode=Keycloak.");
     }
 
     #endregion
-
-    /// <summary>Crée un patient, un membre du personnel médical et un rendez-vous ; chaque étape doit réussir (201).</summary>
-    private async Task<(Guid PatientId, Guid StaffId, string StaffCode, Guid AppointmentId)> CreateAppointmentAsync()
-    {
-        var unique = Guid.NewGuid().ToString("N")[..8];
-
-        var patientResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/patients", new
-        {
-            firstName = "E2E",
-            lastName = $"Cross{unique}",
-            dateOfBirth = "1985-06-20",
-            email = $"e2e.cross.{unique}@example.com",
-            phoneNumber = "+15550000002"
-        });
-        patientResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await patientResponse.Content.ReadAsStringAsync());
-        var patientId = await ReadIdAsync(patientResponse);
-
-        var staffResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/staff", new
-        {
-            firstName = "E2E",
-            lastName = $"Doctor{unique}",
-            staffType = "Medical",
-            role = "Doctor",
-            department = "Emergency",
-            specialties = Array.Empty<string>(),
-            schedule = Array.Empty<object>(),
-            email = $"e2e.doctor.{unique}@example.com"
-        });
-        staffResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await staffResponse.Content.ReadAsStringAsync());
-        using var staffDoc = JsonDocument.Parse(await staffResponse.Content.ReadAsStringAsync());
-        var staffId = staffDoc.RootElement.GetProperty("id").GetGuid();
-        // Le code du personnel d'un rendez-vous (10 caractères au plus) entre dans le code du rendez-vous, qui est unique : il n'est
-        // pas exposé par l'API Staff, on en fournit un code de test unique par parcours.
-        var staffCode = $"E{unique}";
-
-        var start = DateTime.UtcNow.AddDays(1).Date.AddHours(10).AddMinutes(Random.Shared.Next(0, 600));
-        var appointmentResponse = await _fixture.SendAsync(HttpMethod.Post, "/api/appointments", new
-        {
-            patientId,
-            staffId,
-            staffCode,
-            startTime = start.ToString("O"),
-            endTime = start.AddMinutes(30).ToString("O"),
-            notes = "E2E cross-service"
-        });
-        appointmentResponse.StatusCode.ShouldBe(HttpStatusCode.Created, await appointmentResponse.Content.ReadAsStringAsync());
-        var appointmentId = await ReadIdAsync(appointmentResponse);
-
-        return (patientId, staffId, staffCode, appointmentId);
-    }
 
     private static async Task<Guid> ReadIdAsync(HttpResponseMessage response)
     {

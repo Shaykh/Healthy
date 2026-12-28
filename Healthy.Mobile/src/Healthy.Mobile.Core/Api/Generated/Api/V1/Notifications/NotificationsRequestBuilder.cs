@@ -47,7 +47,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Notifications
         {
         }
         /// <summary>
-        /// Lister mes notifications
+        /// Notifications de l&apos;application du patient connecté (US-046), de la plus récente à la plus ancienne. Chaque SMS envoyé crée une notification de même contenu ; `kind` et `appointmentId` (ou `waitlistOfferId`) permettent au client d&apos;ouvrir le rendez-vous ou l&apos;offre concerné. Les notifications destinées au responsable d&apos;une personne à charge (RG-039) sont celles du responsable.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedNotifications"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -70,7 +70,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Notifications
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedNotifications>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedNotifications.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister mes notifications
+        /// Notifications de l&apos;application du patient connecté (US-046), de la plus récente à la plus ancienne. Chaque SMS envoyé crée une notification de même contenu ; `kind` et `appointmentId` (ou `waitlistOfferId`) permettent au client d&apos;ouvrir le rendez-vous ou l&apos;offre concerné. Les notifications destinées au responsable d&apos;une personne à charge (RG-039) sont celles du responsable.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -98,7 +98,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Notifications
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Notifications.NotificationsRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Lister mes notifications
+        /// Notifications de l&apos;application du patient connecté (US-046), de la plus récente à la plus ancienne. Chaque SMS envoyé crée une notification de même contenu ; `kind` et `appointmentId` (ou `waitlistOfferId`) permettent au client d&apos;ouvrir le rendez-vous ou l&apos;offre concerné. Les notifications destinées au responsable d&apos;une personne à charge (RG-039) sont celles du responsable.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class NotificationsRequestBuilderGetQueryParameters 

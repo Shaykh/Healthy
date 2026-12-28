@@ -209,10 +209,11 @@ public sealed partial class SearchViewModel : PatientScreenViewModel
         IsBusy = true;
         try
         {
+            var generation = _cache.Generation;
             var result = await _api.SearchAsync(BuildCriteria(page, maxFee));
             if (result.IsSuccess)
             {
-                ShowOnline(result.Value!, page, append);
+                ShowOnline(result.Value!, page, append, generation);
             }
             else if (page == 1 && result.Problem!.IsConnectivity() && _cache.LoadSearch() is { } cached)
             {
@@ -263,7 +264,7 @@ public sealed partial class SearchViewModel : PatientScreenViewModel
         return false;
     }
 
-    private void ShowOnline(DirectorySearchPage result, int page, bool append)
+    private void ShowOnline(DirectorySearchPage result, int page, bool append, int generation)
     {
         if (!append)
         {
@@ -283,7 +284,7 @@ public sealed partial class SearchViewModel : PatientScreenViewModel
         HasSearched = true;
         if (page == 1)
         {
-            _cache.SaveSearch(new CachedSearch(result.Items.ToList(), result.TotalCount, _clock.GetUtcNow()));
+            _cache.SaveSearch(new CachedSearch(result.Items.ToList(), result.TotalCount, _clock.GetUtcNow()), generation);
         }
     }
 

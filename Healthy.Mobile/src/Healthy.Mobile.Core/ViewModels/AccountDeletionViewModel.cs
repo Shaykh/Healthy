@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Patients;
 
@@ -13,6 +14,7 @@ public sealed partial class AccountDeletionViewModel : PatientScreenViewModel
 {
     private readonly IPatientAccountApi _api;
     private readonly SessionService _session;
+    private readonly IAppointmentApi _appointments;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
@@ -27,13 +29,34 @@ public sealed partial class AccountDeletionViewModel : PatientScreenViewModel
     private DateTimeOffset? _effectiveAt;
 
     /// <summary>Crée l'écran.</summary>
-    public AccountDeletionViewModel(IPatientAccountApi api, SessionService session)
+    public AccountDeletionViewModel(IPatientAccountApi api, SessionService session, IAppointmentApi appointments)
     {
+        _appointments = appointments;
         _api = api;
         _session = session;
         AskConfirmationCommand = new RelayCommand(AskConfirmation);
         CancelCommand = new RelayCommand(Cancel);
         ConfirmCommand = new AsyncRelayCommand(() => ConfirmAsync());
+    }
+
+    /// <summary>Nombre de rendez-vous à venir, les siens et ceux des proches ; <see langword="null"/> tant qu'il n'est pas lu.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpcoming))]
+    private int? _upcomingCount;
+
+    /// <summary>Vrai si la liste n'a pas pu être lue : on ne dit pas qu'il n'y a aucun rendez-vous.</summary>
+    [ObservableProperty]
+    private bool _isUpcomingUnknown;
+
+    /// <summary>Vrai s'il reste des rendez-vous à venir (US-006 c2).</summary>
+    public bool HasUpcoming => UpcomingCount > 0;
+
+    /// <summary>Lit les rendez-vous à venir ; un échec n'empêche pas la demande de suppression.</summary>
+    public async Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await _appointments.ListMineAsync(true, cancellationToken: cancellationToken);
+        IsUpcomingUnknown = !result.IsSuccess;
+        UpcomingCount = result.IsSuccess ? result.Value!.TotalCount : null;
     }
 
     /// <summary>Vrai avant toute demande (bouton « Supprimer mon compte » seul).</summary>

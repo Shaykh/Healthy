@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentValidation;
+using Healthy.Notification.Application.Appointments;
 using Healthy.Notification.Application.Email;
 using Healthy.Notification.Application.IntegrationEvents;
 using Healthy.Notification.Application.Sms;
@@ -11,6 +12,7 @@ using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Healthy.Notification.Application;
 
@@ -31,12 +33,6 @@ public static class DependencyInjection
         // Integration event handlers
         services.AddScoped<IIntegrationEventHandler<PatientCreatedIntegrationEvent>, PatientCreatedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<InvoiceCreatedIntegrationEvent>, InvoiceCreatedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCancelledIntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCompletedIntegrationEvent>, AppointmentCompletedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentCreatedIntegrationEvent>, AppointmentCreatedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentConfirmedIntegrationEvent>, AppointmentConfirmedIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentRescheduledIntegrationEvent>, AppointmentRescheduledIntegrationEventHandler>();
-        services.AddScoped<IIntegrationEventHandler<AppointmentNoShowIntegrationEvent>, AppointmentNoShowIntegrationEventHandler>();
 
         // E-mails (D8) : projections, alertes à l'équipe de vérification et envoi dédupliqué
         services.AddScoped<IEmailDispatcher, EmailDispatcher>();
@@ -58,6 +54,20 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<PatientPhoneChangedIntegrationEvent>, PatientPhoneChangedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<PatientDeletionRequestedIntegrationEvent>, PatientDeletionRequestedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<PatientAccountDeletedIntegrationEvent>, PatientAccountDeletedIntegrationEventHandler>();
+
+        // Notifications de rendez-vous (itération 16, D11)
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<AppointmentNotificationOptions>();
+        services.AddSingleton<NotificationMetrics>();
+        services.AddScoped<INotificationDelivery, NotificationDeliveryService>();
+        services.AddScoped<ScheduledNotificationSender>();
+        services.AddScoped<IIntegrationEventHandler<AppointmentBookedIntegrationEvent>, AppointmentBookedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<AppointmentCancelledV2IntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<AppointmentRescheduledV2IntegrationEvent>, AppointmentRescheduledIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<SlotReleasedIntegrationEvent>, SlotReleasedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<EstablishmentSettingsChangedIntegrationEvent>, EstablishmentReminderSettingsChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<SiteChangedIntegrationEvent>, SiteNameChangedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<ProfessionalProfileChangedIntegrationEvent>, ProfessionalNameChangedIntegrationEventHandler>();
 
         return services;
     }

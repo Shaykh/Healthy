@@ -50,6 +50,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
   let keycloakEnabled = true;
   const memberships = signal<EstablishmentMembership[]>([]);
   const summaries = signal<{ id: string }[]>([]);
+  const sessionLost = signal(false);
 
   const settle = async (): Promise<void> => {
     for (let i = 0; i < 3; i++) {
@@ -62,6 +63,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
   const create = async (options: { active?: boolean; roles?: string[]; current?: Establishment; sites?: Site[] } = {}): Promise<void> => {
     sessionStorage.clear();
     keycloakEnabled = true;
+    sessionLost.set(false);
     const { active = true, roles = ['establishment_admin'], current = establishment() } = options;
     memberships.set(active ? [{ id: ID, roles }] : []);
     summaries.set(active ? [{ id: ID }] : []);
@@ -92,7 +94,7 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
         { provide: LeafletLoader, useValue: { load: () => Promise.reject(new Error('no leaflet in tests')) } },
         { provide: TokenRefreshService, useValue: { refreshUntil } },
         { provide: EstablishmentNamesService, useValue: { load, summaries, nameOf: (id: string) => id } },
-        { provide: AuthService, useValue: { isKeycloakEnabled: () => keycloakEnabled, establishments: memberships } },
+        { provide: AuthService, useValue: { isKeycloakEnabled: () => keycloakEnabled, establishments: memberships, sessionLost } },
       ],
     });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
@@ -184,6 +186,22 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
 
       expect(el.querySelector('.establishment__pending')?.textContent).toContain('in progress');
       expect(TestBed.inject(ActiveEstablishmentService).establishmentId()).toBeNull();
+    });
+
+    it('Given_TheSessionIsClosedByTheCreation_When_Created_Then_NoReloadMessage', async () => {
+      await create({ active: false });
+      await openCreateForm();
+      refreshUntil.mockImplementation(() => {
+        sessionLost.set(true);
+        return Promise.resolve(false);
+      });
+      api.on(createEstablishment, () => establishment());
+      await fill('form.establishment__create [formControlName="name"]', 'Clinique');
+      await fill('form.establishment__create select[formControlName="kind"]', 'clinic', 'change');
+
+      await submitForm('form.establishment__create');
+
+      expect(el.querySelector('.establishment__pending')).toBeNull();
     });
 
     it('Given_ARefusedCreation_When_ProblemReturned_Then_TheTranslatedMessageIsShown', async () => {

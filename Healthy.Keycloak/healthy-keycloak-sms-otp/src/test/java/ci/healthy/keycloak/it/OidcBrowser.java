@@ -35,7 +35,8 @@ final class OidcBrowser {
     private static final Pattern FORM_ACTION = Pattern.compile("<form[^>]*action=\"([^\"]*)\"");
     private static final Pattern REGISTRATION_LINK = Pattern.compile("href=\"([^\"]*login-actions/registration[^\"]*)\"");
 
-    private final HttpClient http = HttpClient.newBuilder().cookieHandler(new LocalCookieJar())
+    private final LocalCookieJar cookieJar = new LocalCookieJar();
+    private final HttpClient http = HttpClient.newBuilder().cookieHandler(cookieJar)
             .followRedirects(HttpClient.Redirect.NEVER).build();
     private final String realm;
     private final String clientId;
@@ -84,6 +85,17 @@ final class OidcBrowser {
         var url = matcher.group(1).replace("&amp;", "&");
         var target = URI.create(baseUrl + "/").resolve(url);
         return follow(send(HttpRequest.newBuilder(target).GET().build()));
+    }
+
+    /** Ouvre une adresse (lien d'un e-mail ou d'une page) dans ce navigateur, avec ses cookies. */
+    Page open(String url) throws IOException, InterruptedException {
+        var target = URI.create(baseUrl + "/").resolve(url.replace("&amp;", "&"));
+        return follow(send(HttpRequest.newBuilder(target).GET().build()));
+    }
+
+    /** Oublie la session de connexion (déconnexion) en gardant les autres cookies du navigateur. */
+    void signOut() {
+        cookieJar.removeSession();
     }
 
     /** Envoie le formulaire courant (l'action est lue dans la dernière page reçue). */
@@ -199,6 +211,11 @@ final class OidcBrowser {
      */
     private static final class LocalCookieJar extends CookieHandler {
         private final Map<String, String> cookies = new ConcurrentHashMap<>();
+
+        /** Retire les cookies de session de Keycloak (identité SSO et authentification en cours). */
+        void removeSession() {
+            cookies.keySet().removeIf(name -> name.startsWith("KEYCLOAK_") || name.startsWith("AUTH_SESSION") || name.startsWith("KC_"));
+        }
 
         @Override
         public Map<String, List<String>> get(URI uri, Map<String, List<String>> requestHeaders) {

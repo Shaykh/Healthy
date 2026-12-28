@@ -52,6 +52,16 @@ public static partial class PatientOtpLogin
         return (response.StatusCode, new Tokens(doc.RootElement.GetProperty("access_token").GetString()!, doc.RootElement.GetProperty("refresh_token").GetString()!));
     }
 
+    /// <summary>Confie une session à <paramref name="tokens"/> (renouvellement par son jeton de rafraîchissement) et renvoie son jeton d'accès.</summary>
+    public static string Track(Seed.SeedTokens tokens, string keycloakBaseUrl, Tokens session) =>
+        tokens.Track(new Seed.IssuedToken(session.AccessToken, session.RefreshToken), async current =>
+        {
+            var (status, renewed) = await RefreshAsync(keycloakBaseUrl, current.RefreshToken!);
+            return renewed is null
+                ? throw new InvalidOperationException($"Patient token renewal failed ({(int)status}).")
+                : new Seed.IssuedToken(renewed.AccessToken, renewed.RefreshToken);
+        });
+
     /// <summary>Parcourt le flux jusqu'à la redirection finale et renvoie les jetons d'accès et de rafraîchissement du realm <c>patients</c>.</summary>
     public static async Task<Tokens> SignInWithTokensAsync(string keycloakBaseUrl, string phone)
     {

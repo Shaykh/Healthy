@@ -50,6 +50,15 @@ public sealed class SessionService : IAccessTokenSource
     /// </summary>
     public event EventHandler? SessionCleared;
 
+    /// <summary>Levé après une connexion interactive réussie (un autre compte a pu se connecter) : les données locales du compte précédent sont effacées.</summary>
+    public event EventHandler? SessionStarted;
+
+    /// <summary>
+    /// Vrai après un déverrouillage réussi de l'appareil ou une connexion, jusqu'à l'effacement de la session : hors connexion, le jeton ne peut pas être
+    /// rafraîchi, mais la personne s'est identifiée et peut consulter ses données en cache.
+    /// </summary>
+    public bool IsDeviceUnlocked { get; private set; }
+
     /// <inheritdoc />
     public string? AccessToken { get; private set; }
 
@@ -127,6 +136,8 @@ public sealed class SessionService : IAccessTokenSource
         }
 
         await Adopt(result.Tokens, cancellationToken);
+        IsDeviceUnlocked = true;
+        SessionStarted?.Invoke(this, EventArgs.Empty);
         return SignInStatus.Succeeded;
     }
 
@@ -151,6 +162,7 @@ public sealed class SessionService : IAccessTokenSource
                 return UnlockResult.NoDeviceLock;
         }
 
+        IsDeviceUnlocked = true;
         var refreshed = await TryRefreshAsync(session!.RefreshToken, cancellationToken);
         switch (refreshed.Status)
         {
@@ -214,6 +226,7 @@ public sealed class SessionService : IAccessTokenSource
     private async Task ClearSessionAsync(CancellationToken cancellationToken)
     {
         await _store.ClearAsync(cancellationToken);
+        IsDeviceUnlocked = false;
         SessionCleared?.Invoke(this, EventArgs.Empty);
     }
 }

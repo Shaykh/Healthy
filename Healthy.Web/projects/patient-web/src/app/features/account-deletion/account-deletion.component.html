@@ -12,10 +12,22 @@
     </app-ui-notice>
     <button mat-flat-button type="button" class="deletion__logout" (click)="logout()">{{ 'deletion.logout' | transloco }}</button>
   } @else {
+    @if (upcoming(); as count) {
+      <app-ui-notice severity="warning" [role]="'alert'" class="deletion__upcoming">
+        <p>{{ 'deletion.upcoming' | transloco: { count: count } }}</p>
+        <a mat-stroked-button class="deletion__appointments" routerLink="/rendez-vous">{{ 'deletion.myAppointments' | transloco }}</a>
+      </app-ui-notice>
+    } @else if (upcomingUnknown()) {
+      <app-ui-notice severity="warning" [role]="'alert'" class="deletion__upcoming-unknown">
+        <p>{{ 'deletion.upcomingUnknown' | transloco }}</p>
+        <a mat-stroked-button class="deletion__appointments" routerLink="/rendez-vous">{{ 'deletion.myAppointments' | transloco }}</a>
+      </app-ui-notice>
+    }
     <app-ui-section-card [title]="'deletion.whatTitle' | transloco">
       <ul class="deletion__effects">
         <li>{{ 'deletion.effects.delay' | transloco }}</li>
         <li>{{ 'deletion.effects.cancel' | transloco }}</li>
+        <li>{{ 'deletion.effects.appointments' | transloco }}</li>
         <li>{{ 'deletion.effects.anonymise' | transloco }}</li>
         <li>{{ 'deletion.effects.billing' | transloco }}</li>
       </ul>

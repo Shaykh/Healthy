@@ -7,11 +7,13 @@ import { MatInputModule } from '@angular/material/input';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import { Api, getProfessionalPublicProfile, listAvailableSlots, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
-import { httpErrorDetail } from '@healthy/shared/http';
+import { Api, BookingConditions, getBookingConditions, getProfessionalPublicProfile, listAvailableSlots, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
+import { AuthService } from '@healthy/shared/auth';
+import { httpErrorDetail, problemCode } from '@healthy/shared/http';
 import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, dayStartIso, FORM_FIELD_DEFAULTS, NoticeComponent, SlotPickerComponent, StatusBadgeComponent } from '@healthy/shared/ui';
 
 import { ReducedData } from '../../../core/reduced-data';
+import { WaitlistJoinComponent } from '../../appointments/waitlist/waitlist-join.component';
 import { DirectoryReferentials } from '../directory-referentials';
 import { RecordActionsComponent } from '../record-actions/record-actions.component';
 import { SiteCardComponent } from '../site-card/site-card.component';
@@ -25,9 +27,10 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
 /**
  * Fiche publique d'un praticien (US-023, RG-025, RG-026) : badge « vérifié », spécialités, actes avec durée, tarif, acompte et
  * prise en charge CMU, tarif « à partir de », lieux de chaque établissement, moyens de paiement, favori et partage. Créneaux (US-030,
- * D10) : choix de l'acte, puis des jours (7, ou 3 en mode « données réduites ») et des créneaux, en heure d'Abidjan ; **sans
- * réservation** (le choix d'un créneau affiche « Réservation disponible prochainement ») ; hors connexion, aucun créneau n'est
- * demandé ni conservé (il serait faux). Fiche non publiée : message traduit (`directory.not_found`).
+ * D10) : choix de l'acte, puis des jours (7, ou 3 en mode « données réduites ») et des créneaux, en heure d'Abidjan ; le choix d'un
+ * créneau montre les conditions (RG-036) puis mène au récapitulatif (US-031) ; sans créneau libre, la liste d'attente est proposée
+ * (US-037), sauf si aucun lieu ne se réserve en ligne. Hors connexion, aucun créneau n'est demandé ni conservé (il serait faux).
+ * Fiche non publiée : message traduit (`directory.not_found`).
  */
 @Component({
   selector: 'hy-professional-profile',
@@ -42,6 +45,7 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
     StatusBadgeComponent,
     RecordActionsComponent,
     SiteCardComponent,
+    WaitlistJoinComponent,
   ],
   template: `
     <section class="professional">
@@ -137,7 +141,25 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
             />
             @if (selectedSlot(); as slot) {
               <p class="professional__selected-slot" role="status">{{ selectedSlotText(slot) }}</p>
-              <app-ui-notice severity="info" class="professional__booking-soon">{{ 'directory.professional.bookingSoon' | transloco }}</app-ui-notice>
+              @if (conditions(); as c) {
+                <div class="professional__conditions">
+                  <h3>{{ 'directory.professional.conditionsTitle' | transloco }}</h3>
+                  <p>{{ 'appointments.fee' | transloco: { fee: c.feeXof } }} · {{ 'appointments.onSite' | transloco }}</p>
+                  <p>{{ 'appointments.booking.cancellation' | transloco: { hours: c.freeCancellationHours } }}</p>
+                </div>
+                @if (signInNeeded()) {
+                  <p class="professional__sign-in">{{ 'directory.professional.bookingSignIn' | transloco }}</p>
+                }
+                <a mat-flat-button class="professional__book" routerLink="/rendez-vous/reserver" [queryParams]="bookingParams(slot)">{{ 'directory.professional.book' | transloco }}</a>
+              }
+              @if (conditionsError(); as message) {
+                <app-ui-notice severity="danger" class="professional__conditions-error">{{ message }}</app-ui-notice>
+              }
+            }
+            @if (unavailable()) {
+              <app-ui-notice severity="info" class="professional__unavailable">{{ 'directory.professional.bookingUnavailable' | transloco }}</app-ui-notice>
+            } @else if (noFreeSlot()) {
+              <hy-waitlist-join [professionalId]="p.id ?? ''" />
             }
           }
         </section>
@@ -221,12 +243,26 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       margin-block-end: var(--hy-space-16);
     }
 
+    /* Libellé d'acte lisible en entier : toute la largeur, plafonnée (ANO-16-006). */
+    .professional__act-field {
+      inline-size: 100%;
+      max-inline-size: 36rem;
+    }
+
     .professional__single-act {
       font-weight: var(--hy-font-weight-semibold);
     }
 
     .professional__selected-slot {
       font-weight: var(--hy-font-weight-semibold);
+    }
+
+    .professional__conditions {
+      margin-block-end: var(--hy-space-12);
+      padding: var(--hy-space-12) var(--hy-space-16);
+      border: 1px solid var(--hy-color-border-default);
+      border-radius: var(--hy-radius-md);
+      background: var(--hy-color-surface-default);
     }
 
     .professional__sites {
@@ -243,6 +279,7 @@ export class ProfessionalProfileComponent {
   private readonly transloco = inject(TranslocoService);
   private readonly referentials = inject(DirectoryReferentials);
   private readonly reducedData = inject(ReducedData);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly profile = signal<ProfessionalPublicProfile | null>(null);
@@ -259,6 +296,12 @@ export class ProfessionalProfileComponent {
   protected readonly slotsLoading = signal(false);
   protected readonly slotsError = signal<string | null>(null);
   protected readonly selectedSlot = signal<Slot | null>(null);
+  protected readonly conditions = signal<BookingConditions | null>(null);
+  protected readonly conditionsError = signal<string | null>(null);
+  /** Aucun lieu (ou le créneau choisi) ne se réserve en ligne (D5, `appointment.not_bookable`). */
+  protected readonly unavailable = signal(false);
+  /** Aucun créneau libre sur la fenêtre et au moins un lieu réservable : la liste d'attente est proposée. */
+  protected readonly noFreeSlot = signal(false);
   protected readonly online = signal(navigator.onLine);
   /** 3 jours en mode « données réduites », 7 sinon (D10). */
   /** Actes réservables en ligne (D10) : seuls ceux-là proposent des créneaux. */
@@ -286,7 +329,7 @@ export class ProfessionalProfileComponent {
       // Hors connexion : aucun créneau n'est conservé, il serait faux.
       this.online.set(false);
       this.slots.set([]);
-      this.selectedSlot.set(null);
+      this.clearChoice();
     };
     window.addEventListener('online', goOnline);
     window.addEventListener('offline', goOffline);
@@ -308,7 +351,7 @@ export class ProfessionalProfileComponent {
       this.selectedActId.set(null);
       this.windowFrom.set(todayKey());
       this.slots.set([]);
-      this.selectedSlot.set(null);
+      this.clearChoice();
       void this.load();
     });
   }
@@ -340,7 +383,7 @@ export class ProfessionalProfileComponent {
 
   protected chooseAct(actId: string): void {
     this.selectedActId.set(actId === '' ? null : actId);
-    this.selectedSlot.set(null);
+    this.clearChoice();
     this.windowFrom.set(todayKey());
     void this.loadSlots();
   }
@@ -352,12 +395,34 @@ export class ProfessionalProfileComponent {
     }
     const target = addDays(this.windowFrom(), step * this.days());
     this.windowFrom.set(target < todayKey() ? todayKey() : target);
-    this.selectedSlot.set(null);
+    this.clearChoice();
     void this.loadSlots();
   }
 
-  protected selectSlot(slot: Slot): void {
+  protected async selectSlot(slot: Slot): Promise<void> {
+    this.clearChoice();
     this.selectedSlot.set(slot);
+    try {
+      const conditions = await this.readConditions(slot.siteId as string);
+      if (this.selectedSlot() === slot) {
+        this.conditions.set(conditions);
+      }
+    } catch (err) {
+      if (problemCode(err) === 'appointment.not_bookable') {
+        this.unavailable.set(true);
+      } else {
+        this.conditionsError.set(httpErrorDetail(err, this.transloco));
+      }
+    }
+  }
+
+  protected signInNeeded(): boolean {
+    return !this.auth.isLoggedIn();
+  }
+
+  /** Choix transmis au récapitulatif par l'adresse : il survit à la connexion. */
+  protected bookingParams(slot: Slot): Record<string, string> {
+    return { professionalId: this.id, siteId: slot.siteId as string, actId: this.selectedActId() as string, start: slot.start as string, slotId: slot.id as string };
   }
 
   /** Texte du créneau choisi : jour, heure d'Abidjan et lieu s'il figure sur la fiche. */
@@ -368,6 +433,40 @@ export class ProfessionalProfileComponent {
     return this.transloco.translate('directory.professional.selectedSlot', { when, site: site ?? '' });
   }
 
+  private readConditions(siteId: string): Promise<BookingConditions> {
+    return this.api.invoke(getBookingConditions, { professionalId: this.id, siteId, actId: this.selectedActId() as string });
+  }
+
+  /**
+   * Aucun créneau : un établissement sans paiement sur place ou suspendu n'en a jamais (D5). La liste d'attente n'est proposée que
+   * si un lieu de l'acte se réserve en ligne (ou si la vérification échoue pour une autre raison).
+   */
+  private async checkBookableSites(actId: string, request: number): Promise<void> {
+    const establishmentId = this.profile()?.acts?.find((a) => a.id === actId)?.establishmentId;
+    const sites = (this.profile()?.practiceSites ?? []).filter((s) => !establishmentId || !s.establishmentId || s.establishmentId === establishmentId);
+    const bookable = await Promise.all(
+      sites.map((site) =>
+        this.readConditions(site.id).then(
+          () => true,
+          (err: unknown) => problemCode(err) !== 'appointment.not_bookable',
+        ),
+      ),
+    );
+    if (request === this.slotsRequest) {
+      const none = sites.length > 0 && !bookable.includes(true);
+      this.unavailable.set(none);
+      this.noFreeSlot.set(!none);
+    }
+  }
+
+  private clearChoice(): void {
+    this.selectedSlot.set(null);
+    this.conditions.set(null);
+    this.conditionsError.set(null);
+    this.unavailable.set(false);
+    this.noFreeSlot.set(false);
+  }
+
   /** Lit les créneaux libres de l'acte choisi sur la fenêtre courante, 7 jours (3 en données réduites) ; rien n'est demandé hors connexion. */
   protected async loadSlots(): Promise<void> {
     const actId = this.selectedActId();
@@ -375,6 +474,8 @@ export class ProfessionalProfileComponent {
       return;
     }
     this.slotsError.set(null);
+    this.noFreeSlot.set(false);
+    this.unavailable.set(false);
     if (!navigator.onLine) {
       this.online.set(false);
       this.slots.set([]);
@@ -396,6 +497,9 @@ export class ProfessionalProfileComponent {
       });
       if (request === this.slotsRequest) {
         this.slots.set(slots);
+        if (slots.length === 0) {
+          await this.checkBookableSites(actId, request);
+        }
       }
     } catch (err) {
       if (request === this.slotsRequest) {

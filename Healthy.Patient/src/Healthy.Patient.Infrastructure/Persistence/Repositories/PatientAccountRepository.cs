@@ -30,6 +30,9 @@ public sealed class PatientAccountRepository(PatientDbContext context, IPatientR
     public async Task<bool> IsPhoneUsedByAnotherActiveAccountAsync(string phone, Guid exceptPatientId, CancellationToken cancellationToken = default) =>
         await FindActiveAccountIdByPhoneAsync(phone, cancellationToken) is { } id && id != exceptPatientId;
 
+    public async Task<IReadOnlyList<Guid>> ListNotDeletedIdsAsync(CancellationToken cancellationToken = default) =>
+        await context.Patients.Where(p => p.Status != PatientStatus.Deleted).OrderBy(p => p.Id).Select(p => p.Id).ToListAsync(cancellationToken);
+
     /// <inheritdoc />
     public async Task<string> NextPatientNumberAsync(int year, CancellationToken cancellationToken = default)
     {

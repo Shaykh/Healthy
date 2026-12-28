@@ -33,6 +33,10 @@ export class AgendaScope {
   readonly canRead = computed(() => this.has(ESTABLISHMENT_PRACTITIONER_ROLE, REPLACEMENT, SECRETARY, RECEPTION, ESTABLISHMENT_ADMIN_ROLE));
   /** Gestion des plages et des blocages (POL-154) : l'accueil et le remplaçant n'ont pas ces actions. */
   readonly canManage = computed(() => this.has(ESTABLISHMENT_PRACTITIONER_ROLE, SECRETARY, ESTABLISHMENT_ADMIN_ROLE));
+  /** Annulation d'un rendez-vous par l'établissement (POL-152, D9) : l'administrateur n'annule pas. */
+  readonly canCancel = computed(
+    () => !this.auth.isKeycloakEnabled() || this.has(ESTABLISHMENT_PRACTITIONER_ROLE, REPLACEMENT, SECRETARY, RECEPTION),
+  );
   /** Praticien ou remplaçant sans rôle de secrétariat, d'accueil ou d'administration : son agenda seulement. */
   readonly ownOnly = computed(() => this.has(ESTABLISHMENT_PRACTITIONER_ROLE, REPLACEMENT) && !this.has(SECRETARY, RECEPTION, ESTABLISHMENT_ADMIN_ROLE));
   /** Identifiant du praticien connecté (claim `professional_id`). */

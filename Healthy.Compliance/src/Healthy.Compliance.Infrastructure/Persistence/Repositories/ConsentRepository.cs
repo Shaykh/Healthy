@@ -24,6 +24,9 @@ public sealed class ConsentRepository(ComplianceDbContext context) : IConsentRep
         context.Consents.FirstOrDefaultAsync(
             c => c.PatientId == patientId && c.Kind == kind && c.RevokedAt == null && c.DeletedAt == null, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> ListPatientIdsWithActiveConsentAsync(string kind, CancellationToken cancellationToken = default) =>
+        await context.Database.SqlQuery<Guid>($"SELECT compliance_patients_with_active_consent({kind}) AS \"Value\"").ToListAsync(cancellationToken);
+
     public async Task AddAsync(Consent consent, CancellationToken cancellationToken = default) =>
         await context.Consents.AddAsync(consent, cancellationToken);
 }

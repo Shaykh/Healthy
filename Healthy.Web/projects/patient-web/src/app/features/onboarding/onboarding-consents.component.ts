@@ -9,6 +9,7 @@ import { NoticeComponent, PageHeaderComponent } from '@healthy/shared/ui';
 import { ActionFeedback } from '../../core/action-feedback';
 import { ActionRunner, ActionState } from '../../core/action-runner';
 import { PatientSession } from '../../core/patient-session';
+import { RETURN_URL_KEY } from '../../core/registration.guard';
 
 /** Texte en vigueur d'un consentement d'inscription, tel qu'affiché. */
 interface RequirementView {
@@ -77,7 +78,9 @@ export class OnboardingConsentsComponent implements OnInit {
       }
       await this.session.refresh();
       this.feedback.success('onboarding.consents.saved');
-      await this.router.navigateByUrl('/');
+      const back = sessionStorage.getItem(RETURN_URL_KEY);
+      sessionStorage.removeItem(RETURN_URL_KEY);
+      await this.router.navigateByUrl(back ?? '/');
     });
   }
 }

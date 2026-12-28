@@ -24,6 +24,14 @@
     </div>
   </header>
   <main class="shell__content">
+    @if (auth.sessionLost()) {
+      <app-ui-notice severity="warning" role="alert" class="shell__session-closed">
+        <p class="shell__session-message">{{ 'sessionClosed.message' | transloco }}</p>
+        <button mat-flat-button type="button" class="shell__sign-in" (click)="signInAgain()">
+          {{ 'sessionClosed.signIn' | transloco }}
+        </button>
+      </app-ui-notice>
+    }
     <hy-route-breadcrumb class="shell__breadcrumb" />
     <router-outlet />
   </main>

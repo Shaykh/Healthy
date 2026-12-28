@@ -10,11 +10,11 @@ using Microsoft.Extensions.Options;
 namespace Healthy.Appointment.Application.Queries.GetAgenda;
 
 /// <summary>
-/// Agenda d'une période (US-041, RG-047, D7) : plages déroulées par jour (y compris celles non réservables en ligne), blocages ; <c>appointments</c> reste vide jusqu'à
-/// l'itération 16 (l'ancien modèle de rendez-vous n'a pas d'établissement). Toutes les lectures se font sous la RLS de l'établissement actif : rien d'un autre établissement
+/// Agenda d'une période (US-041, RG-047, D7) : plages déroulées par jour (y compris celles non réservables en ligne), blocages et rendez-vous actifs ou non
+/// de la période (itération 16). Toutes les lectures se font sous la RLS de l'établissement actif : rien d'un autre établissement
 /// n'est lu ni révélé. Droits par <see cref="IAgendaAccess.ResolveReadScopeAsync"/> (POL-153) ; heures en <c>Africa/Abidjan</c> (RG-048, fuseau en configuration).
 /// </summary>
-public sealed class GetAgendaQueryHandler(IAgendaAccess access, IAgendaRepository repository, IOptions<AgendaOptions> options)
+public sealed class GetAgendaQueryHandler(IAgendaAccess access, IAgendaRepository repository, IAppointmentRepository appointments, IOptions<AgendaOptions> options)
     : IQueryHandler<GetAgendaQuery, Result<AgendaResponse>>
 {
     /// <summary>Fenêtre maximale d'une lecture d'agenda : six semaines (vue mois).</summary>
@@ -38,12 +38,13 @@ public sealed class GetAgendaQueryHandler(IAgendaAccess access, IAgendaRepositor
 
         var rules = await repository.ListRulesAsync(scope.Value, query.SiteId, cancellationToken);
         var blocks = await repository.ListBlocksAsync(scope.Value, from, to, cancellationToken);
+        var booked = await appointments.ListByRangeAsync(scope.Value, from, to, cancellationToken);
 
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZone);
         var availability = AgendaOccurrence.Expand(rules, from, to, timeZone)
             .Select(o => new AgendaAvailabilityResponse(o.RuleId, o.ProfessionalId, o.SiteId, o.Start, o.End, o.OnlineBooking))
             .ToList();
 
-        return Result.Success(new AgendaResponse(from, to, availability, blocks.Select(b => b.ToBlockResponse()).ToList(), []));
+        return Result.Success(new AgendaResponse(from, to, availability, blocks.Select(b => b.ToBlockResponse()).ToList(), booked.Select(a => a.ToResponse()).ToList()));
     }
 }

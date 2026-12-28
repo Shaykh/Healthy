@@ -67,6 +67,8 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            - name: Notification__PatientWebBaseUrl
+              value: https://patient.recette.seneya.local
             - name: ASPNETCORE_ENVIRONMENT
               valueFrom:
                 configMapKeyRef:

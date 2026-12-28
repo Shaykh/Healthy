@@ -93,6 +93,7 @@ public sealed class UpdateDependentCommandHandler(
                     Relationship = link.Relationship,
                     GuardianKind = link.GuardianKind,
                     ChangedFields = changed,
+                    MissingFields = dependent.MissingFields(),
                     OccurredOn = now
                 },
                 cancellationToken);

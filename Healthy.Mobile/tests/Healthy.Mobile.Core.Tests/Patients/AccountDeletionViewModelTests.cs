@@ -1,5 +1,7 @@
+using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Patients;
+using Healthy.Mobile.Core.Tests.Appointments;
 using Healthy.Mobile.Core.Tests.Authentication;
 using Healthy.Mobile.Core.ViewModels;
 using Shouldly;
@@ -12,7 +14,9 @@ public class AccountDeletionViewModelTests
     private readonly FakeAuthenticationService _auth = new();
     private readonly InMemoryTokenStore _store = new() { Session = new StoredSession("r", DateTimeOffset.UtcNow) };
 
-    private AccountDeletionViewModel Create() => new(_api, new SessionService(_auth, _store, new FakeDeviceUnlock()));
+    private readonly FakeAppointmentApi _appointments = new();
+
+    private AccountDeletionViewModel Create() => new(_api, new SessionService(_auth, _store, new FakeDeviceUnlock()), _appointments);
 
     [Fact]
     public async Task Given_NoConfirmation_When_Confirming_Then_NothingSent()
@@ -82,5 +86,48 @@ public class AccountDeletionViewModelTests
         await vm.ConfirmCommand.ExecuteAsync(null);
 
         vm.ErrorKey.ShouldBe("errors.patient.deletion_already_requested");
+    }
+
+    [Fact]
+    public async Task Given_UpcomingAppointments_When_Loading_Then_CancellingThemFirstIsOfferedAndNothingIsCancelled()
+    {
+        _appointments.Mine = _ => ApiResult<AppointmentListing>.Success(new AppointmentListing([BookingData.Appointment()], 3));
+        var vm = Create();
+
+        await vm.LoadAsync();
+
+        vm.UpcomingCount.ShouldBe(3);
+        vm.HasUpcoming.ShouldBeTrue();
+        vm.IsUpcomingUnknown.ShouldBeFalse();
+        _appointments.Cancels.ShouldBeEmpty();
+        vm.AskConfirmationCommand.Execute(null);
+        (await vm.ConfirmAsync()).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Given_NoUpcomingAppointment_When_Loading_Then_NothingIsOffered()
+    {
+        var vm = Create();
+
+        await vm.LoadAsync();
+
+        vm.UpcomingCount.ShouldBe(0);
+        vm.HasUpcoming.ShouldBeFalse();
+        vm.IsUpcomingUnknown.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_AnUnreadableList_When_Loading_Then_ItIsSaidAndTheDeletionStaysPossible()
+    {
+        _appointments.Mine = _ => ApiResult<AppointmentListing>.Failure(BookingData.Offline);
+        var vm = Create();
+
+        await vm.LoadAsync();
+
+        vm.UpcomingCount.ShouldBeNull();
+        vm.HasUpcoming.ShouldBeFalse();
+        vm.IsUpcomingUnknown.ShouldBeTrue();
+        vm.AskConfirmationCommand.Execute(null);
+        (await vm.ConfirmAsync()).ShouldBeTrue();
     }
 }

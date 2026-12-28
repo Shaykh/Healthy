@@ -15,6 +15,8 @@ public final class SmsOtpAuthenticatorFactory implements AuthenticatorFactory {
     /** Identifiant utilisé dans le flux de connexion du realm. */
     public static final String ID = "healthy-sms-otp";
 
+    /** Option {@code spi-authenticator-healthy-sms-otp-max-sends-per-number} : envois par numéro et par heure (défaut 5, RG-002 ; relevé en développement seulement). */
+    static final String MAX_SENDS_PER_NUMBER = "max-sends-per-number";
     /** Option {@code spi-authenticator-healthy-sms-otp-max-sends-per-address} : envois par adresse IP et par heure (défaut 20). */
     static final String MAX_SENDS_PER_ADDRESS = "max-sends-per-address";
     /** Option {@code spi-authenticator-healthy-sms-otp-max-sends-global} : envois par heure pour tout le realm (défaut 1000). */
@@ -71,10 +73,15 @@ public final class SmsOtpAuthenticatorFactory implements AuthenticatorFactory {
 
     @Override
     public void init(Config.Scope config) {
-        var policy = OtpPolicy.defaults().withSendCeilings(
+        authenticator = new SmsOtpAuthenticator(policyFrom(config), ClientAddressResolver.parse(config.get(TRUSTED_PROXIES, "")));
+    }
+
+    /** Politique de RG-002, avec les plafonds d'envoi lus dans la configuration du fournisseur. */
+    static OtpPolicy policyFrom(Config.Scope config) {
+        return OtpPolicy.defaults().withSendCeilings(
+                config.getInt(MAX_SENDS_PER_NUMBER, OtpPolicy.DEFAULT_MAX_SENDS_PER_NUMBER),
                 config.getInt(MAX_SENDS_PER_ADDRESS, OtpPolicy.DEFAULT_MAX_SENDS_PER_ADDRESS),
                 config.getInt(MAX_SENDS_GLOBAL, OtpPolicy.DEFAULT_MAX_SENDS_GLOBAL));
-        authenticator = new SmsOtpAuthenticator(policy, ClientAddressResolver.parse(config.get(TRUSTED_PROXIES, "")));
     }
 
     @Override

@@ -127,7 +127,13 @@ describe('shared translations (assets)', () => {
 
 describe('shared translations (agenda, itération 15)', () => {
   it.each([
+    'appointment.consent_required',
+    'appointment.profile_incomplete',
     'appointment.availability_overlap',
+    'appointment.invalid_cancellation',
+    'appointment.waitlist_entry_not_found',
+    'appointment.invalid_slot',
+    'appointment.invalid_transition',
     'appointment.invalid_availability_rule',
     'appointment.invalid_slot_query',
     'appointment.invalid_block',

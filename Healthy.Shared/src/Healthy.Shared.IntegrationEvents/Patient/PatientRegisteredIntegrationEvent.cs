@@ -16,4 +16,9 @@ public sealed record PatientRegisteredIntegrationEvent : IntegrationEvent
     public string Channel { get; init; } = string.Empty;
     /// <summary>Téléphone E.164 repris du compte (jamais journalisé).</summary>
     public string Phone { get; init; } = string.Empty;
+    /// <summary>
+    /// Noms des champs de profil manquants pour réserver (RG-005 : <c>firstName</c>, <c>lastName</c>, <c>dateOfBirth</c>, <c>gender</c>), jamais de valeur ; vide : profil complet.
+    /// Champ additif (itération 16) : <see langword="null"/> (absent) signifie inconnu.
+    /// </summary>
+    public IReadOnlyList<string>? MissingFields { get; init; }
 }

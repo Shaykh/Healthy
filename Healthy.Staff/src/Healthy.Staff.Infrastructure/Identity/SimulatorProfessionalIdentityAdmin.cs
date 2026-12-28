@@ -31,7 +31,10 @@ public sealed class SimulatorProfessionalIdentityAdmin : IProfessionalIdentityAd
     /// <inheritdoc />
     public Task SetMfaRequiredAsync(string keycloakUserId, bool required, CancellationToken cancellationToken = default)
     {
-        _users.AddOrUpdate(keycloakUserId, _ => new SimulatedIdentity(null, [], required), (_, current) => current with { MfaRequired = required });
+        _users.AddOrUpdate(
+            keycloakUserId,
+            _ => new SimulatedIdentity(null, [], required) { SessionLogouts = required ? 1 : 0 },
+            (_, current) => current with { MfaRequired = required, SessionLogouts = current.SessionLogouts + (required && !current.MfaRequired ? 1 : 0) });
         return Task.CompletedTask;
     }
 }
@@ -40,4 +43,8 @@ public sealed class SimulatorProfessionalIdentityAdmin : IProfessionalIdentityAd
 /// <param name="ProfessionalId">Attribut <c>professional_id</c>.</param>
 /// <param name="Establishments">Attribut <c>establishments</c>.</param>
 /// <param name="MfaRequired">Rôle <c>mfa_required</c> attribué.</param>
-public sealed record SimulatedIdentity(Guid? ProfessionalId, IReadOnlyList<IdentityEstablishment> Establishments, bool MfaRequired);
+public sealed record SimulatedIdentity(Guid? ProfessionalId, IReadOnlyList<IdentityEstablishment> Establishments, bool MfaRequired)
+{
+    /// <summary>Nombre de fermetures des sessions (passages de « non exigé » à « exigé »).</summary>
+    public int SessionLogouts { get; init; }
+}

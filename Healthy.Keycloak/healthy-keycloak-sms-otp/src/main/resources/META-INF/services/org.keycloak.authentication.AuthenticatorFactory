@@ -1,1 +1,2 @@
 ci.healthy.keycloak.sms.SmsOtpAuthenticatorFactory
+ci.healthy.keycloak.pro.ProposePasskeyAuthenticatorFactory

@@ -1,0 +1,72 @@
+// Styles communs des écrans de la réservation : largeur, blocs et actions ; rôles de la charte seulement.
+:host {
+  display: block;
+  max-inline-size: 56rem;
+  margin: 0 auto;
+}
+
+.panel {
+  margin-block: var(--hy-space-16);
+  padding: var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface-default);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hy-space-8);
+  margin-block: var(--hy-space-12);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hy-space-4);
+  margin-block-end: var(--hy-space-12);
+  max-inline-size: 24rem;
+}
+
+.field select,
+.field input,
+.field textarea {
+  min-block-size: var(--hy-density-touch-target);
+  padding: var(--hy-space-8) var(--hy-space-12);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+}
+
+.hint {
+  color: var(--hy-color-text-secondary);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--hy-space-8) var(--hy-space-16);
+  margin: 0;
+}
+
+dt {
+  color: var(--hy-color-text-secondary);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 30rem) {
+  dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+.detail__cancellation-reason dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

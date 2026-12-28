@@ -59,9 +59,25 @@ public sealed class OccupiedSlot : Entity, IEstablishmentScoped
         return Result.Success(Create(establishmentId, professionalId, null, from, to, BlockedState, trimmed));
     }
 
-    /// <summary>Crée une période occupée d'un état donné (rendez-vous, retenue) ; réservée à l'itération 16 et aux tests.</summary>
+    /// <summary>Crée une période occupée d'un état donné (rendez-vous, retenue) ; réservée aux tests (le rendez-vous passe par <see cref="CreateForAppointment"/>).</summary>
     public static OccupiedSlot CreateAppointmentPeriod(Guid establishmentId, Guid professionalId, Guid siteId, DateTime start, DateTime end, string state) =>
         Create(establishmentId, professionalId, siteId, start, end, state, null);
+
+    /// <summary>Crée la période <c>booked</c> d'un rendez-vous (itération 16, D3) : elle <b>porte l'identifiant du rendez-vous</b>, ce qui relie les deux sans colonne de plus et donne à RG-045 les identifiants des rendez-vous.</summary>
+    public static OccupiedSlot CreateForAppointment(Guid appointmentId, Guid establishmentId, Guid professionalId, Guid siteId, DateTime start, DateTime end)
+    {
+        var slot = Create(establishmentId, professionalId, siteId, start, end, BookedState, null);
+        slot.Id = appointmentId;
+        return slot;
+    }
+
+    /// <summary>Déplace la période d'un rendez-vous (déplacement, RG-037) ; la contrainte d'exclusion est évaluée à l'enregistrement.</summary>
+    public void MoveTo(Guid siteId, DateTime start, DateTime end)
+    {
+        SiteId = siteId;
+        Start = DateTime.SpecifyKind(start, DateTimeKind.Utc);
+        End = DateTime.SpecifyKind(end, DateTimeKind.Utc);
+    }
 
     private static OccupiedSlot Create(Guid establishmentId, Guid professionalId, Guid? siteId, DateTime start, DateTime end, string state, string? reason) => new()
     {

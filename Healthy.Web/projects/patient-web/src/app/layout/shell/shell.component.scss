@@ -13,8 +13,7 @@
 .shell__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--hy-space-16);
+  gap: 0 var(--hy-space-24);
   flex-wrap: wrap;
   padding: var(--hy-space-8) var(--hy-space-24);
   border-bottom: 1px solid var(--hy-color-border-default);
@@ -35,8 +34,10 @@
   width: auto;
 }
 
+/* Poussé à droite ; la navigation passe sous la première ligne sur un écran étroit (ANO-16-005). */
 .shell__tools {
   display: flex;
+  margin-inline-start: auto;
   align-items: center;
   gap: var(--hy-space-16);
   flex-wrap: wrap;
@@ -94,9 +95,7 @@
 .shell__directory-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--hy-space-16);
-  flex: 1;
-  margin-inline-start: var(--hy-space-24);
+  gap: 0 var(--hy-space-24);
 
   a {
     display: inline-flex;
@@ -109,5 +108,35 @@
   .shell__link--active {
     font-weight: var(--hy-font-weight-bold);
     text-decoration: underline;
+  }
+}
+
+@media (max-width: 72rem) {
+  /* Retour à la ligne entre les outils et la navigation. */
+  .shell__header::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .shell__nav,
+  .shell__directory-nav {
+    order: 2;
+  }
+}
+
+/* Téléphone : outils sur une seule ligne, à droite, pour que le menu « Mon compte » s'ouvre dans l'écran ; le libellé reste lu par les lecteurs d'écran. */
+@media (max-width: 40rem) {
+  .shell__tools {
+    flex-wrap: nowrap;
+  }
+
+  .shell__lang-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

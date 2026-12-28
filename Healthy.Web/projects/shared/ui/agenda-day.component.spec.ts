@@ -130,3 +130,48 @@ describe('AgendaDayComponent (US-041, D9)', () => {
     expect(row.textContent).toContain(en.ui.appointmentStatus.pending);
   });
 });
+
+describe('AgendaDayComponent : rendez-vous de la plateforme (D9, itération 16)', () => {
+  const APPOINTMENT: Appointment = {
+    id: 'a9', professionalId: 'p1', siteId: 's1', start: '2026-12-23T09:00:00Z', end: '2026-12-23T09:30:00Z', status: 'confirmed', code: 'RV-9', actLabel: 'Consultation',
+  };
+  const render = async (inputs: Record<string, unknown>) => {
+    TestBed.configureTestingModule({ providers: [provideTestTransloco({ en }, 'en')] });
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    const fixture = TestBed.createComponent(AgendaDayComponent);
+    for (const [name, value] of Object.entries({ day: '2026-12-23', availability: [], blocks: [], appointments: [APPOINTMENT], ...inputs })) {
+      fixture.componentRef.setInput(name, value);
+    }
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  it('Given_AnAppointment_When_Rendered_Then_ActPatientWordAndCodeAreShownWithoutName', async () => {
+    const el = (await render({})).nativeElement as HTMLElement;
+
+    const entry = el.querySelector('.agenda-day__entry--appointment') as HTMLElement;
+    expect(entry.textContent).toContain('Consultation');
+    expect(entry.textContent).toContain('Patient');
+    expect(entry.textContent).toContain('RV-9');
+    expect(entry.textContent).toContain(en.ui.appointmentStatus.confirmed);
+  });
+
+  it('Given_ANonSelectableDay_When_Rendered_Then_NoDetailButton', async () => {
+    const el = (await render({})).nativeElement as HTMLElement;
+
+    expect(el.querySelector('.agenda-day__open')).toBeNull();
+  });
+
+  it('Given_ASelectableDay_When_TheDetailIsActivated_Then_TheAppointmentIsEmitted', async () => {
+    const fixture = await render({ selectable: true });
+    const emitted: Appointment[] = [];
+    fixture.componentInstance.appointmentSelected.subscribe((a: Appointment) => emitted.push(a));
+
+    const button = (fixture.nativeElement as HTMLElement).querySelector('.agenda-day__open') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toContain('RV-9');
+    expect(button.getAttribute('aria-label')).toContain('09:00');
+    button.click();
+
+    expect(emitted).toEqual([APPOINTMENT]);
+  });
+});

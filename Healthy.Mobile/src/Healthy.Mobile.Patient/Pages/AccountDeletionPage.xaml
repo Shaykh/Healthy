@@ -8,12 +8,25 @@
              x:Class="Healthy.Mobile.Patient.Pages.AccountDeletionPage"
              BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
              Title="{loc:Translate deletion.title}">
+    <ContentPage.Resources>
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
     <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
         <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Spacing="{StaticResource HySpace16}">
                 <Label Style="{StaticResource HyH2}" Text="{loc:Translate deletion.title}" SemanticProperties.HeadingLevel="Level1" />
                 <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+                <!-- Effets sur les rendez-vous (US-006 c2) : rien n'est annulé ici, le patient le fait lui-même. -->
+                <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsDone, Converter={StaticResource Invert}}">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.appointments_effect}" AutomationId="DeletionAppointmentsEffect" />
+                    <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasUpcoming}" AutomationId="DeletionUpcoming">
+                        <Label x:Name="UpcomingLabel" Style="{StaticResource HyBody}" />
+                    </Border>
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.upcoming_unknown}" IsVisible="{Binding IsUpcomingUnknown}" AutomationId="DeletionUpcomingUnknown" />
+                    <Button x:Name="AppointmentsButton" Style="{StaticResource HySecondaryButton}" Text="{loc:Translate deletion.my_appointments}" IsVisible="False" Clicked="OnAppointmentsClicked" AutomationId="DeletionAppointmentsButton" />
+                </VerticalStackLayout>
 
                 <VerticalStackLayout Spacing="{StaticResource HySpace12}" IsVisible="{Binding IsIdle}">
                     <Label Style="{StaticResource HyBody}" Text="{loc:Translate deletion.intro}" />

@@ -102,6 +102,12 @@ import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, DayKey } from './
       margin-block-end: var(--hy-space-12);
     }
 
+    /* Colonnes égales : les 7 jours tiennent sur une ligne dans une page de 56rem, sans jour isolé (ANO-16-006). */
+    .slot-picker__days {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    }
+
     .slot-picker__day,
     .slot-picker__slot {
       min-block-size: 2.75rem;
@@ -118,6 +124,11 @@ import { abidjanDayKey, abidjanDayLabel, abidjanTime, addDays, DayKey } from './
       display: flex;
       flex-direction: column;
       align-items: center;
+      padding-inline: var(--hy-space-4);
+    }
+
+    .slot-picker__day-label {
+      font-size: 0.875rem;
     }
 
     .slot-picker__day-count {

@@ -28,12 +28,13 @@ public sealed class PatientSystemAccessArchitectureTests
             .ToList();
 
     [Fact]
-    public void Given_ApplicationAssembly_When_CheckingTheSystemAccessPort_Then_OnlyTheThreeNamedHandlersUseIt()
+    public void Given_ApplicationAssembly_When_CheckingTheSystemAccessPort_Then_OnlyTheFourNamedHandlersUseIt()
     {
         UsersIn(Application, typeof(IPatientSystemAccess).FullName!).ShouldBe(
         [
             "PatientDeletionRequestedIdentitySyncHandler",
             "PatientPhoneChangedIdentitySyncHandler",
+            "RepublishProfilesCommandHandler",
             "SupportChangePatientPhoneCommandHandler"
         ]);
     }
@@ -76,7 +77,7 @@ public sealed class PatientSystemAccessArchitectureTests
     [Fact]
     public void Given_TheReasonsOfTheSystemAccess_When_Listing_Then_TheClosedListIsTheDocumentedOne()
     {
-        Enum.GetNames<PatientSystemReason>().ShouldBe(["LegacyStaffRoutes", "IdentitySynchronisation", "SupportPhoneChange", "AccountDeletionTask"]);
+        Enum.GetNames<PatientSystemReason>().ShouldBe(["LegacyStaffRoutes", "IdentitySynchronisation", "SupportPhoneChange", "AccountDeletionTask", "ProjectionRepublish"]);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Api, Block, blockSlots, ConflictingAppointment, getAgenda, unblockSlots } from '@healthy/shared/api';
@@ -34,7 +35,7 @@ const WINDOW_DAYS = 42;
  */
 @Component({
   selector: 'hy-blocks',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe, EmptyStateComponent, NoticeComponent, SectionCardComponent],
+  imports: [RouterLink, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe, EmptyStateComponent, NoticeComponent, SectionCardComponent],
   providers: [FORM_FIELD_DEFAULTS],
   template: `
     <app-ui-section-card [title]="'agenda.blocks.title' | transloco" [intro]="'agenda.blocks.intro' | transloco">
@@ -45,7 +46,9 @@ const WINDOW_DAYS = 42;
             <p class="blocks__appointments-title">{{ 'agenda.blocks.appointmentsToHandle' | transloco }}</p>
             <ul class="blocks__appointments">
               @for (appointment of appointments(); track appointment.id) {
-                <li class="blocks__appointment">{{ appointmentText(appointment) }}</li>
+                <li class="blocks__appointment">
+                  <a routerLink="/agenda" [queryParams]="{ date: dayOf(appointment), appointment: appointment.id }">{{ appointmentText(appointment) }}</a>
+                </li>
               }
             </ul>
           }
@@ -251,6 +254,10 @@ export class BlocksComponent {
   protected periodText(block: Block): string {
     const lang = this.transloco.getActiveLang();
     return `${abidjanDayLabel(abidjanDayKey(block.from), lang)} ${abidjanTime(block.from, lang)} → ${abidjanDayLabel(abidjanDayKey(block.to), lang)} ${abidjanTime(block.to, lang)}`;
+  }
+
+  protected dayOf(appointment: ConflictingAppointment): string {
+    return abidjanDayKey(appointment.start);
   }
 
   protected appointmentText(appointment: ConflictingAppointment): string {

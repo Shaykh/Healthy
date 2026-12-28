@@ -12,14 +12,15 @@ import { NoticeComponent } from '@healthy/shared/ui';
 
 import { PatientSession } from '../../core/patient-session';
 import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.component';
+import { UserMenuComponent } from '../user-menu/user-menu.component';
 
 /**
- * Coque de patient-web : en-tête (logo Seneya, navigation des écrans réservés à une inscription terminée, compte, sélecteur de
- * langue), bandeau « suppression annulée » (une fois par date, D10), bandeau « consentement retiré » (D4), fil d'Ariane, contenu de la route, pied de page.
+ * Coque de patient-web : en-tête (logo Seneya, annuaire, rendez-vous et notifications une fois l'inscription terminée, sélecteur de
+ * langue, menu « Mon compte » ou bouton de connexion), bandeau « suppression annulée » (une fois par date, D10), bandeau « consentement retiré » (D4), fil d'Ariane, contenu de la route, pied de page.
  */
 @Component({
   selector: 'hy-shell',
-  imports: [DatePipe, MatButtonModule, RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, AccountMenuComponent, NoticeComponent, RouteBreadcrumbComponent],
+  imports: [DatePipe, MatButtonModule, RouterOutlet, RouterLink, RouterLinkActive, TranslocoPipe, AccountMenuComponent, NoticeComponent, RouteBreadcrumbComponent, UserMenuComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

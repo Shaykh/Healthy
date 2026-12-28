@@ -70,11 +70,19 @@ public sealed class ArchitectureTests
             [typeof(Healthy.Appointment.Domain.Agenda.AvailabilityWindow).FullName!, typeof(Healthy.Appointment.Infrastructure.Persistence.ProfessionalAvailabilityWindowRow).FullName!]).ThrowIfFailed();
     }
 
+    // Exceptions documentées (itération 16, D4, D12) : les lectures patient des rendez-vous et de la liste d'attente traversent les établissements et les personnes à charge ; le filtre global
+    // (patient actif seul) ne peut pas les exprimer. Elles ignorent le filtre mais restent bornées par la RLS (patient et responsables) avec des identifiants explicites.
+    private static readonly string[] PatientScopeAllowList =
+    [
+        "Healthy.Appointment.Infrastructure.Persistence.Repositories.AppointmentRepository",
+        "Healthy.Appointment.Infrastructure.Persistence.Repositories.WaitlistRepository"
+    ];
+
     // Règle 9.E.2 (itération 09, D12) : aucun appel à IgnoreQueryFilters() hors liste d'autorisation, par analyse des corps de méthodes.
     [Fact]
     public void Given_ServiceAssemblies_When_CheckingIgnoreQueryFilters_Then_NoCallOutsideTheAllowList()
     {
-        EstablishmentRules.NoIgnoreQueryFiltersCall([Service.Domain, Service.Application, Service.Infrastructure, Service.Api]).ThrowIfFailed();
+        EstablishmentRules.NoIgnoreQueryFiltersCall([Service.Domain, Service.Application, Service.Infrastructure, Service.Api], PatientScopeAllowList).ThrowIfFailed();
     }
 
     // Règle 9.M.1 (itération 09, D6) : tout type d'événement d'intégration porte [EventClassification] ; les événements sont définis dans

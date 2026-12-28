@@ -1,6 +1,6 @@
 # Healthy.Mobile
 
-Applications mobiles **.NET MAUI** de la plateforme Seneya : **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`). Socle de l'itération 10 (coque, charte Vitalité, client d'API généré) ; **itération 11 : Seneya (patient) se connecte** par numéro de téléphone et code SMS, se déverrouille par la biométrie, et appelle `GET /health` de la Gateway (voir « Connexion de l'application Patient »). **Itération 15 : Seneya Pro se connecte** (OIDC, TOTP par la page Keycloak, biométrie) et lit l'agenda en lecture seule ; l'application Patient montre les créneaux libres des fiches praticien, sans réservation (voir « Seneya Pro » ci-dessous). Seul le jeton de rafraîchissement est stocké (`SecureStorage`), aucune autre donnée personnelle.
+Applications mobiles **.NET MAUI** de la plateforme Seneya : **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`). Socle de l'itération 10 (coque, charte Vitalité, client d'API généré) ; **itération 11 : Seneya (patient) se connecte** par numéro de téléphone et code SMS, se déverrouille par la biométrie, et appelle `GET /health` de la Gateway (voir « Connexion de l'application Patient »). **Itération 15 : Seneya Pro se connecte** (OIDC, TOTP par la page Keycloak, biométrie) et lit l'agenda en lecture seule ; **Itération 16 : Seneya (patient) réserve et suit ses rendez-vous** (voir « Réservation » ci-dessous). `SecureStorage` garde le jeton de rafraîchissement et, depuis l'itération 16, une copie chiffrée des prochains rendez-vous.
 
 La solution est **hors de `healthy.slnx`** : `dotnet build healthy.slnx` n'exige pas la charge de travail MAUI.
 
@@ -113,11 +113,20 @@ Les ressources de la charte ne sont **jamais copiées** : `Healthy.Mobile.UI.csp
 
 Démarrage à froid < 4 s, APK < 40 Mo, mémoire < 200 Mo, mesurés sur un Android d'entrée de gamme réel (CT-10-011). Le job `mobile` publie la taille des APK Release dans son résumé et avertit au-delà de 40 Mo (non bloquant jusqu'à l'itération 19).
 
+## Réservation et suivi des rendez-vous (Seneya, itération 16)
+
+- **Réservation** : créneau, récapitulatif (paiement sur place, conditions d'annulation), confirmation avec un code. La confirmation vient toujours du serveur.
+- **Écrans** : Mes rendez-vous (détail, annulation, déplacement, ajout au calendrier, partage de la fiche), liste d'attente et offre, notifications, préférences (rappels par SMS ; la préférence e-mail est masquée).
+- **Hors connexion** : « Mes rendez-vous » affiche les prochains rendez-vous mémorisés, avec leur date (« Données du … »). Annuler et déplacer demandent une connexion.
+- **Copie locale** : chiffrée par l'appareil (`SecureStorage`), propre au compte. Elle garde l'horaire, le praticien, le lieu, le statut, le code et le prénom de la personne. Ni acte, ni motif, ni montant. Elle est effacée à la déconnexion et à une nouvelle connexion. Sans copie, l'écran le dit au lieu d'annoncer « aucun rendez-vous ».
+- **Annuaire** : la dernière recherche et les favoris mémorisés (préférences, en clair) sont effacés aux mêmes moments.
+- **Seneya Pro** : l'agenda affiche les rendez-vous, en lecture seule.
+
 ## Seneya Pro : connexion et agenda en lecture (itération 15, D12)
 
 - **Connexion** : client public `healthy-pro-mobile` du realm `professionals` (code d'autorisation, PKCE S256, redirection `ci.healthy.seneya.pro://callback`), portée `openid` **sans `offline_access`** (REV-11-004 : pas de jeton hors ligne). Le mot de passe et, quand `mfa_required` l'exige, le code TOTP (enrôlement compris) sont saisis dans la page Keycloak, jamais dans l'application. Le jeton de rafraîchissement est en `SecureStorage` ; au démarrage, `SessionPolicy` (Core, partagée avec l'application Patient) décide : moins de **12 heures** (`SessionPolicy.ProfessionalMaxAge`, session du realm) → déverrouillage biométrique puis rafraîchissement, sinon nouvelle connexion. Adresse du realm : section `HealthyAuth` (`Authority`), par défaut `http://<hôte de développement>:8080/realms/professionals` en Debug.
 - **Établissement actif** : choisi dans l'onglet **Compte** parmi le claim `establishments` (noms lus à la fiche publique de l'établissement), mémorisé dans les préférences, posé en `X-Establishment-Id` sur chaque appel (`ActiveEstablishmentHandler`) ; un seul établissement est actif d'office. Déconnexion : choix et agenda en cache effacés.
 - **Agenda** (onglet Agenda) : jour et semaine, **lecture seule** (plages, blocages en pointillés, rendez-vous avec statut en couleur, icône et mot ; composant `AgendaDayView` de `Healthy.Mobile.UI`). Praticien et remplaçant : leur agenda seulement (claim `professional_id`) ; secrétariat, accueil et administration : choix du praticien parmi ceux de `getAgendaResources` (sites, praticiens et actes de l'établissement actif). Hors connexion : dernier agenda lu pour la même fenêtre, marqué « Données du <date> » ; sinon état vide hors connexion.
-- **Créneaux côté Patient** (US-030) : la fiche praticien propose les actes, puis 7 jours de créneaux (3 en mode « données réduites ») par `SlotPickerView` ; le choix d'un créneau affiche « Réservation disponible prochainement ». Hors connexion : aucun créneau, jamais de cache.
+- **Créneaux côté Patient** (US-030) : la fiche praticien propose les actes, puis 7 jours de créneaux (3 en mode « données réduites ») par `SlotPickerView` ; le choix d'un créneau ouvre la réservation (itération 16, voir « Réservation » ci-dessous). Hors connexion : aucun créneau, jamais de cache.
 - **Trafic en clair** : Debug seulement (`network_security_config.xml` de `Platforms/Android/DebugOnly/`, référencé sous `#if DEBUG`), vérifié sur les APK Release des deux applications par le job `mobile` ; téléphone en USB : `-p:HealthyDevHost=localhost` et `adb reverse tcp:5160 tcp:5160`, `tcp:8080 tcp:8080`.
 

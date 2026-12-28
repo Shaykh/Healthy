@@ -18,6 +18,18 @@ public sealed class EmailTemplatesTests
     }
 
     [Fact]
+    public void Given_Invitation_When_Rendering_Then_DescribesTheNominalTotpEnrolmentFromAComputer()
+    {
+        var mail = EmailTemplates.MemberInvitation("https://pro.example/invitations/abc", new DateTime(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc), ["establishment_admin"]);
+
+        mail.Body.ShouldContain("portail pro sur un ordinateur");
+        mail.Body.ShouldContain("QR code");
+        mail.Body.ShouldContain("téléphone");
+        mail.Body.ShouldContain("application d'authentification");
+        EmailTemplates.Version.ShouldBe("2");
+    }
+
+    [Fact]
     public void Given_Rejection_When_Rendering_Then_ContainsTheReason()
     {
         EmailTemplates.ProfessionalRejected("Awa", "Diplôme illisible").Body.ShouldContain("Diplôme illisible");

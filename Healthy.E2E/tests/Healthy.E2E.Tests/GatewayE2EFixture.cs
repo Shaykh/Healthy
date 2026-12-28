@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Healthy.E2E.Tests.Seed;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
@@ -41,6 +42,12 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     /// <i>password grant</i> à l'initialisation. Mode Development : toujours nul (aucun jeton n'est exigé).
     /// </summary>
     public string? BearerToken { get; private set; }
+
+    /// <summary>
+    /// Suivi des jetons obtenus ici : le Seed et les parcours les renouvellent avant expiration au moment de l'envoi. <see cref="SendAsync"/> envoie, lui, le jeton
+    /// reçu tel quel (les tests de refus en dépendent).
+    /// </summary>
+    public SeedTokens Tokens { get; } = new();
 
     /// <summary>Statut attendu pour une requête sans jeton sur une route protégée : 401 en mode Keycloak, 200 en mode Development.</summary>
     public HttpStatusCode UnauthenticatedStatus => AuthMode == E2EAuthMode.Keycloak ? HttpStatusCode.Unauthorized : HttpStatusCode.OK;
@@ -127,7 +134,10 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     /// Obtient un jeton d'accès du realm <c>professionals</c> pour un utilisateur de développement, par <i>password grant</i> du
     /// client <c>healthy-e2e</c> (seul client autorisé à ce flux). Le jeton porte les claims du realm (<c>establishments</c>, etc.).
     /// </summary>
-    public async Task<string> RequestProfessionalTokenAsync(string username, string password)
+    public async Task<string> RequestProfessionalTokenAsync(string username, string password) =>
+        Tokens.Track(await IssueProfessionalTokenAsync(username, password), _ => IssueProfessionalTokenAsync(username, password));
+
+    private async Task<IssuedToken> IssueProfessionalTokenAsync(string username, string password)
     {
         var tokenUrl = Setting("KeycloakTokenUrl", "http://localhost:8080/realms/professionals/protocol/openid-connect/token");
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -145,8 +155,8 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
             throw new InvalidOperationException($"Keycloak token request failed ({(int)response.StatusCode}) at {tokenUrl}: {content}");
 
         using var doc = JsonDocument.Parse(content);
-        return doc.RootElement.GetProperty("access_token").GetString()
-            ?? throw new InvalidOperationException("Keycloak token response has no access_token.");
+        return new IssuedToken(doc.RootElement.GetProperty("access_token").GetString()
+            ?? throw new InvalidOperationException("Keycloak token response has no access_token."));
     }
 
     public void Dispose() => HttpClient.Dispose();

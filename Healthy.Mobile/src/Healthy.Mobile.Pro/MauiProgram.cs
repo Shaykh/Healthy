@@ -42,8 +42,8 @@ public static class MauiProgram
                 provider.GetRequiredService<ISecureTokenStore>(),
                 provider.GetRequiredService<IDeviceUnlock>(),
                 maxAge: SessionPolicy.ProfessionalMaxAge);
-            // Session expirée, révoquée ou fermée : le dernier agenda mémorisé est effacé avec elle (REV-15-007).
-            session.SessionCleared += (_, _) => provider.GetRequiredService<IAgendaCache>().Clear();
+            // Session expirée, révoquée ou fermée, ou nouvelle connexion : le dernier agenda mémorisé est effacé avec elle (REV-15-007).
+            AgendaSessionCleanup.Attach(session, () => provider.GetRequiredService<IAgendaCache>());
             return session;
         });
         builder.Services.AddSingleton<IAccessTokenSource>(provider => provider.GetRequiredService<SessionService>());

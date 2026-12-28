@@ -7,10 +7,11 @@ using System.IO;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>
+    /// Phase 2 (RDV-008) ; ignoré
+    /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public partial class BookingInput_questionnaire : IAdditionalDataHolder, IParsable
-    #pragma warning restore CS1591
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }

@@ -32,6 +32,9 @@ public sealed record ApiProblem
     /// <summary>Erreurs de validation par champ.</summary>
     public IReadOnlyDictionary<string, string[]> Errors { get; init; } = NoErrors;
 
+    /// <summary>Champs de profil manquants (<c>appointment.profile_incomplete</c> seulement), dans le vocabulaire du contrat.</summary>
+    public IReadOnlyList<string> MissingFields { get; init; } = [];
+
     /// <summary>Convertit le modèle <see cref="Problem"/> généré (levé par le client Kiota) en <see cref="ApiProblem"/>.</summary>
     public static ApiProblem From(Problem problem)
     {
@@ -55,8 +58,12 @@ public sealed record ApiProblem
             Detail = problem.Detail,
             CorrelationId = problem.CorrelationId,
             Errors = errors,
+            MissingFields = (problem.MissingFields ?? []).OfType<Problem_missingFields>().Select(Name).ToList(),
         };
     }
+
+    /// <summary>Valeur du contrat d'un champ manquant (<c>DateOfBirth</c> donne <c>dateOfBirth</c>).</summary>
+    private static string Name(Problem_missingFields field) => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(field.ToString());
 
     private static string[] ToMessages(object? value) => value switch
     {

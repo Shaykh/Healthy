@@ -70,6 +70,9 @@ public sealed partial class AccountViewModel : ObservableObject
     [ObservableProperty]
     private bool _isBusy;
 
+    [ObservableProperty]
+    private bool _canViewOffline;
+
     /// <summary>Crée le modèle de vue.</summary>
     public AccountViewModel(SessionService session, IGatewayHealthChecker health)
     {
@@ -182,6 +185,7 @@ public sealed partial class AccountViewModel : ObservableObject
                     break;
                 default:
                     Message = AccountMessage.Unavailable;
+                    CanViewOffline = _session.IsDeviceUnlocked;
                     break;
             }
         }
@@ -198,6 +202,7 @@ public sealed partial class AccountViewModel : ObservableObject
         {
             await _session.SignOutAsync();
             GatewayReachable = null;
+            CanViewOffline = false;
             Message = AccountMessage.None;
             State = AccountState.SignedOut;
         }
@@ -211,6 +216,7 @@ public sealed partial class AccountViewModel : ObservableObject
     {
         Message = AccountMessage.None;
         State = AccountState.SignedIn;
+        CanViewOffline = false;
         GatewayReachable = await _health.CheckAsync();
     }
 }

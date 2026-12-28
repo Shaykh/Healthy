@@ -1,111 +1,97 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Healthy.Notification.Domain.Entities;
 using Healthy.Notification.IntegrationTests.Infrastructure;
-using Healthy.Shared.Infrastructure.Authorization;
 using Healthy.Shared.Testing.Containers;
 using Shouldly;
-using NotificationEntity = Healthy.Notification.Domain.Entities.Notification;
 
 namespace Healthy.Notification.IntegrationTests.Api;
 
 /// <summary>
-/// Scénarios des endpoints Notifications sur PostgreSQL (itération 03, tâche 6, partie B ; décision D8).
-/// Les notifications sont insérées par le <c>DbContext</c> : l'API n'expose ni création ni suppression. L'API est démarrée sans courtier.
+/// Routes patient des notifications et des préférences (US-045, US-046) sur PostgreSQL sous <c>healthy_app</c>. Remplace les scénarios des anciennes routes du personnel
+/// (<c>/api/notifications</c>), retirées à l'itération 16.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(IntegrationCollection.Name)]
 public sealed class NotificationsApiTests(PostgreSqlFixture postgres)
 {
-    private static NotificationEntity NewNotification(Guid targetId, string type = "InvoiceCreated", DateTime? occurredAt = null)
-        => NotificationEntity.Create(targetId, "Patient", $"Titre {type}", "Corps", type, "Billing", Guid.NewGuid(), occurredAt);
+    private const string Route = "/api/v1/notifications";
+    private const string Preferences = "/api/v1/notification-preferences/me";
 
-    /// <summary>CT-03-002 : lecture par id, liste paginée filtrée, marquage comme lue, filtre « non lues ».</summary>
+    private static AppNotification Seed(Guid patientId, DateTime occurredAt) =>
+        AppNotification.Create(patientId, Guid.NewGuid(), "appointment_confirmed", "Titre", "Corps", occurredAt, Guid.NewGuid(), null);
+
     [Fact]
-    public async Task Given_SeededNotifications_When_RunningScenario_Then_EachEndpointReturnsExpectedStatus()
+    public async Task Given_TwoPatients_When_ListingAndMarkingRead_Then_EachOnlyReachesHisOwn()
     {
-        await using var host = await NotificationApiHost.StartAsync(postgres, Roles.Receptionist);
-        var client = host.Client;
-        var targetId = Guid.NewGuid();
-        var first = NewNotification(targetId, "InvoiceCreated", DateTime.UtcNow.AddMinutes(-2));
-        var second = NewNotification(targetId, "AppointmentCancelled", DateTime.UtcNow.AddMinutes(-1));
-        await host.SeedAsync(first, second, NewNotification(Guid.NewGuid()));
+        await using var host = await NotificationPatientApiHost.StartAsync(postgres);
+        var (me, other) = (Guid.NewGuid(), Guid.NewGuid());
+        var older = Seed(me, DateTime.UtcNow.AddHours(-2));
+        var newer = Seed(me, DateTime.UtcNow.AddHours(-1));
+        var foreign = Seed(other, DateTime.UtcNow);
+        await host.SeedAsync(older, newer, foreign);
+        var client = host.CreateClient(me);
 
-        var read = await client.GetAsync($"/api/notifications/{first.Id}");
-        read.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var body = await read.Content.ReadFromJsonAsync<JsonElement>();
-        body.GetProperty("targetId").GetGuid().ShouldBe(targetId);
-        body.GetProperty("type").GetString().ShouldBe("InvoiceCreated");
-        body.GetProperty("readAt").ValueKind.ShouldBe(JsonValueKind.Null);
-
-        var list = await client.GetAsync($"/api/notifications?targetId={targetId}&page=1&pageSize=1");
-        list.StatusCode.ShouldBe(HttpStatusCode.OK);
-        var page = await list.Content.ReadFromJsonAsync<JsonElement>();
+        var page = await client.GetFromJsonAsync<JsonElement>($"{Route}?page=1&pageSize=1");
         page.GetProperty("totalCount").GetInt32().ShouldBe(2);
-        page.GetProperty("pageSize").GetInt32().ShouldBe(1);
-        page.GetProperty("items").GetArrayLength().ShouldBe(1);
-        page.GetProperty("items")[0].GetProperty("id").GetGuid().ShouldBe(second.Id); // plus récente d'abord
+        page.GetProperty("items")[0].GetProperty("id").GetGuid().ShouldBe(newer.Id);
+        page.GetProperty("items")[0].GetProperty("kind").GetString().ShouldBe("appointment_confirmed");
 
-        var byType = await client.GetFromJsonAsync<JsonElement>($"/api/notifications?targetId={targetId}&type=AppointmentCancelled");
-        byType.GetProperty("totalCount").GetInt32().ShouldBe(1);
+        (await client.PatchAsync($"{Route}/{newer.Id}/read", null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var read = await client.GetFromJsonAsync<JsonElement>($"{Route}?page=1&pageSize=1");
+        read.GetProperty("items")[0].GetProperty("readAt").ValueKind.ShouldNotBe(JsonValueKind.Null);
 
-        var patched = await client.PatchAsync($"/api/notifications/{first.Id}/read", null);
-        patched.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await client.GetFromJsonAsync<JsonElement>($"/api/notifications/{first.Id}")).GetProperty("readAt").ValueKind.ShouldNotBe(JsonValueKind.Null);
-
-        var unread = await client.GetFromJsonAsync<JsonElement>($"/api/notifications?targetId={targetId}&unreadOnly=true");
-        unread.GetProperty("totalCount").GetInt32().ShouldBe(1);
-        unread.GetProperty("items")[0].GetProperty("id").GetGuid().ShouldBe(second.Id);
+        var refused = await client.PatchAsync($"{Route}/{foreign.Id}/read", null);
+        refused.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await refused.Content.ReadAsStringAsync()).ShouldContain("notification.not_found");
     }
 
-    /// <summary>Bornes de pagination : 1 et 100 acceptés ; 0, 101 et page 0 rejetés.</summary>
+    [Fact]
+    public async Task Given_Patient_When_UpdatingPreferences_Then_TheyArePersisted()
+    {
+        await using var host = await NotificationPatientApiHost.StartAsync(postgres);
+        var client = host.CreateClient(Guid.NewGuid());
+
+        var defaults = await client.GetFromJsonAsync<JsonElement>(Preferences);
+        defaults.GetProperty("reminders").GetBoolean().ShouldBeTrue();
+        defaults.GetProperty("email").GetBoolean().ShouldBeTrue();
+
+        (await client.PutAsJsonAsync(Preferences, new { reminders = false, email = false })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await client.PutAsJsonAsync(Preferences, new { reminders = false, email = true })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var saved = await client.GetFromJsonAsync<JsonElement>(Preferences);
+        saved.GetProperty("reminders").GetBoolean().ShouldBeFalse();
+        saved.GetProperty("email").GetBoolean().ShouldBeTrue();
+
+        var incomplete = await client.PutAsJsonAsync(Preferences, new { reminders = true });
+        incomplete.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await incomplete.Content.ReadAsStringAsync()).ShouldContain("notification.invalid_preferences");
+    }
+
+    [Fact]
+    public async Task Given_AccountWithoutPatient_Or_Anonymous_When_Calling_Then_EmptyForbiddenOrUnauthorized()
+    {
+        await using var host = await NotificationPatientApiHost.StartAsync(postgres);
+        var staff = host.CreateClient(null);
+        var anonymous = host.CreateClient(null, anonymous: true);
+
+        (await staff.GetFromJsonAsync<JsonElement>(Route)).GetProperty("totalCount").GetInt32().ShouldBe(0);
+        (await staff.GetAsync(Preferences)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await anonymous.GetAsync(Route)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync(Preferences)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await anonymous.PatchAsync($"{Route}/{Guid.NewGuid()}/read", null)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
     [Theory]
-    [InlineData("page=1&pageSize=1", HttpStatusCode.OK)]
     [InlineData("page=1&pageSize=100", HttpStatusCode.OK)]
-    [InlineData("page=1&pageSize=0", HttpStatusCode.BadRequest)]
     [InlineData("page=1&pageSize=101", HttpStatusCode.BadRequest)]
     [InlineData("page=0&pageSize=10", HttpStatusCode.BadRequest)]
-    public async Task Given_PaginationParameters_When_GetNotifications_Then_BoundsAreEnforced(string query, HttpStatusCode expected)
+    public async Task Given_PaginationParameters_When_Listing_Then_BoundsAreEnforced(string query, HttpStatusCode expected)
     {
-        await using var host = await NotificationApiHost.StartAsync(postgres, Roles.Admin);
+        await using var host = await NotificationPatientApiHost.StartAsync(postgres);
 
-        var response = await host.Client.GetAsync($"/api/notifications?targetId={Guid.NewGuid()}&{query}");
+        var response = await host.CreateClient(Guid.NewGuid()).GetAsync($"{Route}?{query}");
 
         response.StatusCode.ShouldBe(expected, await response.Content.ReadAsStringAsync());
-        if (expected == HttpStatusCode.BadRequest)
-            response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-    }
-
-    [Fact]
-    public async Task Given_UnknownId_When_GetNotification_Then_404ProblemJson()
-    {
-        await using var host = await NotificationApiHost.StartAsync(postgres, Roles.Admin);
-
-        var response = await host.Client.GetAsync($"/api/notifications/{Guid.NewGuid()}");
-
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-    }
-
-    [Fact]
-    public async Task Given_UnknownId_When_PatchNotificationRead_Then_404ProblemJson()
-    {
-        await using var host = await NotificationApiHost.StartAsync(postgres, Roles.Admin);
-
-        var response = await host.Client.PatchAsync($"/api/notifications/{Guid.NewGuid()}/read", null);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
-    }
-
-    [Fact]
-    public async Task Given_MissingTargetId_When_GetNotifications_Then_400ProblemJson()
-    {
-        await using var host = await NotificationApiHost.StartAsync(postgres, Roles.Admin);
-
-        var response = await host.Client.GetAsync("/api/notifications");
-
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
 }

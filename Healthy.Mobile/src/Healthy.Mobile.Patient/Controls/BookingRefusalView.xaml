@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Healthy.Mobile.Patient.Controls.BookingRefusalView"
+             IsVisible="False">
+    <!-- Refus de consentement ou de profil incomplet : le patient agit lui-même sur l'écran existant (US-003 c1, US-005 c1). -->
+    <Border Style="{StaticResource HyCard}"
+            Padding="12"
+            BackgroundColor="{AppThemeBinding Light={StaticResource HyWarningContainerLight}, Dark={StaticResource HyWarningContainerDark}}"
+            Stroke="{AppThemeBinding Light={StaticResource HyWarningBorderLight}, Dark={StaticResource HyWarningBorderDark}}"
+            AutomationId="BookingRefusal">
+        <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+            <Label x:Name="MessageLabel"
+                   Style="{StaticResource HyBody}"
+                   TextColor="{AppThemeBinding Light={StaticResource HyWarningTextLight}, Dark={StaticResource HyWarningTextDark}}"
+                   AutomationId="RefusalMessage" />
+            <Label x:Name="DetailLabel"
+                   Style="{StaticResource HyBody}"
+                   TextColor="{AppThemeBinding Light={StaticResource HyWarningTextLight}, Dark={StaticResource HyWarningTextDark}}"
+                   AutomationId="RefusalDetail" />
+            <Button x:Name="ActionButton" Style="{StaticResource HySecondaryButton}" Clicked="OnActionClicked" AutomationId="RefusalActionButton" />
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

@@ -37,7 +37,7 @@ export interface DirectoryEntry {
   nextAvailableAt?: string;
 
   /**
-   * Site retenu pour l'entrée (le plus proche avec une position, sinon le premier par nom) ; `location` donne sa position, absente si le site n'en a pas
+   * Site retenu pour l'entrée (selon le tri, le plus proche ou celui de la prochaine disponibilité la plus proche, voir `searchDirectory`) ; `location` donne sa position, absente si le site n'en a pas
    */
   siteId?: string;
   specialties?: Array<string>;

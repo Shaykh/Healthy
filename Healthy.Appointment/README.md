@@ -1,8 +1,12 @@
 # Healthy.Appointment
 
-Microservice de planification des rendez-vous du système de gestion hospitalière Seneya (nom de code `Healthy`). Il gère le cycle de vie d'un rendez-vous (création, confirmation, report, annulation, réalisation, absence du patient), refuse (409) le chevauchement de deux rendez-vous d'un même membre du personnel et publie un événement d'intégration à chaque changement d'état. Il n'appelle aucun autre service : `PatientId` et `StaffId` sont des identifiants que l'appelant fournit et que le service ne valide pas auprès de Patient ou de Staff.
+Microservice des rendez-vous de la plateforme Seneya (nom de code `Healthy`) : agenda des disponibilités (itération 15), puis réservation, annulation, déplacement, liste d'attente et offres (itération 16). Il n'appelle aucun autre service : il lit des **projections** alimentées par les événements de Staff, Directory et Patient.
 
-**Agenda et disponibilités (itération 15)** : à côté de cet ancien agrégat (refonte à l'itération 16), le service tient l'agenda de la plateforme : plages récurrentes par jour, site et actes, blocages, créneaux libres **calculés à la demande** (jamais stockés), agenda du portail pro et de Seneya Pro, prochaine disponibilité publiée vers l'annuaire. Tables sous RLS par établissement ; périodes occupées sous la contrainte d'exclusion `slots_no_overlap` (tous établissements) ; projections alimentées par les événements de Staff et de Directory. Il n'y a **pas encore de rendez-vous** dans l'agenda (itération 16).
+**Agenda (itération 15)** : plages récurrentes par jour, site et actes, blocages, créneaux libres **calculés à la demande** (jamais stockés), agenda du portail pro et de Seneya Pro, prochaine disponibilité publiée vers l'annuaire. Périodes occupées sous la contrainte d'exclusion `slots_no_overlap` (tous établissements).
+
+**Réservation (itération 16)** : le rendez-vous (table `Appointments`) et sa période `booked` sont écrits dans la même transaction. Paiement **sur place seulement**. Au plus 3 rendez-vous à venir par praticien, aucun chevauchement pour un patient (`appointments_patient_no_overlap`). L'ancien agrégat `Appointment`, ses routes `/api/appointments` et ses événements sont retirés.
+
+**Isolation** : `Appointments` est sous RLS par établissement **ou** par patient et personnes à charge (`app.patient_id`) ; `WaitlistEntries` et `WaitlistOffers` sont sous RLS par patient. `guardianships`, `Listings`, `BookingConsents`, `BookingProfiles` et `ProfessionalStates` sont hors RLS (exceptions figées par les tests de modèle). Une portée système nommée `app.appointment_system` ne s'ouvre que pour les motifs `WaitlistSlotRelease`, `WaitlistOfferTask`, `ProfessionalSuspension` et `AccountDeletion` (`BookingArchitectureTests`).
 
 ## Structure
 
@@ -10,9 +14,9 @@ Microservice de planification des rendez-vous du système de gestion hospitaliè
 Healthy.Appointment/
 ├── Healthy.Appointment.slnx
 ├── src/
-│   ├── Healthy.Appointment.Api/             # Contrôleur, configuration, health checks
+│   ├── Healthy.Appointment.Api/             # Contrôleurs, configuration, health checks
 │   ├── Healthy.Appointment.Application/     # CQRS à décorateurs : commandes, requêtes, DTO, validateurs, handlers d'événements de domaine
-│   ├── Healthy.Appointment.Domain/          # Agrégat Appointment, objets-valeurs (AppointmentTime, AppointmentStatus…), événements de domaine
+│   ├── Healthy.Appointment.Domain/          # Rendez-vous, liste d'attente, agenda, événements de domaine
 │   └── Healthy.Appointment.Infrastructure/  # EF Core, PostgreSQL, repository, outbox
 └── tests/
     ├── Healthy.Appointment.Domain.Tests/
@@ -49,6 +53,7 @@ Fichier `src/Healthy.Appointment.Api/appsettings.json` :
 - `Authentication:Realms:Patients:Authority` et `Authentication:Realms:Professionals:Authority` (vides par défaut) et `Authentication:Audience` (`healthy-api`) : voir [docs/SECURITE.md](../docs/SECURITE.md), § 5 ;
 - `ConnectionStrings:AppointmentSystem` : connexion du **rôle système** `healthy_appointment_system` (mot de passe `HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD`, `healthy_appointment_system_dev` en développement), réservée à la lecture des deux vues `professional_availability_windows` et `professional_occupied_periods` (chevauchement entre établissements, RG-033) ; sur un volume ou un cluster PostgreSQL déjà initialisé, le rôle se crée à la main : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md#agenda-et-disponibilités-itération-15) ;
 - `Agenda:TimeZone` (défaut `Africa/Abidjan`, RG-048) : fuseau des plages et des créneaux ;
+- `Agenda:WaitlistOffers:Enabled` (défaut `true`) : tâche à la minute qui fait échoir les offres de liste d'attente (30 minutes) et passe à l'inscrit suivant ;
 - `Agenda:NextAvailability:Enabled` (défaut `true`) : tâche horaire qui recalcule la prochaine disponibilité de chaque praticien ayant des plages et ne publie `appointment.slots-changed` que si la valeur change ; `false` la désactive (instance de maintenance, tests).
 
 Les autres sections (CORS, limitation de débit, OpenTelemetry, nouvelles tentatives applicatives, outbox) sont communes à toutes les API et décrites dans le [README racine](../README.md#configuration).
@@ -71,57 +76,48 @@ Contrat : [docs/api-reference/openapi.yaml](../docs/api-reference/openapi.yaml) 
 
 | Méthode | Route | Politique | Description |
 | --- | --- | --- | --- |
-| GET | `/api/v1/slots` | POL-100 (**anonyme**, limitée en débit) | `listAvailableSlots` : créneaux libres d'un praticien pour un acte (`professionalId` et `actId` obligatoires, `siteId`, `from`, `to` ; 7 jours par défaut, 31 au plus) ; praticien ou acte inconnu, acte supprimé ou non réservable en ligne, praticien inactif ou suspendu : liste vide (aucun critère de publication de la fiche, limite 13 de la note) |
+| GET | `/api/v1/slots` | POL-100 (**anonyme**, limitée en débit) | `listAvailableSlots` : créneaux libres d'un praticien pour un acte (`professionalId` et `actId` obligatoires, `siteId`, `from`, `to` ; 7 jours par défaut, 31 au plus) ; praticien ou acte inconnu, acte supprimé ou non réservable en ligne, praticien inactif ou suspendu, **fiche non publiée** (REV-15-005), établissement suspendu ou sans paiement sur place : rien n'est proposé |
 | GET | `/api/v1/availability-rules` | POL-154 | `listAvailabilityRules` (filtres `professionalId`, `siteId`) |
 | POST | `/api/v1/availability-rules` | POL-154 | `createAvailabilityRule` (`Idempotency-Key`) ; `409` `appointment.availability_overlap` avec la liste `conflicts` |
 | PUT, DELETE | `/api/v1/availability-rules/{ruleId}` | POL-154 | `updateAvailabilityRule`, `deleteAvailabilityRule` |
 | POST | `/api/v1/slots/block` | POL-154 | `blockSlots` (`Idempotency-Key`) ; `409` `appointment.block_has_appointments` avec la liste des rendez-vous, `appointment.block_overlap` |
 | DELETE | `/api/v1/slots/block/{blockId}` | POL-154 | `unblockSlots` |
-| GET | `/api/v1/agenda` | POL-153 | `getAgenda` : plages déroulées, blocages, rendez-vous (vide avant l'itération 16) ; `from` et `to` obligatoires, 42 jours au plus |
+| GET | `/api/v1/agenda` | POL-153 | `getAgenda` : plages déroulées, blocages, rendez-vous (« Patient » et code, sans nom, jusqu'à l'itération 18) ; `from` et `to` obligatoires, 42 jours au plus |
 | GET | `/api/v1/agenda/resources` | POL-153 | `getAgendaResources` : sites, praticiens (nom affiché) et actes de l'établissement actif, pour les écrans du portail pro et de Seneya Pro |
 
 Droits (D7) : `practitioner` et `replacement` n'accèdent qu'à leur propre agenda ; `secretary`, `reception` (lecture seule) et `establishment_admin` à tout l'établissement actif ; un praticien hors établissement répond `404`, un confrère `403` `appointment.agenda_not_allowed`. Les routes de l'agenda exigent l'établissement actif (`X-Establishment-Id`, validé par la Gateway).
 
-## API de l'ancien agrégat
+## API de la réservation (itération 16)
 
-Routes de `AppointmentsController`, disponibles sous `/api/appointments` et `/api/v1/appointments`. Toutes exigent la politique `RequireReceptionistOrAbove` (rôles `admin`, `doctor`, `nurse`, `receptionist`) ; le catalogue des politiques est dans [docs/SECURITE.md](../docs/SECURITE.md), § 2.
+Routes sous `/api/v1`. Les créations et le déplacement portent `Idempotency-Key`. Un appel hors portée répond `404`.
 
-| Méthode | Route | Description |
-| --- | --- | --- |
-| GET | `/api/appointments/{id}` | Obtient un rendez-vous par identifiant |
-| GET | `/api/appointments/patient/{patientId}` | Liste les rendez-vous d'un patient |
-| GET | `/api/appointments/staff/{staffId}` | Liste les rendez-vous d'un membre du personnel |
-| GET | `/api/appointments/date-range` | Liste les rendez-vous d'une période (paramètres de requête `startDate` et `endDate` obligatoires, `patientId` et `staffId` facultatifs) |
-| POST | `/api/appointments` | Crée un rendez-vous (corps : `patientId`, `staffId`, `startTime`, `endTime`, `staffCode`, `notes` facultatif) ; 409 en cas de chevauchement |
-| POST | `/api/appointments/{id}/confirm` | Confirme le rendez-vous |
-| POST | `/api/appointments/{id}/cancel` | Annule le rendez-vous (corps : `reason`) |
-| PUT | `/api/appointments/{id}/reschedule` | Reporte le rendez-vous (corps : `newStartTime`, `newEndTime`) ; 409 en cas de chevauchement |
-| PUT | `/api/appointments/{id}/notes` | Met à jour les notes (corps : `notes`) |
-| POST | `/api/appointments/{id}/complete` | Marque le rendez-vous comme terminé |
-| POST | `/api/appointments/{id}/no-show` | Marque le patient comme absent |
+| Méthode | Route | Politique | Description |
+| --- | --- | --- | --- |
+| GET | `/api/v1/booking-conditions` | POL-100 (anonyme) | `getBookingConditions` : tarif, modes de paiement (`on_site`), délai d'annulation gratuite |
+| POST | `/api/v1/appointments` | POL-150 | `bookAppointment` ; `409` `appointment.slot_unavailable` avec trois créneaux suivants |
+| GET | `/api/v1/appointments/mine` | POL-120 | `listMyAppointments` (`scope`, `patientId`) |
+| GET | `/api/v1/appointments/{id}` | POL-151 | `getAppointment` |
+| POST | `/api/v1/appointments/{id}/cancel` | POL-152 | patient, responsable, ou praticien, remplaçant, secrétariat et accueil de l'établissement |
+| POST | `/api/v1/appointments/{id}/reschedule` | POL-152 | patient seulement : même praticien, même acte, même établissement |
+| POST | `/api/v1/waitlist` | POL-150 | inscription par praticien |
+| GET | `/api/v1/waitlist/mine` | POL-120 | mes inscriptions |
+| DELETE | `/api/v1/waitlist/{entryId}` | POL-150 | retrait |
+| GET | `/api/v1/waitlist/offers/{offerId}` | POL-150 | offre ouverte ; `409` `appointment.offer_expired` ou `offer_taken` |
 
-Règles de domaine :
-
-- statuts : `Scheduled`, `Confirmed`, `Completed`, `Cancelled`, `NoShow` ; transitions autorisées : `Scheduled` vers `Confirmed` ou `Cancelled`, `Confirmed` vers `Completed`, `Cancelled` ou `NoShow` ; les trois autres statuts sont terminaux ;
-- un rendez-vous doit commencer avant sa fin et, à la création, ne pas être dans le passé ; un rendez-vous annulé ou terminé ne peut plus être reporté ;
-- le code du rendez-vous est généré à l'enregistrement (année sur deux chiffres, `staffCode`, numéro d'ordre sur quatre chiffres) ;
-- il n'existe pas de route de suppression : l'annulation passe par `cancel`.
+Annuler ou déplacer libère la période et propose le créneau au premier inscrit (offre **non exclusive**, 30 minutes). La suspension d'un praticien ou d'un établissement bloque la réservation et, si `CancelUpcomingAppointments`, annule les rendez-vous à venir. Le motif d'annulation (texte libre, 500 caractères) n'est jamais publié ni journalisé.
 
 ## Événements d'intégration
 
-Le service publie sept événements, écrits dans l'outbox (`IOutboxWriter`) ; il en consomme six depuis l'itération 15. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
+Le service publie `appointment.slots-changed` et, depuis l'itération 16, `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` et `appointment.slot-released` (ancien modèle et ses six événements retirés, D1), écrits dans l'outbox (`IOutboxWriter`) ; il consomme les événements listés plus bas. Le contrat (enveloppe, fiche de chaque événement, garanties) est le [catalogue des événements](../docs/events/catalogue-evenements.md), § 2.1 et § 4.
 
 | Routing key | Déclencheur | Consommateurs |
 | --- | --- | --- |
-| `appointment.created` | Création | Notification |
-| `appointment.confirmed` | Confirmation | Notification |
-| `appointment.rescheduled` | Report | Notification |
-| `appointment.cancelled` | Annulation | Notification, Billing |
-| `appointment.completed` | Rendez-vous terminé | Notification, Billing |
-| `appointment.noshow` | Absence du patient | Notification |
 | `appointment.slots-changed` | Changement de la prochaine disponibilité d'un praticien sur un site (plage, blocage, projection, tâche horaire) ; **publié seulement si la valeur change** | Directory (`next_available_at`) |
 
-Consommés (projections de l'agenda, files `appointment.<routing key>`) : `staff.act-changed`, `staff.membership-changed`, `staff.professional-suspended`, `staff.professional-profile-changed`, `directory.establishment-settings-changed` et `directory.site-changed`. Les sites existants avant la mise en service du consommateur se rattrapent par `dotnet Healthy.Directory.Api.dll publish-sites`.
+Les événements `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` et `appointment.slot-released` sont consommés par Notification.
+
+Consommés (projections, files `appointment.<routing key>`) : `patient.dependent-*`, `patient.registered`, `patient.profile-updated`, `patient.account-deleted`, `compliance.consent-granted`, `compliance.consent-revoked`, `directory.listing-changed`, `directory.establishment-suspended`, `staff.act-changed`, `staff.membership-changed`, `staff.professional-suspended`, `staff.professional-profile-changed`, `directory.establishment-settings-changed` et `directory.site-changed`. Les rattrapages sont dans le [RUNBOOKS](../docs/RUNBOOKS.md#rattrapage-des-projections-nouvelles).
+
 ## Tests
 
 ```bash

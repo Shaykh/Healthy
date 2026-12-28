@@ -114,6 +114,66 @@ public sealed class KeycloakProfessionalIdentityAdminTests
     }
 
     [Fact]
+    public async Task Given_RoleNotYetAssigned_When_MfaRequired_Then_TheRoleIsAddedThenTheSessionsAreClosed()
+    {
+        _server.User(UserId, new JsonObject { ["id"] = UserId, ["attributes"] = new JsonObject { ["locale"] = new JsonArray("fr") } });
+        _server.AvailableRoles = [new JsonObject { ["id"] = "role-1", ["name"] = "mfa_required" }];
+
+        await Create().SetMfaRequiredAsync(UserId, true);
+
+        // Ordre : marqueur posé, rôle attribué, sessions fermées, marqueur retiré.
+        var user = $"/admin/realms/professionals/users/{UserId}";
+        var writes = _server.Requests.Where(r => r.Method is "POST" or "PUT" && r.Path.StartsWith("/admin/")).ToList();
+        writes.Select(r => $"{r.Method} {r.Path}").ShouldBe([$"PUT {user}", $"POST {user}/role-mappings/realm", $"POST {user}/logout", $"PUT {user}"]);
+        writes[0].Body.ShouldContain("mfa_logout_pending");
+        writes[3].Body.ShouldNotContain("mfa_logout_pending");
+        var attributes = _server.Read(UserId)["attributes"]!.AsObject();
+        attributes.ContainsKey("mfa_logout_pending").ShouldBeFalse("the marker is cleared once the sessions are closed");
+        attributes["locale"]![0]!.GetValue<string>().ShouldBe("fr");
+    }
+
+    [Fact]
+    public async Task Given_LogoutFailedAfterTheRoleWasAssigned_When_Replayed_Then_TheSessionsAreClosed()
+    {
+        _server.User(UserId, new JsonObject { ["id"] = UserId });
+        _server.AvailableRoles = [new JsonObject { ["id"] = "role-1", ["name"] = "mfa_required" }];
+        _server.LogoutStatus = HttpStatusCode.ServiceUnavailable;
+        var admin = Create();
+        await Should.ThrowAsync<IdentityAdminException>(() => admin.SetMfaRequiredAsync(UserId, true));
+        _server.Read(UserId)["attributes"]!["mfa_logout_pending"]![0]!.GetValue<string>().ShouldBe("true", "kept until the sessions are closed");
+
+        _server.LogoutStatus = HttpStatusCode.NoContent;
+        _server.Requests.Clear();
+        await admin.SetMfaRequiredAsync(UserId, true);
+
+        _server.Requests.ShouldContain(r => r.Method == "POST" && r.Path.EndsWith("/logout"));
+        _server.Requests.ShouldNotContain(r => r.Method == "POST" && r.Path.EndsWith("/role-mappings/realm"));
+        _server.Read(UserId)["attributes"]!.AsObject().ContainsKey("mfa_logout_pending").ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_RoleAlreadyAssigned_When_MfaRequired_Then_NoSessionIsClosed()
+    {
+        _server.User(UserId, new JsonObject { ["id"] = UserId });
+        _server.AssignedRoles = [new JsonObject { ["id"] = "role-1", ["name"] = "mfa_required" }];
+
+        await Create().SetMfaRequiredAsync(UserId, true);
+
+        _server.Requests.ShouldNotContain(r => r.Path.EndsWith("/logout"));
+    }
+
+    [Fact]
+    public async Task Given_RoleAssigned_When_MfaNoLongerRequired_Then_NoSessionIsClosed()
+    {
+        _server.User(UserId, new JsonObject { ["id"] = UserId });
+        _server.AssignedRoles = [new JsonObject { ["id"] = "role-1", ["name"] = "mfa_required" }];
+
+        await Create().SetMfaRequiredAsync(UserId, false);
+
+        _server.Requests.ShouldNotContain(r => r.Path.EndsWith("/logout"));
+    }
+
+    [Fact]
     public async Task Given_RoleAlreadyAssigned_When_MfaRequired_Then_NothingIsWritten()
     {
         _server.User(UserId, new JsonObject { ["id"] = UserId });
@@ -233,7 +293,11 @@ public sealed class KeycloakProfessionalIdentityAdminTests
         public bool Down { get; set; }
         public string? RejectToken { get; set; }
 
+        public HttpStatusCode LogoutStatus { get; set; } = HttpStatusCode.NoContent;
+
         public void User(string id, JsonObject user) => _users[id] = user;
+
+        public JsonNode Read(string id) => _users[id];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -270,13 +334,25 @@ public sealed class KeycloakProfessionalIdentityAdminTests
                 return Json(JsonNode.Parse(user.ToJsonString())!);
             }
 
+            if (rest.EndsWith("/logout"))
+                return new HttpResponseMessage(LogoutStatus);
+
             if (rest.EndsWith("/role-mappings/realm/available"))
                 return Json(new JsonArray(AvailableRoles.Select(role => (JsonNode)JsonNode.Parse(role.ToJsonString())!).ToArray()));
             if (rest.EndsWith("/role-mappings/realm"))
             {
-                return request.Method == HttpMethod.Get
-                    ? Json(new JsonArray(AssignedRoles.Select(role => (JsonNode)JsonNode.Parse(role.ToJsonString())!).ToArray()))
-                    : new HttpResponseMessage(HttpStatusCode.NoContent);
+                if (request.Method == HttpMethod.Get)
+                    return Json(new JsonArray(AssignedRoles.Select(role => (JsonNode)JsonNode.Parse(role.ToJsonString())!).ToArray()));
+
+                // Comme Keycloak : un rôle attribué quitte la liste des rôles disponibles.
+                if (request.Method == HttpMethod.Post)
+                {
+                    var added = JsonNode.Parse(body)!.AsArray().Select(role => (JsonObject)JsonNode.Parse(role!.ToJsonString())!).ToArray();
+                    AssignedRoles = [.. AssignedRoles, .. added];
+                    AvailableRoles = AvailableRoles.Where(role => added.All(a => a["name"]!.GetValue<string>() != role["name"]!.GetValue<string>())).ToArray();
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
             }
 
             return new HttpResponseMessage(HttpStatusCode.NotFound);

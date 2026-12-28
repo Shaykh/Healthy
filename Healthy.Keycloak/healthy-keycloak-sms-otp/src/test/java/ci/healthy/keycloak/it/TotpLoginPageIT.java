@@ -34,7 +34,10 @@ class TotpLoginPageIT {
         assertThat(matcher.find()).isTrue();
         var secret = matcher.group(1);
         var enrolled = enrolment.browser().submit(OidcBrowser.fields("totp", totp(secret), "totpSecret", secret, "userLabel", "Téléphone"));
-        assertThat(enrolled.redirectsTo(PRO_REDIRECT)).isTrue();
+        // Depuis l'itération 16 (D16), une clé d'accès est proposée après l'enrôlement : on la refuse, la connexion aboutit.
+        var declined = enrolment.browser().submit(OidcBrowser.fields("cancel-aia", "true"));
+        assertThat(enrolled.redirectsTo(PRO_REDIRECT)).isFalse();
+        assertThat(declined.redirectsTo(PRO_REDIRECT)).isTrue();
 
         // Connexion suivante : page du code, en français (langue par défaut du realm).
         var codePage = signIn(username).body();

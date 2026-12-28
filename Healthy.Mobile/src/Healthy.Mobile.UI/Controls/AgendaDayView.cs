@@ -84,6 +84,14 @@ public sealed class AgendaDayView : ContentView
         }
     }
 
+    /// <summary>Blocage : le mot et le motif ; rendez-vous : le mot, « Patient » et son code, l'acte (jamais de nom, D9).</summary>
+    private static string Describe(AgendaItem item, string word) => item.Kind switch
+    {
+        AgendaItemKind.Block when item.Label is { Length: > 0 } reason => $"{word} : {reason}",
+        AgendaItemKind.Appointment => string.Join(" · ", new[] { word, $"{UiLocalizer.Current.Get("agenda.patient")} {item.Code}".TrimEnd(), item.Label }.Where(p => !string.IsNullOrEmpty(p))),
+        _ => word,
+    };
+
     private static Border Row(AgendaItem item)
     {
         var style = AgendaItemStyles.For(item);
@@ -91,7 +99,7 @@ public sealed class AgendaDayView : ContentView
         var icon = new Label { Text = style.Glyph, FontFamily = "MaterialSymbolsRounded", FontSize = 24, VerticalOptions = LayoutOptions.Center };
         ThemeColors.Bind(icon, Label.TextColorProperty, "HyTextPrimary");
         var time = new Label { Text = item.TimeRange };
-        var label = new Label { Text = item.Label is { Length: > 0 } reason && item.Kind == AgendaItemKind.Block ? $"{word} : {reason}" : word };
+        var label = new Label { Text = Describe(item, word) };
         if (ThemeColors.StyleOf("HyDataStrong") is { } dataStyle)
         {
             time.Style = dataStyle;
@@ -116,7 +124,7 @@ public sealed class AgendaDayView : ContentView
 
         ThemeColors.Bind(border, VisualElement.BackgroundColorProperty, RoleKey(style.Role));
         ThemeColors.BindBrush(border, Border.StrokeProperty, BorderKey(style.Role));
-        SemanticProperties.SetDescription(border, $"{item.TimeRange}, {word}");
+        SemanticProperties.SetDescription(border, $"{item.TimeRange}, {label.Text}");
         return border;
     }
 }

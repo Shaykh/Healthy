@@ -15,7 +15,6 @@
   <data name="slots.no_acts" xml:space="preserve"><value>Ce praticien ne propose aucun acte réservable en ligne.</value></data>
   <data name="slots.empty" xml:space="preserve"><value>Aucun créneau disponible sur la période affichée.</value></data>
   <data name="slots.offline" xml:space="preserve"><value>Hors connexion : les créneaux ne sont pas affichés, car ils seraient peut-être périmés. Reconnectez-vous pour les voir.</value></data>
-  <data name="slots.booking_coming_soon" xml:space="preserve"><value>Réservation disponible prochainement</value></data>
   <data name="slots.window_range" xml:space="preserve"><value>Créneaux du {0} au {1}</value></data>
   <data name="slots.window_range_reduced" xml:space="preserve"><value>Créneaux du {0} au {1} (mode données réduites)</value></data>
   <data name="slots.previous" xml:space="preserve"><value>Jours précédents</value></data>
@@ -58,4 +57,5 @@
   <data name="establishment.change" xml:space="preserve"><value>Changer d’établissement</value></data>
   <data name="establishment.none" xml:space="preserve"><value>Votre compte n’est rattaché à aucun établissement.</value></data>
   <data name="agenda.day_empty" xml:space="preserve"><value>Rien de prévu ce jour.</value></data>
+  <data name="agenda.patient" xml:space="preserve"><value>Patient</value></data>
 </root>

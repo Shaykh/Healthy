@@ -17,6 +17,12 @@ export interface ListMyAppointments$Params {
  * Champs à renvoyer, séparés par des virgules (sobriété réseau)
  */
   fields?: string;
+  scope?: 'upcoming' | 'past';
+
+/**
+ * Restreint à une personne : le patient connecté ou une personne à sa charge
+ */
+  patientId?: string;
 }
 
 export function listMyAppointments(http: HttpClient, rootUrl: string, params?: ListMyAppointments$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedAppointments>> {
@@ -25,6 +31,8 @@ export function listMyAppointments(http: HttpClient, rootUrl: string, params?: L
     rb.query('page', params.page, {});
     rb.query('pageSize', params.pageSize, {});
     rb.query('fields', params.fields, {});
+    rb.query('scope', params.scope, {});
+    rb.query('patientId', params.patientId, {});
   }
 
   return http.request(

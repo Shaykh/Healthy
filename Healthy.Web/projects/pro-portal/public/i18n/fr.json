@@ -316,7 +316,13 @@
     "intro": "Les règles de réservation, de paiement et de rappel de votre établissement ; chaque modification crée une nouvelle version.",
     "cardTitle": "Paramètres en vigueur"
   },
+  "sessionClosed": {
+    "message": "Votre session est terminée. Reconnectez-vous pour continuer : une double authentification peut vous être demandée.",
+    "signIn": "Se reconnecter"
+  },
   "invitation": {
+    "alreadyAccepted": "Invitation déjà acceptée.",
+    "openEstablishment": "Ouvrir mon établissement",
     "title": "Invitation",
     "invalidLink": "Ce lien d’invitation est invalide.",
     "forEmail": "Invitation adressée à {{email}}.",
@@ -431,6 +437,18 @@
       "errors": {
         "order": "La fin doit être postérieure au début."
       }
+    },
+    "appointment": {
+      "title": "Rendez-vous",
+      "close": "Fermer le rendez-vous",
+      "notFound": "Ce rendez-vous n'est plus dans l'agenda de ce jour.",
+      "reason": "Motif de l'annulation (facultatif)",
+      "cancellationReason": "Motif de l'annulation",
+      "reasonHint": "Visible par le patient et par l'établissement. N'y indiquez aucune information médicale.",
+      "cancel": "Annuler le rendez-vous",
+      "confirmHeader": "Annuler le rendez-vous",
+      "confirmMessage": "Le patient sera prévenu par SMS et l'horaire sera de nouveau proposé. N'indiquez aucune information médicale dans le motif. Confirmer l'annulation ?",
+      "cancelled": "Rendez-vous annulé."
     }
   }
 }

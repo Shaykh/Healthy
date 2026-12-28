@@ -5,7 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { getProfessionalPublicProfile, listAvailableSlots, listReferentials, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
+import { BookingConditions, getBookingConditions, getProfessionalPublicProfile, listAvailableSlots, listReferentials, ProfessionalPublicProfile, Slot } from '@healthy/shared/api';
+import { AuthService } from '@healthy/shared/auth';
 import { AUTH_CONFIG } from '@healthy/shared/auth';
 import { provideTestTransloco } from '@healthy/shared/i18n';
 import { LeafletLoader } from '@healthy/shared/map';
@@ -18,6 +19,10 @@ import { ScreenHarness } from '../../../testing/screen-harness';
 import { EN, ERR, SHARED, T } from '../../../testing/translations';
 import { REDUCED_DATA_KEY, ReducedData } from '../../../core/reduced-data';
 import { ProfessionalProfileComponent } from './professional-profile.component';
+
+const CONDITIONS: BookingConditions = {
+  professionalId: 'p-1', siteId: 's-1', actId: 'a-1', actLabel: 'Consultation', durationMinutes: 30, feeXof: 15000, depositXof: 0, paymentModes: ['on_site'], freeCancellationHours: 24,
+};
 
 const PROFILE: ProfessionalPublicProfile = {
   id: 'p-1',
@@ -53,10 +58,12 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
   const open = async (
     handler: () => ProfessionalPublicProfile = () => PROFILE,
     slots: (p: { from: string; actId: string }) => Slot[] = slotsOf,
+    conditions: (p: { siteId: string }) => BookingConditions = () => CONDITIONS,
   ): Promise<void> => {
     api = new FakeApi()
       .on(getProfessionalPublicProfile, handler)
       .on(listAvailableSlots, slots)
+      .on(getBookingConditions, conditions)
       .on(listReferentials, (p: { kind: string }) => (p.kind === 'specialties' ? [{ code: 'pediatrics', label: 'Pediatrics' }] : p.kind === 'communes' ? [{ code: 'yopougon', label: 'Yopougon' }, { code: 'plateau', label: 'Plateau' }] : []));
     TestBed.configureTestingModule({
       providers: [
@@ -203,13 +210,151 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
       expect(screen.el.querySelectorAll('.slot-picker__day')).toHaveLength(3);
     });
 
-    it('Given_ASlot_When_Chosen_Then_BookingComingSoonIsShownAndNothingIsBooked', async () => {
+    it('Given_ASlot_When_Chosen_Then_ConditionsAreShownBeforeTheBookingLinkAndNothingIsBooked', async () => {
       await open(SINGLE_ACT);
 
       await screen.click('.slot-picker__slot');
 
-      expect(screen.text('.professional__booking-soon')).toContain(T.directory.professional.bookingSoon);
       expect(screen.text('.professional__selected-slot')).toContain('08:00');
+      expect(screen.text('.professional__conditions')).toContain('15000');
+      expect(screen.text('.professional__conditions')).toContain('24');
+      expect(screen.text('.professional__conditions')).toContain(T.appointments.onSite);
+      expect(api.paramsOf(getBookingConditions)).toEqual([{ professionalId: 'p-1', siteId: 's-1', actId: 'a-1' }]);
+      const href = screen.el.querySelector('a.professional__book')?.getAttribute('href') as string;
+      const url = new URL(href, 'http://x');
+      expect(url.pathname).toBe('/rendez-vous/reserver');
+      expect(url.searchParams.get('professionalId')).toBe('p-1');
+      expect(url.searchParams.get('siteId')).toBe('s-1');
+      expect(url.searchParams.get('actId')).toBe('a-1');
+      expect(url.searchParams.get('slotId')).toBe('sl-1');
+      expect(url.searchParams.get('start')).toContain('T08:00');
+      expect(screen.el.querySelector('.professional__sign-in')).toBeNull();
+    });
+
+    it('Given_AVisitor_When_ASlotIsChosen_Then_TheSignInRequirementIsAnnounced', async () => {
+      await open(SINGLE_ACT);
+      vi.spyOn(TestBed.inject(AuthService), 'isLoggedIn').mockReturnValue(false);
+
+      await screen.click('.slot-picker__slot');
+
+      expect(screen.text('.professional__sign-in')).toContain(T.directory.professional.bookingSignIn);
+    });
+
+    it('Given_ASlotThatCannotBeBooked_When_Chosen_Then_TheSoonMessageReplacesTheLink', async () => {
+      await open(SINGLE_ACT, slotsOf, () => {
+        throw problem(409, 'appointment.not_bookable');
+      });
+
+      await screen.click('.slot-picker__slot');
+
+      expect(screen.text('.professional__unavailable')).toContain(T.directory.professional.bookingUnavailable);
+      expect(screen.el.querySelector('a.professional__book')).toBeNull();
+    });
+
+    it('Given_AConditionsFailure_When_ASlotIsChosen_Then_ATranslatedErrorAndNoLink', async () => {
+      await open(SINGLE_ACT, slotsOf, () => {
+        throw problem(503, 'gateway.upstream_unavailable');
+      });
+
+      await screen.click('.slot-picker__slot');
+
+      expect(screen.text('.professional__conditions-error')).toContain(ERR.gateway.upstream_unavailable);
+      expect(screen.el.querySelector('a.professional__book')).toBeNull();
+    });
+
+    it('Given_NoFreeSlotOnABookableSite_When_Opened_Then_TheWaitingListIsOffered', async () => {
+      await open(SINGLE_ACT, () => []);
+
+      expect(screen.el.querySelector('hy-waitlist-join')).not.toBeNull();
+      expect(screen.el.querySelector('.professional__unavailable')).toBeNull();
+    });
+
+    it('Given_NoSiteBookableOnline_When_Opened_Then_TheSoonMessageAndNoWaitingList', async () => {
+      await open(SINGLE_ACT, () => [], () => {
+        throw problem(409, 'appointment.not_bookable');
+      });
+
+      expect(screen.text('.professional__unavailable')).toContain(T.directory.professional.bookingUnavailable);
+      expect(screen.el.querySelector('hy-waitlist-join')).toBeNull();
+    });
+
+    it('Given_ConditionsUnreadable_When_NoSlot_Then_TheWaitingListStaysOffered', async () => {
+      await open(SINGLE_ACT, () => [], () => {
+        throw problem(503, 'gateway.upstream_unavailable');
+      });
+
+      expect(screen.el.querySelector('hy-waitlist-join')).not.toBeNull();
+    });
+
+    /** Réponse retenue jusqu'à `release`, pour la faire arriver après une action plus récente. */
+    const held = (): { response: Promise<BookingConditions>; release: () => void } => {
+      let release = (): void => undefined;
+      const response = new Promise<BookingConditions>((resolve) => (release = () => resolve(CONDITIONS)));
+      return { response, release };
+    };
+
+    it('Given_AnotherSlotChosen_When_TheFirstConditionsArriveLate_Then_TheyAreIgnored', async () => {
+      const first = held();
+      let reads = 0;
+      const sameDay = (p: { from: string; actId: string }): Slot[] => {
+        const [one] = slotsOf(p);
+        return [one, { ...one, id: 'sl-3', start: new Date(Date.parse(one.start as string) + 3600_000).toISOString() }];
+      };
+      await open(SINGLE_ACT, sameDay, () => (++reads === 1 ? (first.response as unknown as BookingConditions) : { ...CONDITIONS, feeXof: 999 }));
+
+      const slots = (): HTMLButtonElement[] => Array.from(screen.el.querySelectorAll('.slot-picker__slot'));
+      slots()[0].click();
+      await screen.settle();
+      slots()[1].click();
+      await screen.settle();
+      first.release();
+      await screen.settle();
+
+      expect(screen.text('.professional__conditions')).toContain('999');
+      expect(screen.text('.professional__conditions')).not.toContain('15000');
+    });
+
+    it('Given_AStaleBookabilityCheck_When_TheWindowWasReadAgain_Then_ItIsIgnored', async () => {
+      const first = held();
+      let reads = 0;
+      let windows = 0;
+      await open(
+        SINGLE_ACT,
+        (p) => (++windows === 1 ? [] : slotsOf(p)),
+        () => (++reads === 1 ? (first.response as unknown as BookingConditions) : CONDITIONS),
+      );
+
+      TestBed.inject(ReducedData).set(true);
+      await screen.settle();
+      first.release();
+      await screen.settle();
+
+      expect(screen.el.querySelector('hy-waitlist-join')).toBeNull();
+      expect(screen.el.querySelectorAll('.slot-picker__slot').length).toBeGreaterThan(0);
+    });
+
+    it('Given_SitesOfSeveralEstablishments_When_NoSlot_Then_OnlyTheSitesOfTheActAreChecked', async () => {
+      const sites = [
+        { id: 's-1', name: 'A', establishmentId: 'e-1' },
+        { id: 's-2', name: 'B', establishmentId: 'e-2' },
+      ];
+      await open(() => ({ ...SINGLE_ACT(), practiceSites: sites }), () => []);
+
+      expect(api.paramsOf(getBookingConditions)).toEqual([{ professionalId: 'p-1', siteId: 's-1', actId: 'a-1' }]);
+      expect(screen.el.querySelector('hy-waitlist-join')).not.toBeNull();
+    });
+
+    it('Given_AnActWithoutEstablishment_When_NoSlot_Then_EverySiteIsChecked', async () => {
+      await open(() => ({ ...PROFILE, acts: [PROFILE.acts![1]] }), () => []);
+
+      expect(api.paramsOf(getBookingConditions)).toHaveLength(2);
+    });
+
+    it('Given_NoPublishedSite_When_NoSlot_Then_TheWaitingListIsOffered', async () => {
+      await open(() => ({ ...SINGLE_ACT(), practiceSites: undefined }), () => []);
+
+      expect(api.paramsOf(getBookingConditions)).toEqual([]);
+      expect(screen.el.querySelector('hy-waitlist-join')).not.toBeNull();
     });
 
     it('Given_NoSlotInTheWindow_When_Opened_Then_TheEmptyMessageIsShown', async () => {

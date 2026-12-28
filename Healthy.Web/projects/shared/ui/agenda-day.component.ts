@@ -1,24 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { AgendaAvailability, Appointment, Block } from '@healthy/shared/api';
 
 import { abidjanDayKey, abidjanTime, addDays, dayStartIso, DayKey } from './abidjan-time';
-import { Severity, StatusBadgeComponent } from './status-badge.component';
-
-/** Icône (Material), sévérité de la charte et mot (`ui.appointmentStatus.<statut>`) de chaque statut de rendez-vous. */
-const STATUS_PRESENTATION: Readonly<Record<string, { icon: string; severity: Severity }>> = {
-  pending_payment: { icon: 'hourglass_empty', severity: 'warning' },
-  pending: { icon: 'schedule', severity: 'warning' },
-  confirmed: { icon: 'check_circle', severity: 'success' },
-  arrived: { icon: 'how_to_reg', severity: 'info' },
-  in_consultation: { icon: 'medical_services', severity: 'info' },
-  completed: { icon: 'task_alt', severity: 'neutral' },
-  cancelled: { icon: 'cancel', severity: 'danger' },
-  no_show: { icon: 'person_off', severity: 'danger' },
-  expired: { icon: 'timer_off', severity: 'neutral' },
-};
+import { appointmentStatusPresentation } from './appointment-status';
+import { StatusBadgeComponent } from './status-badge.component';
 
 interface Entry {
   kind: 'availability' | 'block' | 'appointment';
@@ -31,6 +19,8 @@ interface Entry {
   reason?: string;
   status?: string;
   code?: string;
+  actLabel?: string;
+  appointment?: Appointment;
 }
 
 /**
@@ -70,6 +60,11 @@ interface Entry {
               @case ('appointment') {
                 <mat-icon class="agenda-day__icon" aria-hidden="true">{{ presentation(entry.status).icon }}</mat-icon>
                 <span class="agenda-day__title">{{ 'ui.appointmentStatus.' + (entry.status ?? 'pending') | transloco }}</span>
+                @if (entry.actLabel) {
+                  <span class="agenda-day__act">{{ entry.actLabel }}</span>
+                }
+                <!-- Aucun nom de patient avant l'itération 18 (D9) : le mot et le code. -->
+                <span class="agenda-day__patient">{{ 'ui.agendaDay.patient' | transloco }}</span>
                 @if (entry.code) {
                   <span class="agenda-day__code">{{ entry.code }}</span>
                 }
@@ -80,6 +75,16 @@ interface Entry {
             }
             @if (entry.siteId && siteNames()[entry.siteId]) {
               <span class="agenda-day__site">{{ siteNames()[entry.siteId] }}</span>
+            }
+            @if (selectable() && entry.appointment; as appointment) {
+              <button
+                type="button"
+                class="agenda-day__open"
+                [attr.aria-label]="'ui.agendaDay.openAppointmentLabel' | transloco: { time: time(entry.start), code: entry.code ?? '' }"
+                (click)="appointmentSelected.emit(appointment)"
+              >
+                {{ 'ui.agendaDay.openAppointment' | transloco }}
+              </button>
             }
           </li>
         }
@@ -149,7 +154,9 @@ interface Entry {
     .agenda-day__reason,
     .agenda-day__site,
     .agenda-day__practitioner,
-    .agenda-day__code {
+    .agenda-day__code,
+    .agenda-day__act,
+    .agenda-day__patient {
       color: var(--hy-color-text-secondary);
       font-size: 0.875rem;
     }
@@ -158,6 +165,23 @@ interface Entry {
       inline-size: 1.25rem;
       block-size: 1.25rem;
       font-size: 1.25rem;
+    }
+
+    .agenda-day__open {
+      min-block-size: var(--hy-density-touch-target);
+      margin-inline-start: auto;
+      padding: var(--hy-space-4) var(--hy-space-12);
+      border: 1px solid var(--hy-color-border-control);
+      border-radius: var(--hy-radius-md);
+      background: var(--hy-color-surface-default);
+      color: var(--hy-color-primary-default);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .agenda-day__open:focus-visible {
+      outline: 2px solid var(--hy-color-border-focus);
+      outline-offset: 2px;
     }
 
     .agenda-day__empty {
@@ -181,6 +205,9 @@ export class AgendaDayComponent {
   readonly practitionerNames = input<Record<string, string>>({});
   /** Affiche le praticien de chaque entrée (secrétariat, plusieurs praticiens). */
   readonly showPractitioner = input(false);
+  /** Chaque rendez-vous porte un bouton « Détail » qui l'émet (portail pro). */
+  readonly selectable = input(false);
+  readonly appointmentSelected = output<Appointment>();
 
   protected readonly entries = computed<Entry[]>(() => {
     const day = this.day();
@@ -196,7 +223,7 @@ export class AgendaDayComponent {
         .map<Entry>((b) => ({ kind: 'block', start: b.from, end: b.to, key: `b-${b.id}`, professionalId: b.professionalId, reason: b.reason })),
       ...this.appointments()
         .filter((a) => !!a.start && !!a.end && abidjanDayKey(a.start) === day)
-        .map<Entry>((a) => ({ kind: 'appointment', start: a.start as string, end: a.end as string, key: `r-${a.id}`, siteId: a.siteId, professionalId: a.professionalId, status: a.status, code: a.code })),
+        .map<Entry>((a) => ({ kind: 'appointment', start: a.start as string, end: a.end as string, key: `r-${a.id}`, siteId: a.siteId, professionalId: a.professionalId, status: a.status, code: a.code, actLabel: a.actLabel, appointment: a })),
     ];
     return list.sort((x, y) => x.start.localeCompare(y.start) || x.kind.localeCompare(y.kind));
   });
@@ -209,7 +236,5 @@ export class AgendaDayComponent {
     return abidjanTime(iso, this.lang());
   }
 
-  protected presentation(status: string | undefined): { icon: string; severity: Severity } {
-    return STATUS_PRESENTATION[status ?? ''] ?? { icon: 'event', severity: 'neutral' };
-  }
+  protected readonly presentation = appointmentStatusPresentation;
 }

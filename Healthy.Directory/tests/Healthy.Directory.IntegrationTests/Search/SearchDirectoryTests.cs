@@ -461,4 +461,136 @@ public sealed class SearchDirectoryTests(PostGisFixture postgis)
             await scope.ServiceProvider.GetRequiredService<ISearchProjector>().RebuildEstablishmentAsync(Guid.NewGuid());
         (await s.CountAsync("SELECT count(*) FROM \"SearchEntries\"")).ShouldBeGreaterThan(0);
     }
+
+    private const string Niangon = "lat=5.341&lon=-4.091&radiusKm=20";
+
+    private static SiteSpec Principal(SiteSpec place) => place with { Name = "Site principal" };
+
+    /// <summary>
+    /// Praticien et établissement à deux sites de même nom. <c>Low</c> est le site dont l'identifiant est le plus petit : sans autre critère, c'est lui que l'ancien tri
+    /// retenait. Les tests posent la bonne réponse sur <c>High</c> pour forcer le mauvais choix.
+    /// </summary>
+    private sealed record TwoSites(SearchWorld World, Guid Professional, Guid Establishment, Guid Low, Guid High);
+
+    private async Task<TwoSites> TwoSitesAsync(SiteSpec first, SiteSpec second)
+    {
+        var world = await SearchWorld.CreateAsync(postgis);
+        var (establishment, sites) = await world.CreateEstablishmentAsync("Clinique Sainte-Marie", Principal(first), Principal(second));
+        var professional = Guid.NewGuid();
+        await world.AddPractitionerAsync(professional, establishment, "Awa Koné", "pediatrie", "female", 15000);
+        // L'ordre des uuid de PostgreSQL est celui de leur écriture canonique.
+        var ordered = sites.OrderBy(id => id.ToString(), StringComparer.Ordinal).ToList();
+        return new TwoSites(world, professional, establishment, ordered[0], ordered[1]);
+    }
+
+    private static Task AvailableAsync(SearchWorld world, Guid professionalId, Guid siteId, DateTime at) =>
+        world.SendAsync(new SlotsChangedIntegrationEvent { ProfessionalId = professionalId, SiteId = siteId, NextAvailableAt = at, OccurredOn = DateTime.UtcNow });
+
+    private static async Task<IReadOnlyList<JsonElement>> EntriesAsync(SearchWorld world, string query) =>
+        (await world.SearchAsync(query)).GetProperty("items").EnumerateArray().ToList();
+
+    private static Guid SiteOf(JsonElement entry) => entry.GetProperty("siteId").GetGuid();
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("sort=availability")]
+    [InlineData("sort=fee")]
+    public async Task Given_TwoSitesAndNoPosition_When_Searching_Then_TheSiteWithTheSoonestAvailabilityRepresentsTheEntry(string query)
+    {
+        var s = await TwoSitesAsync(NiangonA, Riviera);
+        await using var world = s.World;
+        var now = DateTime.UtcNow;
+
+        // Un seul site disponible : le site sans disponibilité passe en dernier.
+        await AvailableAsync(world, s.Professional, s.High, now.AddDays(3));
+        var entries = await EntriesAsync(world, query);
+        entries.Count.ShouldBe(2);
+        entries.ShouldAllBe(e => SiteOf(e) == s.High);
+
+        // Deux sites disponibles : la disponibilité la plus proche l'emporte.
+        await AvailableAsync(world, s.Professional, s.Low, now.AddDays(2));
+        await AvailableAsync(world, s.Professional, s.High, now.AddDays(1));
+        entries = await EntriesAsync(world, query);
+        entries.ShouldAllBe(e => SiteOf(e) == s.High);
+        entries.ShouldAllBe(e => (e.GetProperty("nextAvailableAt").GetDateTime() - now.AddDays(1)).Duration() < TimeSpan.FromSeconds(1));
+    }
+
+    [Theory]
+    [InlineData(Niangon)]
+    [InlineData(Niangon + "&sort=availability")]
+    public async Task Given_APosition_When_SortingByAvailability_Then_TheSoonestSiteWinsOverTheNearestOne(string query)
+    {
+        var s = await TwoSitesAsync(NiangonA, Riviera);
+        await using var world = s.World;
+        var riviera = (await world.CountAsync("SELECT count(*) FROM \"SearchEntries\" WHERE \"SiteId\" = @site AND \"Kind\" = 'professional' AND \"Latitude\" > 5.35", ("site", s.High))) == 1 ? s.High : s.Low;
+        var niangon = riviera == s.High ? s.Low : s.High;
+        var now = DateTime.UtcNow;
+        await AvailableAsync(world, s.Professional, niangon, now.AddDays(2));
+        await AvailableAsync(world, s.Professional, riviera, now.AddDays(1));
+
+        var entries = await EntriesAsync(world, query);
+        entries.Count.ShouldBe(2);
+        entries.ShouldAllBe(e => SiteOf(e) == riviera && e.GetProperty("distanceMeters").GetInt32() > 5000);
+
+        // Le tri par distance (et par tarif, avec position) garde le site le plus proche.
+        foreach (var sort in new[] { "distance", "fee" })
+            (await EntriesAsync(world, Niangon + "&sort=" + sort)).ShouldAllBe(e => SiteOf(e) == niangon && e.GetProperty("distanceMeters").GetInt32() < 500);
+    }
+
+    [Theory]
+    [InlineData("sort=distance")]
+    [InlineData("sort=fee")]
+    public async Task Given_TwoSitesAtTheSameDistance_When_SortingByDistance_Then_AvailabilityBreaksTheTie(string sort)
+    {
+        var s = await TwoSitesAsync(NiangonA, NiangonA);
+        await using var world = s.World;
+        await AvailableAsync(world, s.Professional, s.High, DateTime.UtcNow.AddDays(1));
+
+        var entries = await EntriesAsync(world, Niangon + "&" + sort);
+        entries.Count.ShouldBe(2);
+        entries.ShouldAllBe(e => SiteOf(e) == s.High);
+    }
+
+    [Fact]
+    public async Task Given_PractitionersWithTwoSites_When_FilteringByDateAndPaging_Then_SiteTotalAndOrderStayConsistent()
+    {
+        var world = await SearchWorld.CreateAsync(postgis);
+        await using var _ = world;
+        var (e1, e1Sites) = await world.CreateEstablishmentAsync("Cabinet Niangon", Principal(NiangonA));
+        var (e2, e2Sites) = await world.CreateEstablishmentAsync("Cabinet Riviera", Principal(Riviera));
+        var now = DateTime.UtcNow;
+        var expected = new List<Guid>();
+        var expectedSites = new Dictionary<Guid, Guid>();
+        foreach (var rank in new[] { 1, 2, 3 })
+        {
+            var professional = Guid.NewGuid();
+            await world.AddPractitionerAsync(professional, e1, "Praticien " + rank, "pediatrie", "female", 15000);
+            await world.AddPractitionerAsync(professional, e2, "Praticien " + rank, "pediatrie", "female", 15000);
+            // Le site le plus tôt disponible alterne : aucun ordre de site ne peut répondre juste par hasard.
+            var (soon, late) = rank % 2 == 0 ? (e2Sites[0], e1Sites[0]) : (e1Sites[0], e2Sites[0]);
+            await AvailableAsync(world, professional, soon, now.AddDays(rank));
+            await AvailableAsync(world, professional, late, now.AddDays(rank + 10));
+            expected.Add(professional);
+            expectedSites[professional] = soon;
+        }
+
+        var seen = new List<JsonElement>();
+        foreach (var page in new[] { 1, 2, 3 })
+        {
+            var result = await world.SearchAsync($"specialty=pediatrie&pageSize=2&page={page}&availableBefore={Uri.EscapeDataString(now.AddDays(20).ToString("O"))}");
+            result.GetProperty("totalCount").GetInt32().ShouldBe(5);
+            seen.AddRange(result.GetProperty("items").EnumerateArray());
+        }
+
+        var professionals = seen.Where(e => e.GetProperty("kind").GetString() == "professional").ToList();
+        professionals.Select(e => e.GetProperty("id").GetGuid()).ShouldBe(expected);
+        professionals.ShouldAllBe(e => SiteOf(e) == expectedSites[e.GetProperty("id").GetGuid()]);
+        seen.Select(e => e.GetProperty("id").GetGuid()).ShouldBeUnique();
+
+        // « Disponible avant » ne retient que les sites antérieurs à la date, et l'entrée est celle de ce site.
+        var before = await EntriesAsync(world, "availableBefore=" + Uri.EscapeDataString(now.AddDays(1.5).ToString("O")));
+        var only = before.Single(e => e.GetProperty("kind").GetString() == "professional");
+        only.GetProperty("id").GetGuid().ShouldBe(expected[0]);
+        SiteOf(only).ShouldBe(expectedSites[expected[0]]);
+    }
 }

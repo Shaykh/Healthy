@@ -4,7 +4,7 @@
   @if (error(); as message) {
     <app-ui-notice severity="danger" class="establishment__error">{{ message }}</app-ui-notice>
   }
-  @if (pending()) {
+  @if (pending() && !auth.sessionLost()) {
     <app-ui-notice severity="info" class="establishment__pending">{{ 'establishment.creationInProgress' | transloco }}</app-ui-notice>
   }
 

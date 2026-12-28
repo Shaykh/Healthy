@@ -162,6 +162,9 @@
                     }
                   </ul>
                 }
+                @if (!dependent.legalRepresentative) {
+                  <p class="dependents__carer">{{ 'appointments.refusal.carer' | transloco }}</p>
+                }
                 <button mat-button type="button" class="dependents__detail-close" (click)="closeDetail(dependent)">{{ 'dependents.closeDetail' | transloco }}</button>
               </div>
             }

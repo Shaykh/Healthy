@@ -14,7 +14,7 @@ public sealed class ListAvailableSlotsQueryHandlerTests
     private readonly AgendaWorld _world = new();
 
     private ListAvailableSlotsQueryHandler Handler() =>
-        new(_world.Windows, _world.Repository, _world.Context, _world.Options, _world.Clock);
+        new(_world.Windows, _world.Repository, AgendaHandlers.Published(_world), _world.Context, _world.Options, _world.Clock);
 
     private ListAvailableSlotsQuery Query(Guid? act = null, Guid? site = null, DateTime? from = null, DateTime? to = null) =>
         new(_world.Professional, act ?? _world.Act30, site, from ?? Monday, to ?? Monday.AddDays(1));
@@ -59,7 +59,7 @@ public sealed class ListAvailableSlotsQueryHandlerTests
         _world.AddRule(_world.Clinic, _world.ClinicSite, 1, "08:00", "10:00", [_world.Act30]);
         // Délai de 2 h par défaut : « maintenant » = 06:00, premier créneau possible à 08:00 ; on avance à 07:00 pour retirer un créneau dans le délai.
         var now = new DateTime(2026, 12, 21, 7, 0, 0, DateTimeKind.Utc);
-        var handler = new ListAvailableSlotsQueryHandler(_world.Windows, _world.Repository, _world.Context, _world.Options, new FixedTimeProvider(now));
+        var handler = new ListAvailableSlotsQueryHandler(_world.Windows, _world.Repository, AgendaHandlers.Published(_world), _world.Context, _world.Options, new FixedTimeProvider(now));
 
         var tooClose = await handler.HandleAsync(Query(from: Monday), CancellationToken.None);
         tooClose.Value.Select(s => s.Start.Hour).ShouldNotContain(8);
@@ -73,7 +73,7 @@ public sealed class ListAvailableSlotsQueryHandlerTests
         // Horizon de 3 jours : le lundi 21 décembre, 7 jours après « maintenant » de la fixture, n'est plus ouvert.
         _world.Repository.AllSettings.Clear();
         _world.Repository.AllSettings.Add(BookingSettings.Create(_world.Clinic, 3, 2, 1));
-        var beyond = new ListAvailableSlotsQueryHandler(_world.Windows, _world.Repository, _world.Context, _world.Options, _world.Clock);
+        var beyond = new ListAvailableSlotsQueryHandler(_world.Windows, _world.Repository, AgendaHandlers.Published(_world), _world.Context, _world.Options, _world.Clock);
         (await beyond.HandleAsync(Query(), CancellationToken.None)).Value.ShouldBeEmpty();
     }
 

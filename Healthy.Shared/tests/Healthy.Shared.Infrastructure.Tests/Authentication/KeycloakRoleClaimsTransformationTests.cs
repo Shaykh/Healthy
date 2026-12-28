@@ -63,4 +63,26 @@ public sealed class KeycloakRoleClaimsTransformationTests
 
         (await Build().TransformAsync(principal)).Claims.ShouldBeEmpty();
     }
+
+    [Fact]
+    public async Task Given_ResourceAccess_When_Transforming_Then_OnlyTheRolesOfTheApiAudienceAreAdded()
+    {
+        var principal = User(new Claim("resource_access", """{"healthy-api":{"roles":["secretary",""]},"account":{"roles":["manage-account"]}}"""));
+
+        var result = await Build().TransformAsync(principal);
+
+        result.FindAll(ClaimTypes.Role).Select(c => c.Value).ShouldBe(["secretary"]);
+    }
+
+    [Theory]
+    [InlineData("realm_access", "not-json")]
+    [InlineData("resource_access", "not-json")]
+    [InlineData("resource_access", """{"account":{"roles":["manage-account"]}}""")]
+    [InlineData("resource_access", """{"healthy-api":{}}""")]
+    public async Task Given_AnUnusableRoleClaim_When_Transforming_Then_NoRoleIsGranted(string claim, string value)
+    {
+        var result = await Build().TransformAsync(User(new Claim(claim, value)));
+
+        result.FindAll(ClaimTypes.Role).ShouldBeEmpty();
+    }
 }

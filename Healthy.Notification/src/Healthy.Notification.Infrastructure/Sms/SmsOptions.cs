@@ -14,4 +14,7 @@ public sealed class SmsOptions
     /// à l'itération 13 (contrat inconnu, point ouvert 3).
     /// </summary>
     public string Provider { get; set; } = "Mailpit";
+
+    /// <summary>Échec simulé de tous les envois (recette) : <c>none</c> (défaut), <c>provider_error</c>, <c>timeout</c> ou <c>invalid_recipient</c>. Refusé en Production.</summary>
+    public string FailureMode { get; set; } = "none";
 }

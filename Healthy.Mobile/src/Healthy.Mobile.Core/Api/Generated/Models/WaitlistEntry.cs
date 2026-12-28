@@ -18,6 +18,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public Guid? Id { get; set; }
         /// <summary>The patientId property</summary>
         public Guid? PatientId { get; set; }
+        /// <summary>Nom affiché du praticien</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ProfessionalDisplayName { get; set; }
+#nullable restore
+#else
+        public string ProfessionalDisplayName { get; set; }
+#endif
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }
         /// <summary>The wantedFrom property</summary>
@@ -51,6 +59,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             {
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
+                { "professionalDisplayName", n => { ProfessionalDisplayName = n.GetStringValue(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "wantedFrom", n => { WantedFrom = n.GetDateTimeOffsetValue(); } },
                 { "wantedTo", n => { WantedTo = n.GetDateTimeOffsetValue(); } },
@@ -65,6 +74,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("id", Id);
             writer.WriteGuidValue("patientId", PatientId);
+            writer.WriteStringValue("professionalDisplayName", ProfessionalDisplayName);
             writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteDateTimeOffsetValue("wantedFrom", WantedFrom);
             writer.WriteDateTimeOffsetValue("wantedTo", WantedTo);

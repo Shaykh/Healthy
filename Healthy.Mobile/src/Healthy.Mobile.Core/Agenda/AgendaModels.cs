@@ -6,7 +6,7 @@ public enum AgendaItemKind
     /// <summary>Plage de disponibilité.</summary>
     Availability,
 
-    /// <summary>Rendez-vous (vide jusqu'à l'itération 16).</summary>
+    /// <summary>Rendez-vous.</summary>
     Appointment,
 
     /// <summary>Blocage (affiché en pointillés).</summary>
@@ -23,8 +23,9 @@ public enum AgendaView
     Week,
 }
 
-/// <summary>Ligne de l'agenda : plage (<see cref="OnlineBooking"/>), blocage (<see cref="Label"/> : motif) ou rendez-vous (<see cref="Status"/> : statut du contrat).</summary>
-public sealed record AgendaItem(AgendaItemKind Kind, DateTimeOffset Start, DateTimeOffset End, Guid? SiteId, bool OnlineBooking, string? Status, string? Label)
+/// <summary>Ligne de l'agenda : plage (<see cref="OnlineBooking"/>), blocage (<see cref="Label"/> : motif) ou rendez-vous (<see cref="Status"/> : statut du contrat, <see cref="Label"/> : acte, <see cref="Code"/> ; jamais le
+/// nom du patient, D9).</summary>
+public sealed record AgendaItem(AgendaItemKind Kind, DateTimeOffset Start, DateTimeOffset End, Guid? SiteId, bool OnlineBooking, string? Status, string? Label, string? Code = null)
 {
     /// <summary>Plage horaire affichée (<c>HH:mm - HH:mm</c>, heure d'Abidjan).</summary>
     public string TimeRange =>

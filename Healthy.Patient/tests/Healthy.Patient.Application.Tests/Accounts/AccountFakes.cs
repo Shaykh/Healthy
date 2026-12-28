@@ -41,6 +41,9 @@ public sealed class InMemoryAccountRepository : IPatientAccountRepository
     public Task<string> NextPatientNumberAsync(int year, CancellationToken cancellationToken = default) =>
         Task.FromResult($"PAT-{year}-{++_numbers:D5}");
 
+    public Task<IReadOnlyList<Guid>> ListNotDeletedIdsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(Patients.Where(p => p.Status != PatientStatus.Deleted).Select(p => p.Id).ToList());
+
     public Task AddAsync(PatientAggregate patient, CancellationToken cancellationToken = default)
     {
         Patients.Add(patient);

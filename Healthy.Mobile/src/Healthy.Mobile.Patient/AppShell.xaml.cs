@@ -14,5 +14,14 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("professional", typeof(Pages.ProfessionalPage));
         Routing.RegisterRoute("establishment", typeof(Pages.EstablishmentPage));
         Routing.RegisterRoute("coverage", typeof(Pages.CoveragePage));
+        Routing.RegisterRoute("booking", typeof(Pages.BookingPage));
+        Routing.RegisterRoute("appointments", typeof(Pages.MyAppointmentsPage));
+        Routing.RegisterRoute("appointment", typeof(Pages.AppointmentPage));
+        Routing.RegisterRoute("reschedule", typeof(Pages.ReschedulePage));
+        Routing.RegisterRoute("waitlist", typeof(Pages.WaitlistPage));
+        Routing.RegisterRoute("waitlist-join", typeof(Pages.WaitlistJoinPage));
+        Routing.RegisterRoute("offer", typeof(Pages.OfferPage));
+        Routing.RegisterRoute("notifications", typeof(Pages.NotificationsPage));
+        Routing.RegisterRoute("preferences", typeof(Pages.PreferencesPage));
     }
 }

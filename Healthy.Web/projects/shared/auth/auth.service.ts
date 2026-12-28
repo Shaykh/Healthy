@@ -65,6 +65,12 @@ export class AuthService {
 
   readonly initError = signal<string | null>(null);
   readonly authenticated = signal(false);
+  /**
+   * Vrai quand Keycloak a refusé le renouvellement du jeton (session fermée ou expirée) : keycloak-js ne vide les jetons que sur
+   * un refus (HTTP 400), jamais sur une coupure réseau. `authenticated` reste inchangé, la garde de connexion ne redirige donc pas
+   * d'elle-même : chaque application choisit de le signaler (portail pro).
+   */
+  readonly sessionLost = signal(false);
   readonly preferredUsername = signal<string | null>(null);
   /** Realm + client (`resource_access[clientId].roles`) roles from the JWT. */
   readonly effectiveRoles = signal<string[]>([]);
@@ -96,6 +102,7 @@ export class AuthService {
       });
       this.authenticated.set(!!ok);
       this.syncProfileFromToken();
+      this.keycloak.onAuthLogout = () => this.sessionLost.set(true);
       this.keycloak.onTokenExpired = () => {
         void this.keycloak?.updateToken(60).then((refreshed) => {
           if (refreshed) {

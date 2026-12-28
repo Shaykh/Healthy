@@ -4,6 +4,11 @@
 export interface WaitlistEntry {
   id?: string;
   patientId?: string;
+
+  /**
+   * Nom affiché du praticien
+   */
+  professionalDisplayName?: string;
   professionalId?: string;
   wantedFrom?: string;
   wantedTo?: string;

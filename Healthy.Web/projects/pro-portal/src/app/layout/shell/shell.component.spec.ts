@@ -1,13 +1,18 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
-import { AUTH_CONFIG } from '@healthy/shared/auth';
+import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { ShellComponent } from './shell.component';
 
+@Component({ template: '' })
+class BlankComponent {}
+
 const EN = {
+  sessionClosed: { message: 'Sign in again to continue.', signIn: 'Sign in again' },
   lang: { en: 'English', fr: 'Français' },
   shell: {
     logoAlt: 'Seneya, back to home',
@@ -33,7 +38,7 @@ describe('ShellComponent', () => {
   const create = async (): Promise<HTMLElement> => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', component: BlankComponent }]),
         provideTestTransloco({ en: EN, fr: FR }),
         { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
       ],
@@ -76,6 +81,27 @@ describe('ShellComponent', () => {
     expect(el.querySelector('header hy-user-menu')).not.toBeNull();
     expect(el.querySelector('header app-establishment-selector')).not.toBeNull();
     expect(el.querySelector('main hy-route-breadcrumb')).not.toBeNull();
+  });
+
+  it('Given_AnOpenSession_When_Rendered_Then_NoSessionClosedNotice', async () => {
+    const el = await create();
+
+    expect(el.querySelector('.shell__session-closed')).toBeNull();
+  });
+
+  it('Given_TheSessionIsClosed_When_SigningInAgain_Then_LoginReturnsToTheCurrentPage', async () => {
+    const el = await create();
+    const auth = TestBed.inject(AuthService);
+    const login = vi.spyOn(auth, 'login').mockImplementation(() => undefined);
+    await TestBed.inject(Router).navigateByUrl('/invitation/tok-1');
+
+    auth.sessionLost.set(true);
+    await fixture.whenStable();
+
+    expect(el.querySelector('.shell__session-closed')?.textContent).toContain('Sign in again to continue.');
+    expect(login).not.toHaveBeenCalled();
+    (el.querySelector('.shell__sign-in') as HTMLButtonElement).click();
+    expect(login).toHaveBeenCalledExactlyOnceWith('/invitation/tok-1');
   });
 
   it('Given_FrenchSelected_When_LanguageChanges_Then_TextsAreTranslatedAndPreferenceIsStored', async () => {

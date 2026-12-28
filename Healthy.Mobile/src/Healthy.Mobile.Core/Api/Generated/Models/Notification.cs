@@ -14,6 +14,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>Rendez-vous concerné ; absent pour `waitlist_offer`</summary>
+        public Guid? AppointmentId { get; set; }
         /// <summary>The body property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -24,6 +26,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
+        /// <summary>Nature de la notification (US-046) ; les gabarits ne portent ni motif ni spécialité</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Notification_kind? Kind { get; set; }
         /// <summary>The occurredAt property</summary>
         public DateTimeOffset? OccurredAt { get; set; }
         /// <summary>The readAt property</summary>
@@ -36,6 +40,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string Title { get; set; }
 #endif
+        /// <summary>Offre concernée, pour `waitlist_offer` seulement (ouvre `/rendez-vous/offre/{offerId}`)</summary>
+        public Guid? WaitlistOfferId { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Notification"/> and sets the default values.
         /// </summary>
@@ -61,11 +67,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "appointmentId", n => { AppointmentId = n.GetGuidValue(); } },
                 { "body", n => { Body = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "kind", n => { Kind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Notification_kind>(); } },
                 { "occurredAt", n => { OccurredAt = n.GetDateTimeOffsetValue(); } },
                 { "readAt", n => { ReadAt = n.GetDateTimeOffsetValue(); } },
                 { "title", n => { Title = n.GetStringValue(); } },
+                { "waitlistOfferId", n => { WaitlistOfferId = n.GetGuidValue(); } },
             };
         }
         /// <summary>
@@ -75,11 +84,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteGuidValue("appointmentId", AppointmentId);
             writer.WriteStringValue("body", Body);
             writer.WriteGuidValue("id", Id);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Notification_kind>("kind", Kind);
             writer.WriteDateTimeOffsetValue("occurredAt", OccurredAt);
             writer.WriteDateTimeOffsetValue("readAt", ReadAt);
             writer.WriteStringValue("title", Title);
+            writer.WriteGuidValue("waitlistOfferId", WaitlistOfferId);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

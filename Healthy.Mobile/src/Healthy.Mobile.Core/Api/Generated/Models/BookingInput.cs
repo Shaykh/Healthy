@@ -7,20 +7,23 @@ using System.IO;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>
+    /// Réservation (D2) : créneau désigné comme dans `SlotSelection` (mêmes champs, à plat), plus le patient, le mode de paiement et le type.
+    /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public partial class BookingInput : IAdditionalDataHolder, IParsable
-    #pragma warning restore CS1591
     {
         /// <summary>The actId property</summary>
         public Guid? ActId { get; set; }
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Absent : le patient connecté</summary>
+        /// <summary>Absent : le patient connecté ; sinon une personne à charge dont il est responsable (RG-043)</summary>
         public Guid? PatientId { get; set; }
-        /// <summary>The paymentMode property</summary>
+        /// <summary>`online` est refusé à l&apos;itération 16 (`409` `appointment.payment_mode_unavailable`, D5)</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode? PaymentMode { get; set; }
-        /// <summary>The questionnaire property</summary>
+        /// <summary>The professionalId property</summary>
+        public Guid? ProfessionalId { get; set; }
+        /// <summary>Phase 2 (RDV-008) ; ignoré</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire? Questionnaire { get; set; }
@@ -28,10 +31,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire Questionnaire { get; set; }
 #endif
-        /// <summary>The slotId property</summary>
+        /// <summary>The siteId property</summary>
+        public Guid? SiteId { get; set; }
+        /// <summary>Identifiant de contrôle (UUID v5 recalculé par le serveur)</summary>
         public Guid? SlotId { get; set; }
-        /// <summary>The type property</summary>
+        /// <summary>The start property</summary>
+        public DateTimeOffset? Start { get; set; }
+        /// <summary>Absent : `first`</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_type? Type { get; set; }
+        /// <summary>Offre de la liste d&apos;attente qui a conduit à la réservation (RG-040)</summary>
+        public Guid? WaitlistOfferId { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput"/> and sets the default values.
         /// </summary>
@@ -60,9 +69,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "actId", n => { ActId = n.GetGuidValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
                 { "paymentMode", n => { PaymentMode = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode>(); } },
+                { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "questionnaire", n => { Questionnaire = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire>(global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire.CreateFromDiscriminatorValue); } },
+                { "siteId", n => { SiteId = n.GetGuidValue(); } },
                 { "slotId", n => { SlotId = n.GetGuidValue(); } },
+                { "start", n => { Start = n.GetDateTimeOffsetValue(); } },
                 { "type", n => { Type = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_type>(); } },
+                { "waitlistOfferId", n => { WaitlistOfferId = n.GetGuidValue(); } },
             };
         }
         /// <summary>
@@ -75,9 +88,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteGuidValue("actId", ActId);
             writer.WriteGuidValue("patientId", PatientId);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode>("paymentMode", PaymentMode);
+            writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire>("questionnaire", Questionnaire);
+            writer.WriteGuidValue("siteId", SiteId);
             writer.WriteGuidValue("slotId", SlotId);
+            writer.WriteDateTimeOffsetValue("start", Start);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_type>("type", Type);
+            writer.WriteGuidValue("waitlistOfferId", WaitlistOfferId);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

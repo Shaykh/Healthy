@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
-import { Agenda, Api, getAgenda } from '@healthy/shared/api';
+import { Agenda, Api, Appointment, getAgenda } from '@healthy/shared/api';
 import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { httpErrorDetail } from '@healthy/shared/http';
 import {
@@ -13,6 +14,8 @@ import {
   abidjanDayLabel,
   addDays,
   AgendaDayComponent,
+  appointmentStatusPresentation,
+  AppointmentStatusPresentation,
   dayStartIso,
   DayKey,
   FORM_FIELD_DEFAULTS,
@@ -24,8 +27,21 @@ import { ActionFeedback } from '../../../core/action-feedback';
 import { AgendaReferences } from '../agenda-references';
 import { AgendaScope } from '../agenda-scope';
 import { AgendaView, agendaWindow, shiftAnchor } from '../agenda-window';
+import { AppointmentPanelComponent } from './appointment-panel.component';
 
 const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
+
+/** Décompte des rendez-vous d'un jour pour un statut (vue mois). */
+type StatusCount = AppointmentStatusPresentation & { status: string; count: number };
+
+/** Décomptes par statut, dans l'ordre de première apparition. */
+function countByStatus(appointments: Appointment[]): StatusCount[] {
+  const counts = new Map<string, number>();
+  for (const { status = 'pending' } of appointments) {
+    counts.set(status, (counts.get(status) ?? 0) + 1);
+  }
+  return [...counts].map(([status, count]) => ({ status, count, ...appointmentStatusPresentation(status) }));
+}
 
 /**
  * Agenda du portail pro (US-041, RG-047, D9) : vues jour, semaine et mois (fenêtre de 42 jours au plus), filtres praticien et
@@ -35,7 +51,7 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
  */
 @Component({
   selector: 'hy-agenda',
-  imports: [RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, TranslocoPipe, AgendaDayComponent, NoticeComponent, PageHeaderComponent],
+  imports: [RouterLink, MatButtonModule, MatIconModule, AppointmentPanelComponent, MatFormFieldModule, MatInputModule, TranslocoPipe, AgendaDayComponent, NoticeComponent, PageHeaderComponent],
   providers: [FORM_FIELD_DEFAULTS],
   template: `
     <section class="agenda">
@@ -93,12 +109,21 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
         <p class="agenda__loading" role="status">{{ 'agenda.loading' | transloco }}</p>
       }
 
+      @for (appointment of selected(); track appointment.id) {
+        <hy-appointment-panel [appointment]="appointment" [practitionerName]="references.practitionerNames()[appointment.professionalId ?? '']"
+          [siteName]="references.siteNames()[appointment.siteId ?? '']" [canCancel]="scope.canCancel()" (closed)="selectedId.set('')" (changed)="reload()" />
+      }
+      @if (missing()) {
+        <app-ui-notice severity="info" class="agenda__missing">{{ 'agenda.appointment.notFound' | transloco }}</app-ui-notice>
+      }
+
       @if (agenda(); as data) {
         @switch (view()) {
           @case ('day') {
             <div class="agenda__day-view">
               <app-ui-agenda-day [day]="anchor()" [availability]="data.availability" [blocks]="data.blocks" [appointments]="data.appointments"
-                [siteNames]="references.siteNames()" [practitionerNames]="references.practitionerNames()" [showPractitioner]="showPractitioner()" />
+                [siteNames]="references.siteNames()" [practitionerNames]="references.practitionerNames()" [showPractitioner]="showPractitioner()"
+                [selectable]="true" (appointmentSelected)="open($event)" />
             </div>
           }
           @case ('week') {
@@ -107,7 +132,8 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
                 <section class="agenda__column" [class.agenda__column--today]="day === todayKey">
                   <h3 class="agenda__column-title">{{ dayLabel(day) }}</h3>
                   <app-ui-agenda-day [day]="day" [availability]="data.availability" [blocks]="data.blocks" [appointments]="data.appointments"
-                    [siteNames]="references.siteNames()" [practitionerNames]="references.practitionerNames()" [showPractitioner]="showPractitioner()" />
+                    [siteNames]="references.siteNames()" [practitionerNames]="references.practitionerNames()" [showPractitioner]="showPractitioner()"
+                [selectable]="true" (appointmentSelected)="open($event)" />
                 </section>
               }
             </div>
@@ -126,6 +152,12 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
                   }
                   @if (cell.appointments > 0) {
                     <span class="agenda__cell-count">{{ 'agenda.month.appointments' | transloco: { count: cell.appointments } }}</span>
+                  }
+                  @for (item of cell.statuses; track item.status) {
+                    <span class="agenda__cell-status" [attr.data-severity]="item.severity">
+                      <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+                      {{ item.count }} {{ 'ui.appointmentStatus.' + item.status | transloco }}
+                    </span>
                   }
                 </button>
               }
@@ -270,6 +302,38 @@ const VIEWS: readonly AgendaView[] = ['day', 'week', 'month'];
       color: var(--hy-color-text-secondary);
     }
 
+    .agenda__cell-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--hy-space-4);
+      font-size: 0.75rem;
+      color: var(--hy-color-text-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .agenda__cell-status mat-icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+      font-size: 1rem;
+    }
+
+    .agenda__cell-status[data-severity='success'] {
+      color: var(--hy-color-success-text);
+    }
+
+    .agenda__cell-status[data-severity='info'] {
+      color: var(--hy-color-info-text);
+    }
+
+    .agenda__cell-status[data-severity='warning'] {
+      color: var(--hy-color-warning-text);
+    }
+
+    .agenda__cell-status[data-severity='danger'] {
+      color: var(--hy-color-danger-text);
+    }
+
     .agenda__cell-count--block {
       text-decoration: underline dashed;
     }
@@ -302,6 +366,12 @@ export class AgendaComponent {
   protected readonly agenda = signal<Agenda | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly selectedId = signal('');
+  private readonly version = signal(0);
+  /** Rendez-vous ouvert (liste d'un élément au plus) : relu dans l'agenda chargé, il disparaît avec lui. */
+  protected readonly selected = computed(() => this.agenda()?.appointments.filter((a) => a.id === this.selectedId()) ?? []);
+  /** Lien vers un rendez-vous qui n'est plus dans l'agenda chargé. */
+  protected readonly missing = computed(() => !!this.selectedId() && !!this.agenda() && !this.loading() && this.selected().length === 0);
 
   private readonly window = computed(() => agendaWindow(this.view(), this.anchor()));
   protected readonly days = computed(() => Array.from({ length: this.window().days }, (_, i) => addDays(this.window().from, i)));
@@ -320,23 +390,33 @@ export class AgendaComponent {
   });
 
   /** Cellules de la grille du mois (42 jours) avec leurs décomptes ; appelée seulement quand l'agenda est chargé. */
-  protected monthCells(data: Agenda): { day: DayKey; number: number; inMonth: boolean; availability: number; blocks: number; appointments: number }[] {
+  protected monthCells(data: Agenda): { day: DayKey; number: number; inMonth: boolean; availability: number; blocks: number; appointments: number; statuses: StatusCount[] }[] {
     const month = this.anchor().slice(0, 7);
     return this.days().map((day) => {
       const dayStart = Date.parse(dayStartIso(day));
       const dayEnd = Date.parse(dayStartIso(addDays(day, 1)));
+      const appointments = data.appointments.filter((a) => !!a.start && abidjanDayKey(a.start) === day);
       return {
         day,
         number: Number(day.slice(8)),
         inMonth: day.startsWith(month),
         availability: data.availability.filter((a) => abidjanDayKey(a.start) === day).length,
         blocks: data.blocks.filter((b) => Date.parse(b.from) < dayEnd && Date.parse(b.to) > dayStart).length,
-        appointments: data.appointments.filter((a) => !!a.start && abidjanDayKey(a.start) === day).length,
+        appointments: appointments.length,
+        statuses: countByStatus(appointments),
       };
     });
   }
 
   constructor() {
+    // Lien venu d'ailleurs (refus d'un blocage, RG-045) : jour du rendez-vous et rendez-vous à ouvrir.
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const date = query.get('date') ?? '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.anchor.set(date);
+      this.view.set('day');
+      this.selectedId.set(query.get('appointment') ?? '');
+    }
     effect(() => {
       const establishmentId = this.active.establishmentId();
       void this.references.load(establishmentId);
@@ -349,6 +429,7 @@ export class AgendaComponent {
         practitionerId: this.practitionerId(),
         siteId: this.siteId(),
         ownId: this.scope.ownOnly() ? this.scope.ownProfessionalId() : null,
+        version: this.version(),
       };
       untracked(() => void this.load(request));
     });
@@ -364,6 +445,14 @@ export class AgendaComponent {
 
   protected today(): void {
     this.anchor.set(this.todayKey);
+  }
+
+  protected open(appointment: Appointment): void {
+    this.selectedId.set(appointment.id as string);
+  }
+
+  protected reload(): void {
+    this.version.update((v) => v + 1);
   }
 
   protected openDay(day: DayKey): void {
@@ -382,6 +471,7 @@ export class AgendaComponent {
     practitionerId: string;
     siteId: string;
     ownId: string | null;
+    version: number;
   }): Promise<void> {
     if (!request.establishmentId) {
       this.agenda.set(null);

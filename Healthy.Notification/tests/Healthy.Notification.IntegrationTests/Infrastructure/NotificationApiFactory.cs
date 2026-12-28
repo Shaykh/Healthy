@@ -14,9 +14,12 @@ namespace Healthy.Notification.IntegrationTests.Infrastructure;
 /// <param name="postgresConnectionString">Chaîne de connexion de la base de test (<c>ConnectionStrings:DefaultConnection</c>).</param>
 /// <param name="rabbitConnectionString">Chaîne de connexion <c>amqp://</c> du courtier de test (<c>ConnectionStrings:RabbitMQ</c>).</param>
 /// <param name="exchange">Exchange unique du test (<c>RabbitMQ:ExchangeName</c>), jamais <c>healthy.exchange</c>.</param>
-public class NotificationApiFactory(string postgresConnectionString, string rabbitConnectionString, string exchange, Action<IServiceCollection>? configureServices = null)
+public class NotificationApiFactory(string postgresConnectionString, string rabbitConnectionString, string exchange, Action<IServiceCollection>? configureServices = null, string? migrationConnectionString = null)
     : ApiFactoryBase<Program, NotificationDbContext>(postgresConnectionString, rabbitConnectionString, exchange)
 {
+    /// <inheritdoc />
+    protected override string MigrationConnectionString => migrationConnectionString ?? base.MigrationConnectionString;
+
     /// <inheritdoc />
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -24,6 +27,7 @@ public class NotificationApiFactory(string postgresConnectionString, string rabb
         builder.UseSetting("Email:Provider", "Simulator");
         builder.UseSetting("Sms:Provider", "Simulator");
         builder.UseSetting("Notification:VerificationTeamEmail", "verification@seneya.test");
+        builder.UseSetting("Notification:Delivery:Enabled", "false"); // la tâche périodique est pilotée par les tests (RunDueAsync)
         if (configureServices is not null)
             builder.ConfigureTestServices(configureServices);
     }

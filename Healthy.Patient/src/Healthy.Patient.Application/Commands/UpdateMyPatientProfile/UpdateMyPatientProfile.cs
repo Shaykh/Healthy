@@ -122,6 +122,7 @@ public sealed class UpdateMyPatientProfileCommandHandler(
                     RegisteredAt = now,
                     Channel = command.Channel,
                     Phone = phone,
+                    MissingFields = patient.MissingFields(),
                     OccurredOn = now
                 },
                 cancellationToken);
@@ -163,7 +164,7 @@ public sealed class UpdateMyPatientProfileCommandHandler(
             {
                 await outboxWriter.EnqueueAsync(
                     "patient.profile-updated",
-                    new PatientProfileUpdatedIntegrationEvent { PatientId = patient.Id, ChangedFields = changed, UpdatedAt = now, OccurredOn = now },
+                    new PatientProfileUpdatedIntegrationEvent { PatientId = patient.Id, ChangedFields = changed, UpdatedAt = now, MissingFields = patient.MissingFields(), OccurredOn = now },
                     cancellationToken);
             }
 

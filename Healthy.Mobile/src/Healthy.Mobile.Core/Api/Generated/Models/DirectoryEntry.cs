@@ -74,7 +74,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>Prochaine disponibilité ; absente tant que l&apos;agenda n&apos;est pas livré (itération 15, D1)</summary>
         public DateTimeOffset? NextAvailableAt { get; set; }
-        /// <summary>Site retenu pour l&apos;entrée (le plus proche avec une position, sinon le premier par nom) ; `location` donne sa position, absente si le site n&apos;en a pas</summary>
+        /// <summary>Site retenu pour l&apos;entrée (selon le tri, le plus proche ou celui de la prochaine disponibilité la plus proche, voir `searchDirectory`) ; `location` donne sa position, absente si le site n&apos;en a pas</summary>
         public Guid? SiteId { get; set; }
         /// <summary>The specialties property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER

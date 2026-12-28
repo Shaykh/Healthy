@@ -14,7 +14,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Vide jusqu&apos;à l&apos;itération 16 (l&apos;ancien modèle de rendez-vous n&apos;a pas d&apos;établissement)</summary>
+        /// <summary>Rendez-vous de la période (D9) : sans nom de patient jusqu&apos;à l&apos;itération 18 (identifiant, code, statut, acte, heures ; le client affiche « Patient » et le code)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>? Appointments { get; set; }

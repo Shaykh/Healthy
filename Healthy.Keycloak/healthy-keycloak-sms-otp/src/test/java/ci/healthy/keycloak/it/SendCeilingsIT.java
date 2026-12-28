@@ -18,7 +18,7 @@ class SendCeilingsIT {
     private static final String TRUSTED_DOCKER_NETWORKS = "172.16.0.0/12, 10.0.0.0/8, 192.168.0.0/16";
 
     private static KeycloakContainer container(int perAddress, int global, String trustedProxies) {
-        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.3");
+        var image = System.getProperty("keycloak.image", "quay.io/keycloak/keycloak:26.8.4");
         var keycloak = new KeycloakContainer(image)
                 .withProviderClassesFrom("target/classes")
                 .withRealmImportFiles("/realm-patients.json")
@@ -77,6 +77,19 @@ class SendCeilingsIT {
             var refused = requestCode(base, "+2250700000303", "198.51.100.1");
 
             assertThat(refused).contains("kc-sms-phone-form").contains(REFUSED);
+        }
+    }
+
+    @Test
+    void Given_PerNumberCeiling_When_OneNumberExceedsIt_Then_OnlyThatNumberIsRefused() throws Exception {
+        try (var keycloak = container(1000, 1000, null)) {
+            keycloak.withEnv("KC_SPI_AUTHENTICATOR__HEALTHY_SMS_OTP__MAX_SENDS_PER_NUMBER", "2").start();
+            var base = baseUrl(keycloak);
+
+            assertThat(requestCode(base, "+2250700000501", null)).contains("kc-sms-code-form");
+            assertThat(requestCode(base, "+2250700000501", null)).contains("kc-sms-code-form");
+            assertThat(requestCode(base, "+2250700000501", null)).contains("kc-sms-phone-form").contains(REFUSED);
+            assertThat(requestCode(base, "+2250700000502", null)).contains("kc-sms-code-form");
         }
     }
 

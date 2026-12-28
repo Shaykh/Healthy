@@ -37,16 +37,12 @@ Avant l'itération 01, le consommateur lisait avec les options par défaut (sens
 
 ## 2. Table de routage
 
-### 2.1 Publications (16 événements)
+### 2.1 Publications (10 événements)
+
+> **Retiré à l'itération 16 (Task 4, D1)** : les six événements `appointment.*` de l'ancien agrégat (`appointment.created`, `appointment.confirmed`, `appointment.rescheduled`, `appointment.cancelled`, `appointment.completed`, `appointment.noshow`) et leurs consommateurs (Notification : six gestionnaires ; Billing : deux) sont supprimés avec l'ancien modèle. Les événements de remplacement sont ceux de « Plateforme (itération 16) » (§ 4) et du § 6.2 (`appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2` ; `appointment.completed` et `appointment.noshow` reviennent à l'itération 18 sous leur forme de plateforme).
 
 | Clé de routage | Événement | Producteur | Gestionnaire producteur (écrit dans l'outbox) | Consommé |
 | --- | --- | --- | --- | --- |
-| `appointment.created` | `AppointmentCreatedIntegrationEvent` | Appointment | `AppointmentCreatedEventHandler` | Notification |
-| `appointment.confirmed` | `AppointmentConfirmedIntegrationEvent` | Appointment | `AppointmentConfirmedEventHandler` | Notification |
-| `appointment.rescheduled` | `AppointmentRescheduledIntegrationEvent` | Appointment | `AppointmentRescheduledEventHandler` | Notification |
-| `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | Appointment | `AppointmentCancelledEventHandler` | Notification, Billing |
-| `appointment.completed` | `AppointmentCompletedIntegrationEvent` | Appointment | `AppointmentCompletedEventHandler` | Notification, Billing |
-| `appointment.noshow` | `AppointmentNoShowIntegrationEvent` | Appointment | `AppointmentNoShowEventHandler` | Notification |
 | `billing.invoice.created` | `InvoiceCreatedIntegrationEvent` | Billing | `InvoiceCreatedEventHandler` | Notification |
 | `billing.invoice.updated` | `InvoiceUpdatedIntegrationEvent` | Billing | `InvoiceUpdatedEventHandler` | aucun |
 | `inventory.item.created` | `ItemCreatedIntegrationEvent` | Inventory | `InventoryItemCreatedEventHandler` | aucun |
@@ -58,38 +54,30 @@ Avant l'itération 01, le consommateur lisait avec les options par défaut (sens
 | `staff.staff.created` | `StaffCreatedIntegrationEvent` | Staff | `StaffCreatedEventHandler` | aucun |
 | `staff.staff.updated` | `StaffUpdatedIntegrationEvent` | Staff | `StaffUpdatedEventHandler` | aucun |
 
-Huit événements sont consommés par au moins un service, dont trois par plusieurs services (`appointment.cancelled`, `appointment.completed`, `patient.created`) ; huit ne sont consommés par personne (publiés pour usage futur).
+Deux événements sont consommés par au moins un service (`patient.created`, par deux services, et `billing.invoice.created`) ; huit ne sont consommés par personne (publiés pour usage futur).
 
-### 2.2 Abonnements (11)
+### 2.2 Abonnements (3)
+
+> **Retiré à l'itération 16 (Task 4, D1)** : les abonnements Billing et Notification aux six événements `appointment.*` de l'ancien modèle sont supprimés, avec leurs files et leurs DLQ ; restent les abonnements `patient.created` (MedicalRecords et Notification) et `billing.invoice.created` (Notification). Les abonnements de la plateforme (itération 16) sont décrits au § 6.2.
 
 Source : `git grep -n "AddSubscription<" -- "*/src/*.cs"`.
 
 | # | Service | File | Clé de routage | Événement | Gestionnaire (Application) | Magasin d'idempotence (état avant l'itération 02) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Billing | `billing.appointment.completed` | `appointment.completed` | `AppointmentCompletedIntegrationEvent` | `AppointmentCompletedIntegrationEventHandler` : crée une facture brouillon si absente | EF Core (`BillingDbContext`) |
-| 2 | Billing | `billing.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | `AppointmentCancelledIntegrationEventHandler` : annule la facture brouillon | EF Core (`BillingDbContext`) |
-| 3 | MedicalRecords | `medicalrecords.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` : crée le dossier initial « Registration » | **Mémoire** |
-| 4 | Notification | `notification.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` | **Mémoire** |
-| 5 | Notification | `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreatedIntegrationEvent` | `InvoiceCreatedIntegrationEventHandler` | **Mémoire** |
-| 6 | Notification | `notification.appointment.cancelled` | `appointment.cancelled` | `AppointmentCancelledIntegrationEvent` | `AppointmentCancelledIntegrationEventHandler` | **Mémoire** |
-| 7 | Notification | `notification.appointment.completed` | `appointment.completed` | `AppointmentCompletedIntegrationEvent` | `AppointmentCompletedIntegrationEventHandler` | **Mémoire** |
-| 8 | Notification | `notification.appointment.created` | `appointment.created` | `AppointmentCreatedIntegrationEvent` | `AppointmentCreatedIntegrationEventHandler` | **Mémoire** |
-| 9 | Notification | `notification.appointment.confirmed` | `appointment.confirmed` | `AppointmentConfirmedIntegrationEvent` | `AppointmentConfirmedIntegrationEventHandler` | **Mémoire** |
-| 10 | Notification | `notification.appointment.rescheduled` | `appointment.rescheduled` | `AppointmentRescheduledIntegrationEvent` | `AppointmentRescheduledIntegrationEventHandler` | **Mémoire** |
-| 11 | Notification | `notification.appointment.noshow` | `appointment.noshow` | `AppointmentNoShowIntegrationEvent` | `AppointmentNoShowIntegrationEventHandler` | **Mémoire** |
+| 1 | MedicalRecords | `medicalrecords.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` : crée le dossier initial « Registration » | **Mémoire** |
+| 2 | Notification | `notification.patient.created` | `patient.created` | `PatientCreatedIntegrationEvent` | `PatientCreatedIntegrationEventHandler` | **Mémoire** |
+| 3 | Notification | `notification.billing.invoice.created` | `billing.invoice.created` | `InvoiceCreatedIntegrationEvent` | `InvoiceCreatedIntegrationEventHandler` | **Mémoire** |
 
-Chaque abonnement a sa DLQ : `<file>.dlq` (11 DLQ).
+Chaque abonnement a sa DLQ : `<file>.dlq` (3 DLQ).
 
 ### 2.3 Idempotence et classement des échecs par abonnement (cible, itération 02)
 
-Pour les **11 abonnements**, le store d'idempotence cible est **durable** (EF Core, table `ProcessedIntegrationMessages` de la base du service) : Billing l'utilise déjà ; MedicalRecords et Notification l'adoptent à l'itération 02 (défaut 2.2). Le store en mémoire n'est plus utilisé que sur demande explicite, dans les tests.
+Pour les **3 abonnements**, le store d'idempotence cible est **durable** (EF Core, table `ProcessedIntegrationMessages` de la base du service) : Billing l'utilise déjà ; MedicalRecords et Notification l'adoptent à l'itération 02 (défaut 2.2). Le store en mémoire n'est plus utilisé que sur demande explicite, dans les tests.
 
 | # | Abonnement | Clé d'idempotence métier (D1) | Store cible | Échec définitif (DLQ directe) | Échec transitoire (retry puis DLQ) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Billing `appointment.completed` | `AppointmentId` : une facture au plus par rendez-vous, **tous statuts** (D6), index unique filtré `IX_Invoices_AppointmentId_Unique` | Durable (`BillingDbContext`) | `Result` en échec de code `Validation` | tout autre échec (`NotFound`, `Conflict`, `Internal`, exception) |
-| 2 | Billing `appointment.cancelled` | `AppointmentId` : l'annulation ne s'applique qu'à un **brouillon** (comportement inchangé) ; un événement rejoué ne trouve plus de brouillon | Durable (`BillingDbContext`) | `Result` en échec de code `Validation` | tout autre échec |
-| 3 | MedicalRecords `patient.created` | `PatientId` + type `Registration` : un dossier « Registration » au plus par patient, index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` | Durable (`MedicalRecordDbContext`) | `Result` en échec de code `Validation` (par exemple `PatientId` vide) | tout autre échec |
-| 4 à 11 | Notification (8 abonnements) | `EventId` de l'événement, stocké dans `SourceEventId` de la notification : index unique filtré `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` | Durable (`NotificationDbContext`) | aucun cas de validation (la création d'une notification ne valide rien) | tout échec d'écriture |
+| 1 | MedicalRecords `patient.created` | `PatientId` + type `Registration` : un dossier « Registration » au plus par patient, index unique filtré `IX_MedicalRecords_PatientId_Registration_Unique` | Durable (`MedicalRecordDbContext`) | `Result` en échec de code `Validation` (par exemple `PatientId` vide) | tout autre échec |
+| 2 et 3 | Notification (2 abonnements) | `EventId` de l'événement, stocké dans `SourceEventId` de la notification : index unique filtré `IX_Notifications_SourceEventId_TargetId_Type_Unique` sur `(SourceEventId, TargetId, Type)` | Durable (`NotificationDbContext`) | aucun cas de validation (la création d'une notification ne valide rien) | tout échec d'écriture |
 
 Règles communes aux gestionnaires d'intégration (décisions D1, D5, D9 de l'itération 02), classées sur `Error.Code` (il n'existe pas d'énumération de type d'erreur) :
 
@@ -166,28 +154,7 @@ Classification des données :
 
 Tous les événements héritent de `EventId` (`Guid`, T) et `OccurredOn` (`DateTime`, T), puis des champs de l'enveloppe v2 (§ 3.2).
 
-**Classification de l'événement (`DataClassification`, D6)** : distincte des classes **par champ** ci-dessus, elle porte sur l'événement entier et se déclare par l'attribut `[EventClassification(DataClassification.X)]` ; elle prend la valeur la plus sensible de l'événement. Les 16 événements existants : `Appointment` et `Billing` et `Patient` → `personal` ; `MedicalRecords` → `health` ; `Staff` et `Inventory` → `internal`. Le contenu des événements existants n'est pas révisé par l'itération 09 (revue de leurs payloads : itération qui migre chaque événement).
-
-### Appointment
-
-**Classification de l'événement** (`DataClassification`) : `personal`.
-
-| Événement | Champ | Type | Classe |
-| --- | --- | --- | --- |
-| `AppointmentCreatedIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| | `StaffId` | `Guid` | PRO |
-| | `StartTime`, `EndTime` | `DateTime` | S (créneau de soin) |
-| `AppointmentConfirmedIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| `AppointmentRescheduledIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| | `OldStartTime`, `OldEndTime`, `NewStartTime`, `NewEndTime` | `DateTime` | S |
-| `AppointmentCancelledIntegrationEvent` | `AppointmentId` | `Guid` | T |
-| | `PatientId` | `Guid` | S |
-| | `Reason` | `string` | S (texte libre, peut contenir une information de santé) |
-| `AppointmentCompletedIntegrationEvent` | `AppointmentId`, `PatientId` | `Guid` | T, S |
-| `AppointmentNoShowIntegrationEvent` | `AppointmentId`, `PatientId` | `Guid` | T, S |
+**Classification de l'événement (`DataClassification`, D6)** : distincte des classes **par champ** ci-dessus, elle porte sur l'événement entier et se déclare par l'attribut `[EventClassification(DataClassification.X)]` ; elle prend la valeur la plus sensible de l'événement. Les 10 événements existants : `Billing` et `Patient` → `personal` ; `MedicalRecords` → `health` ; `Staff` et `Inventory` → `internal`. Le contenu des événements existants n'est pas révisé par l'itération 09 (revue de leurs payloads : itération qui migre chaque événement).
 
 ### Billing
 
@@ -382,19 +349,23 @@ Les lectures de justificatifs par un rôle de plateforme sont écrites **directe
 | | | `RegisteredAt` | `DateTime` | T |
 | | | `Channel` | `string` (`app`, `web`, `secretariat`) | T |
 | | | `Phone` | `string` (E.164, repris du compte ; jamais journalisé) | P |
+| | | `MissingFields` | `IReadOnlyList<string>?` : **noms** des champs de profil manquants pour réserver (RG-005 : `firstName`, `lastName`, `dateOfBirth`, `gender`), jamais de valeur ; liste vide = profil complet ; champ additif, itération 16 : **absent = inconnu** (ne modifie pas la projection) | T |
 | `PatientProfileUpdatedIntegrationEvent` (`patient.profile-updated`) | `personal` | `PatientId` | `Guid` | S |
 | | | `ChangedFields` | `IReadOnlyList<string>` (noms de champs, jamais les valeurs) | T |
 | | | `UpdatedAt` | `DateTime` | T |
+| | | `MissingFields` | `IReadOnlyList<string>?` : **noms** des champs de profil manquants pour réserver (RG-005 : `firstName`, `lastName`, `dateOfBirth`, `gender`), jamais de valeur ; liste vide = profil complet ; champ additif, itération 16 : **absent = inconnu** (ne modifie pas la projection) | T |
 | `DependentAddedIntegrationEvent` (`patient.dependent-added`) | `personal` | `GuardianPatientId`, `DependentPatientId` | `Guid` | S |
 | | | `Relationship` | `string` | T |
 | | | `LegalRepresentative` | `bool` | T |
 | | | `GuardianKind` | `string` (`legal_representative`, `caregiver` ; équivaut à `LegalRepresentative`) | T |
+| | | `MissingFields` | de la **personne à charge** ; mêmes valeurs et même règle que sur `patient.registered` | T |
 | `DependentGuardianAddedIntegrationEvent` (`patient.dependent-guardian-added`) | `personal` | `DependentPatientId`, `GuardianPatientId`, `AddedByPatientId` | `Guid` | S |
 | | | `GuardianKind` | `string` | T |
 | `DependentUpdatedIntegrationEvent` (`patient.dependent-updated`) | `personal` | `DependentPatientId`, `GuardianPatientId` (responsable à l'origine de la modification) | `Guid` | S |
 | | | `Relationship` | `string` | T |
 | | | `GuardianKind` | `string` | T |
 | | | `ChangedFields` | `IReadOnlyList<string>` (noms de champs) | T |
+| | | `MissingFields` | de la **personne à charge** ; mêmes valeurs et même règle que sur `patient.registered` | T |
 | `DependentRemovedIntegrationEvent` (`patient.dependent-removed`) | `personal` | `DependentPatientId`, `GuardianPatientId` | `Guid` | S |
 | | | `RemovedAt` | `DateTime` | T |
 | `PatientPhoneChangedIntegrationEvent` (`patient.phone-changed`) | `personal` | `PatientId` | `Guid` | S |
@@ -405,6 +376,7 @@ Les lectures de justificatifs par un rôle de plateforme sont écrites **directe
 | `PatientDeletionCancelledIntegrationEvent` (`patient.deletion-cancelled`) | `personal` | `PatientId` | `Guid` | S |
 | | | `CancelledAt` | `DateTime` | T |
 | `PatientAccountDeletedIntegrationEvent` (`patient.account-deleted`) | `personal` | `PatientId` | `Guid` (identifiant seul) | S |
+| | | `AnonymisedDependentIds` | `Guid[]` : proches anonymisés par la même suppression, faute d'autre responsable (identifiants seuls ; champ additif, itération 16 : **absent = liste vide**) | S |
 | `PatientAdminActionRecordedIntegrationEvent` (`patient.admin-action-recorded`) | `internal` | voir « Journal d'audit » ci-dessus (actions `support-view`, `support-change-phone` ; `SubjectKind` `patient`) | | |
 
 #### Compliance
@@ -419,6 +391,8 @@ Les lectures de justificatifs par un rôle de plateforme sont écrites **directe
 | `ConsentRevokedIntegrationEvent` (`compliance.consent-revoked`) | `personal` | mêmes champs que `compliance.consent-granted` ; `GrantedByPatientId` reste le patient qui avait accordé le consentement | | |
 
 **Consommateurs et idempotence** : la projection `guardianships` (Compliance, puis Appointment et Payment, D5) consomme `patient.dependent-added`, `patient.dependent-guardian-added`, `patient.dependent-updated` et `patient.dependent-removed` de façon idempotente et insensible à l'ordre ; Notification tient `patient_contacts` à partir de `patient.registered` et `patient.phone-changed` et le purge à `patient.account-deleted` (numéro effacé, ligne conservée comme pierre tombale : un `patient.registered` ou `patient.phone-changed` tardif est ignoré) ; la synchronisation Keycloak de Patient consomme ses propres `patient.registered`, `patient.phone-changed`, `patient.deletion-requested` et `patient.account-deleted` (rejouable depuis la file d'échec).
+
+**Contrôles à la réservation (itération 16)** : Appointment projette deux informations, sans appel à un autre service ni valeur de champ. (1) *Consentement au traitement des données* : `compliance.consent-granted` et `-revoked` de nature `data_processing` seulement (les autres natures sont ignorées), une ligne par `ConsentId` ; le retrait est définitif, ce qui rend la projection insensible à l'ordre et au rejeu sans comparer de dates ; **aucune ligne = pas de consentement** (refus). (2) *Champs manquants du profil* : `MissingFields` de `patient.registered`, `patient.profile-updated`, `patient.dependent-added` et `patient.dependent-updated`, un événement plus ancien que l'état étant ignoré ; **profil inconnu = incomplet** (refus, `missingFields` vide). `patient.account-deleted` efface les deux (compte et `AnonymisedDependentIds`) et garde une pierre tombale qui fait ignorer tout message ultérieur. **Rattrapages** (voir `docs/RUNBOOKS.md`) : `republish-consents` (Compliance) rejoue `compliance.consent-granted` des consentements `data_processing` en vigueur ; `republish-profiles` (Patient) rejoue `patient.profile-updated` (`ChangedFields` vide) pour les comptes et `patient.dependent-added` pour chaque lien de responsabilité. Aucun de ces deux événements n'est consommé par Notification ni par la synchronisation Keycloak : aucun SMS.
 
 ### Plateforme (itération 14)
 
@@ -481,6 +455,62 @@ Le consommateur de Directory (colonne `next_available_at`) est livré et testé 
 | | | `Active` | `bool` (`false` après désactivation) | T |
 
 Publié par Directory dans la transaction de chaque création de site (outbox ; Directory n'offre ni modification ni désactivation de site à l'itération 15, `Active` vaut donc toujours vrai), et une fois par site existant par la commande de rattrapage `publish-sites` (idempotente : le consommateur recalcule par clé). Consommé par Appointment (projection `sites`, validation du site d'une plage, D4). Aucune position, adresse ni horaire dans le payload (l'annuaire public les porte).
+
+### Plateforme (itération 16)
+
+Événements du rendez-vous de la plateforme et des notifications (contrat posé à la Task 3, avant le code ; statut « Réalisé (itération 16) »). Mêmes conventions que les sections précédentes. **Aucun événement ne porte de téléphone, de motif, de spécialité, de nom de patient ni de texte libre** : le destinataire d'un SMS est résolu par Notification dans sa projection `patient_contacts`. Le contexte d'établissement (RLS) est celui de l'enveloppe (`EstablishmentId`). Les rendez-vous sont créés avec l'enveloppe v2 ; les trois événements de rendez-vous remplacent ceux de l'ancien modèle (retirés, D1) : `appointment.cancelled.v2` et `appointment.rescheduled.v2` portent le suffixe `.v2` (rupture avec les anciennes clés, règle § 6.1) et **ne portent plus `Reason`** (texte libre, classe S).
+
+#### Appointment
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `AppointmentBookedIntegrationEvent` (`appointment.booked`) | `personal` | `AppointmentId` | `Guid` | T |
+| | | `Code` | `string` (code court du rendez-vous, affiché au patient et à l'agenda) | T |
+| | | `PatientId` | `Guid` (le patient concerné : la personne à charge pour un proche) | S |
+| | | `BookedByPatientId` | `Guid` (le patient qui a réservé : destinataire des SMS, RG-039 ; égal à `PatientId` pour soi) | S |
+| | | `ProfessionalId` | `Guid` | PRO |
+| | | `SiteId` | `Guid` | T |
+| | | `ActId` | `Guid` | T |
+| | | `Start` | `DateTime` (UTC) | S (créneau de soin) |
+| | | `PaymentMode` | `string` (`on_site` ; `online` à partir de l'itération 17) | F |
+| | | `AmountXof` | `int` (tarif de l'acte, XOF) | F |
+| `AppointmentCancelledV2IntegrationEvent` (`appointment.cancelled.v2`) | `personal` | `AppointmentId` | `Guid` | T |
+| | | `Code` | `string` | T |
+| | | `PatientId` | `Guid` | S |
+| | | `BookedByPatientId` | `Guid` | S |
+| | | `ProfessionalId` | `Guid` | PRO |
+| | | `SiteId` | `Guid` | T |
+| | | `Start` | `DateTime` (UTC, début du rendez-vous annulé) | S |
+| | | `CancelledBy` | `string` (`patient`, `establishment`) | T |
+| `AppointmentRescheduledV2IntegrationEvent` (`appointment.rescheduled.v2`) | `personal` | `AppointmentId` | `Guid` | T |
+| | | `Code` | `string` | T |
+| | | `PatientId` | `Guid` | S |
+| | | `BookedByPatientId` | `Guid` | S |
+| | | `ProfessionalId` | `Guid` (du **nouveau** créneau) | PRO |
+| | | `SiteId` | `Guid` (du **nouveau** créneau) | T |
+| | | `OldStart` | `DateTime` (UTC) | S |
+| | | `NewStart` | `DateTime` (UTC) | S |
+| `SlotReleasedIntegrationEvent` (`appointment.slot-released`) | `personal` | `SlotId` | `Guid` (UUID v5 déterministe du créneau libéré) | T |
+| | | `ProfessionalId` | `Guid` | PRO |
+| | | `SiteId` | `Guid` | T |
+| | | `ActId` | `Guid` | T |
+| | | `Start` | `DateTime` (UTC) | T |
+| | | `OfferId` | `Guid` (offre de la liste d'attente : lien `/rendez-vous/offre/{offerId}`) | T |
+| | | `WaitlistPatientId` | `Guid` (l'inscrit auquel le créneau est offert) | S |
+| | | `RecipientPatientId` | `Guid` (le patient qui reçoit le SMS : celui qui a inscrit, le responsable pour une personne à charge, RG-039 ; égal à `WaitlistPatientId` pour soi) | S |
+| | | `ExpiresAt` | `DateTime` (UTC, échéance de l'offre : 30 minutes, RG-040) | T |
+
+Publiés par l'outbox d'Appointment **dans la transaction** de la réservation, de l'annulation (patient, établissement, suspension) et du déplacement ; `appointment.slot-released` est publié **pour le premier inscrit** quand une période `booked` est libérée (annulation ou déplacement) dans la fenêtre d'une inscription active, puis pour le suivant à l'échéance de l'offre sans réservation (tâche périodique, D12). Rejeu sans effet de bord : le consommateur déduplique par `EventId`. Un événement d'annulation ou de déplacement est publié une fois par transition (clé `AppointmentId` et état). **Pas de motif ni de spécialité** : `ActId` désigne un acte, jamais son libellé.
+
+#### Notification
+
+| Événement (routing key) | Classification | Champ | Type | Classe |
+| --- | --- | --- | --- | --- |
+| `NotificationDeliveryFailedIntegrationEvent` (`notification.delivery-failed`) | `internal` | `NotificationId` | `Guid` | T |
+| | | `Channel` | `string` (`sms`) | T |
+| | | `ReasonCode` | `string` (code fermé : `provider_error`, `invalid_recipient`, `timeout`, `unknown`) | T |
+
+Publié après le **troisième essai** infructueux d'envoi (essais espacés, D11), pour la supervision (métrique) ; **aucun consommateur** au MVP. **Aucun numéro de téléphone, aucun motif libre, aucun texte de SMS** : le code est fermé et ne reprend pas le message du fournisseur.
 
 ## 5. Garanties de livraison
 
@@ -560,40 +590,41 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 
 | Routing key | Producteur | Consommateurs | Classification | Payload (champs principaux) | Statut |
 | --- | --- | --- | --- | --- | --- |
-| `patient.registered` | Patient | Patient (synchronisation Keycloak : claim `patient_id`, file `patient.identity-sync.registered`, D6), Notification (projection `patient_contacts`, D8 ; aucun SMS de bienvenue). Compliance ne le consomme plus (D4 : un consentement est un acte du patient, `grantConsent`) | personal | `PatientId`, `KeycloakUserId`, `RegisteredAt`, `Channel` (app, web, secrétariat), `Phone` (E.164) | Réalisé (itération 13) |
-| `patient.profile-updated` | Patient | aucun au MVP | personal | `PatientId`, `ChangedFields` (noms de champs, sans valeur), `UpdatedAt` | Réalisé (itération 13) |
-| `patient.dependent-added` | Patient | Compliance (projection `guardianships`, D5) | personal | `GuardianPatientId`, `DependentPatientId`, `Relationship`, `LegalRepresentative`, `GuardianKind` | Réalisé (itération 13) |
-| `patient.dependent-guardian-added` | Patient | Compliance (projection `guardianships`, D5) | personal | `DependentPatientId`, `GuardianPatientId`, `GuardianKind`, `AddedByPatientId` | Réalisé (itération 13) |
-| `patient.dependent-updated` | Patient | Compliance (projection `guardianships`, D5) | personal | `DependentPatientId`, `GuardianPatientId`, `Relationship`, `GuardianKind`, `ChangedFields` | Réalisé (itération 13) |
-| `patient.dependent-removed` | Patient | Compliance (projection `guardianships`, D5) | personal | `DependentPatientId`, `GuardianPatientId`, `RemovedAt` | Réalisé (itération 13) |
+| `patient.registered` | Patient | Patient (synchronisation Keycloak : claim `patient_id`, file `patient.identity-sync.registered`, D6), Notification (projection `patient_contacts`, D8 ; aucun SMS de bienvenue). Compliance ne le consomme plus (D4 : un consentement est un acte du patient, `grantConsent`) ; Appointment (champs manquants du profil, file `appointment.patient.registered`, itération 16) | personal | `PatientId`, `KeycloakUserId`, `RegisteredAt`, `Channel` (app, web, secrétariat), `Phone` (E.164), `MissingFields` (noms, itération 16) | Réalisé (itération 13) |
+| `patient.profile-updated` | Patient | Appointment (champs manquants du profil, file `appointment.patient.profile-updated`, itération 16) | personal | `PatientId`, `ChangedFields` (noms de champs, sans valeur), `UpdatedAt`, `MissingFields` (noms, itération 16) | Réalisé (itération 13) |
+| `patient.dependent-added` | Patient | Compliance (projection `guardianships`, D5), Appointment (projection `guardianships` : responsables d'une personne à charge, portée patient de `appointments`, itération 16, D7) | personal | `GuardianPatientId`, `DependentPatientId`, `Relationship`, `LegalRepresentative`, `GuardianKind`, `MissingFields` (itération 16) | Réalisé (itération 13) |
+| `patient.dependent-guardian-added` | Patient | Compliance (projection `guardianships`, D5), Appointment (projection `guardianships`, itération 16, D7) | personal | `DependentPatientId`, `GuardianPatientId`, `GuardianKind`, `AddedByPatientId` | Réalisé (itération 13) |
+| `patient.dependent-updated` | Patient | Compliance (projection `guardianships`, D5), Appointment (projection `guardianships`, itération 16, D7) | personal | `DependentPatientId`, `GuardianPatientId`, `Relationship`, `GuardianKind`, `ChangedFields`, `MissingFields` (itération 16) | Réalisé (itération 13) |
+| `patient.dependent-removed` | Patient | Compliance (projection `guardianships`, D5), Appointment (projection `guardianships`, itération 16, D7) | personal | `DependentPatientId`, `GuardianPatientId`, `RemovedAt` | Réalisé (itération 13) |
 | `patient.phone-changed` | Patient | Patient (synchronisation Keycloak : nom d'utilisateur et téléphone, révocation des sessions, file `patient.identity-sync.phone-changed`, D9), Notification seule (SMS à l'ancien et au nouveau numéro, projection `patient_contacts`, D8) | personal | `PatientId`, `OldPhone`, `NewPhone`, `ChangedAt` | Réalisé (itération 13) |
 | `patient.deletion-requested` | Patient | Patient (révocation des sessions, file `patient.identity-sync.deletion-requested`, D10), Notification (SMS : date d'effet et moyen d'annuler) | personal | `PatientId`, `RequestedAt`, `EffectiveAt` | Réalisé (itération 13) |
 | `patient.deletion-cancelled` | Patient | aucun au MVP | personal | `PatientId`, `CancelledAt` | Réalisé (itération 13) |
-| `patient.account-deleted` | Patient | Patient (suppression du compte Keycloak, file `patient.identity-sync.account-deleted`), Notification (SMS de confirmation puis purge du contact), Compliance (aucune action : les consentements sont conservés comme preuve) | personal | `PatientId` seul (OccurredOn de l'enveloppe) | Réalisé (itération 13) |
+| `patient.account-deleted` | Patient | Patient (suppression du compte Keycloak, file `patient.identity-sync.account-deleted`), Notification (SMS de confirmation puis purge du contact), Compliance (aucune action : les consentements sont conservés comme preuve), Appointment (file `appointment.patient.account-deleted`, itération 16 : annulation des rendez-vous à venir du compte avec `CancelledBy = patient`, créneaux libérés et offerts à la liste d'attente, inscriptions et offres du compte closes, motifs d'annulation effacés sur tous ses rendez-vous ; même traitement pour chaque proche de `AnonymisedDependentIds`, un proche qui garde un autre responsable n'étant pas touché ; rejeu sans effet. Les autres consommateurs ignorent ce champ) | personal | `PatientId`, `AnonymisedDependentIds` (identifiants ; absent = vide ; OccurredOn de l'enveloppe) | Réalisé (itération 13) ; consommateur Appointment réalisé (itération 16) |
 | `patient.admin-action-recorded` | Patient | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Réalisé (itération 13) |
 | `staff.professional-submitted` | Staff | Notification (alerte à l'équipe de vérification, `Notification:VerificationTeamEmail`) | internal | `ProfessionalId`, `SubmittedAt` | Réalisé (itération 12) |
 | `staff.professional-verified` | Staff | Directory (projection `establishment_practitioners`, publication ; recalcul de `search_entries`, itération 14), Staff (octroi du rôle `practitioner` au créateur non vérifié d'un cabinet, RG-016 et RG-011, file `staff.practitioner-grant`), Notification | internal | `ProfessionalId`, `Profession`, `SpecialtyCodes`, `VerifiedAt`, `VerifiedBy` ; republié à la levée d'une suspension (`suspended` vers `verified`, D10) | Réalisé (itération 12) |
-| `staff.professional-suspended` | Staff | Directory (retrait ; recalcul de `search_entries`, itération 14), Appointment (projection transverse `professional_states` : plus de créneau publié ni de nouvelle plage, itération 15, D4 ; blocage des nouvelles réservations, itération 16), Payment (remboursements, itération 17), Notification | internal | `ProfessionalId`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) ; consommateur Appointment réalisé (itération 15) |
+| `staff.professional-suspended` | Staff | Directory (retrait ; recalcul de `search_entries`, itération 14), Appointment (projection transverse `professional_states` : plus de créneau publié ni de nouvelle plage, itération 15, D4 ; blocage des nouvelles réservations, itération 16), Payment (remboursements, itération 17), Notification | internal | `ProfessionalId`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) ; consommateur Appointment réalisé (itération 15) ; blocage des réservations et annulation des rendez-vous à venir si `CancelUpcomingAppointments` (`CancelledBy = establishment`, SMS RG-038) : réalisé (itération 16, D10) |
 | `staff.professional-verification-withdrawn` | Staff | Directory (le professionnel n'est plus vérifié : projection `ProfessionalStates`, recalcul de la publication, RG-013) | internal | `ProfessionalId` (et `OccurredOn` de l'enveloppe) ; publié quand un profil `verified` ou `pending` repasse à `draft` parce que la profession ou le numéro d'Ordre change (D6) | Réalisé (itération 12) |
 | `staff.membership-changed` | Staff | Directory (projection `establishment_practitioners` ; recalcul de `search_entries`, itération 14), Appointment (projection `establishment_practitioners` : rôles actifs d'un praticien dans l'établissement, itération 15, D4 ; quand le praticien n'a plus d'appartenance active de praticien dans l'établissement — statut `revoked` ou `expired`, ou rôle `practitioner` retiré — ses plages et ses blocages de cet établissement sont **supprimés** puis la prochaine disponibilité est recalculée, REV-15-001 ; une suspension, événement `staff.professional-suspended`, ne supprime rien ; rejeu sans effet), Staff (synchronisation Keycloak du claim `establishments`, file `staff.identity-sync.membership-changed`, D7), Notification (projection `establishment_admins`) | internal | `MembershipId`, `ProfessionalId` (absent tant que l'invitation n'est pas acceptée), `EstablishmentId`, `Roles`, `Status` (`invited`, `active`, `revoked`, `expired` ; `revoked` aussi par `revokeMembership`) | Réalisé (itération 12) ; consommateur Appointment réalisé (itération 15) |
 | `staff.act-changed` | Staff | Directory (tarifs, CMU : table `public_acts` et `fee_min_xof`, itération 14), Appointment (projection `acts` : durées, réservable en ligne, suppression, itération 15, D4) | internal | `ActId`, `ProfessionalId`, `EstablishmentId`, `Label`, `DurationMinutes`, `FeeXof`, `DepositXof`, `CmuCovered`, `OnlineBooking`, `Deleted` | Réalisé (itération 12), champs `Label`, `DepositXof`, `OnlineBooking` ajoutés (itération 12) ; consommateur Appointment réalisé (itération 15) |
 | `directory.establishment-verified` | Directory | Notification (administrateurs de l'établissement) | internal | `EstablishmentId`, `Name`, `VerifiedAt` ; republié à la levée d'une suspension (D10) | Réalisé (itération 12), consommateur Staff retiré (itération 12, D9 : une appartenance est active dès l'acceptation, RG-017) |
-| `directory.establishment-settings-changed` | Directory | Appointment (projection `booking_settings` : horizon et délai minimal, itération 15, D4), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Réalisé (itération 12) ; consommateur Appointment réalisé (itération 15) |
-| `directory.establishment-suspended` | Directory | Appointment (itération 16), Payment (itération 17), Notification | internal | `EstablishmentId`, `Name`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) |
+| `directory.establishment-settings-changed` | Directory | Appointment (projection `booking_settings` : horizon et délai minimal, itération 15, D4 ; délai d'annulation gratuite et paiement sur place, itération 16), Notification (projection des `reminders` de l'établissement, en vigueur à la réservation, RG-083, itération 16, D11), Payment (acompte) | internal | `EstablishmentId`, `Settings` (valeurs effectives), `EffectiveFrom` | Réalisé (itération 12) ; consommateurs Appointment (itération 15) et Notification (itération 16) réalisés |
+| `directory.establishment-suspended` | Directory | Appointment (établissement non réservable et, si `CancelUpcomingAppointments`, annulation des rendez-vous à venir par l'établissement, SMS RG-038, itération 16, D10), Payment (itération 17), Notification | internal | `EstablishmentId`, `Name`, `Reason`, `Until`, `CancelUpcomingAppointments` | Réalisé (itération 12) ; consommateur Appointment réalisé (itération 16) |
 | `appointment.slots-changed` | Appointment | Directory (`next_available_at`, consommateur livré à l'itération 14, D1) | public | `ProfessionalId`, `SiteId`, `NextAvailableAt` (`DateTime?`, nul sans disponibilité) ; publié seulement si la valeur change, recalcul horaire (D8) | **Réalisé** : consommateur (itération 14) et producteur (itération 15, D8 : recalcul par site, outbox, tâche horaire `Agenda:NextAvailability:Enabled`) |
-| `directory.site-changed` | Directory | Appointment (projection `sites` : validation du site d'une plage, itération 15, D4) | internal | `EstablishmentId`, `SiteId`, `Name`, `Active` ; publié à la **création** d'un site et par `publish-sites` (Directory n'a ni modification ni désactivation de site : `Active` vaut toujours `true`, publication prévue avec ces opérations) | **Réalisé (itération 15)** : producteur (ajout d'un site, `publish-sites`) et consommateur Appointment ; la modification et la désactivation d'un site n'existent pas encore dans Directory (aucune commande), donc `Active` vaut toujours `true` ; publication à brancher avec ces opérations |
-| `appointment.booked` | Appointment | Notification (SMS de confirmation, rappel planifié), Billing | personal | `AppointmentId`, `Code`, `PatientId`, `ProfessionalId`, `SiteId`, `Start`, `ActId`, `PaymentMode`, `AmountXof` | Spécifié (phase 3) |
+| `directory.site-changed` | Directory | Appointment (projection `sites` : validation du site d'une plage, itération 15, D4), Notification (nom du site des SMS, itération 16, D11) | internal | `EstablishmentId`, `SiteId`, `Name`, `Active` ; publié à la **création** d'un site et par `publish-sites` (Directory n'a ni modification ni désactivation de site : `Active` vaut toujours `true`, publication prévue avec ces opérations) | **Réalisé (itération 15)** : producteur (ajout d'un site, `publish-sites`) et consommateur Appointment ; consommateur Notification (itération 16) ; la modification et la désactivation d'un site n'existent pas encore dans Directory (aucune commande), donc `Active` vaut toujours `true` ; publication à brancher avec ces opérations |
+| `appointment.booked` | Appointment | Notification (SMS de confirmation, rappels planifiés à la réception selon les `reminders` de l'établissement en vigueur à la réservation, notification de l'application ; file `notification.appointment.booked`), Billing (itération 18) | personal | `AppointmentId`, `Code`, `PatientId`, `BookedByPatientId`, `ProfessionalId`, `SiteId`, `ActId`, `Start`, `PaymentMode`, `AmountXof` | Réalisé (itération 16) |
 | `appointment.expired` | Appointment | Notification | personal | `AppointmentId`, `PatientId` | Spécifié (phase 3) |
-| `appointment.slot-released` | Appointment | Notification (offre aux inscrits de la liste d'attente) | personal | `SlotId`, `ProfessionalId`, `Start`, `WaitlistPatientIds` | Spécifié (phase 3) |
+| `appointment.slot-released` | Appointment | Notification (SMS d'offre au premier inscrit, puis au suivant à l'échéance de 30 minutes, notification de l'application ; file `notification.appointment.slot-released`) | personal | `SlotId`, `ProfessionalId`, `SiteId`, `ActId`, `Start`, `OfferId`, `WaitlistPatientId`, `RecipientPatientId`, `ExpiresAt` (un événement par offre, non plus une liste d'inscrits : l'offre est séquentielle, D12 ; **chaque libération** du créneau redonne droit à une offre, y compris au même inscrit, et remplace l'offre restée ouverte sur ce créneau : jamais deux offres ouvertes pour un créneau ; aucune offre pour un créneau qui n'est plus réservable) | Réalisé (itération 16) |
 | `appointment.patient-arrived` | Appointment | Billing (facture sur place) | personal | `AppointmentId`, `PatientId`, `ArrivedAt` | Spécifié (phase 3) |
-| `appointment.cancelled` (existant, enrichi) | Appointment | Notification, Billing, Payment (remboursement selon les conditions) | personal | + `CancelledBy` (patient, établissement), `RefundEligible` | Spécifié (phase 3) |
+| `appointment.cancelled.v2` (remplace `appointment.cancelled` de l'ancien modèle, retiré, D1) | Appointment | Notification (SMS d'annulation, rappels annulés, notification de l'application ; file `notification.appointment.cancelled.v2`), Billing (itération 18), Payment (itération 17, remboursement selon les conditions) | personal | `AppointmentId`, `Code`, `PatientId`, `BookedByPatientId`, `ProfessionalId`, `SiteId`, `Start`, `CancelledBy` (`patient`, `establishment`) ; **sans `Reason`** (texte libre, classe S, interdit par § 6.3) ; `RefundEligible` sera ajouté avec Payment (itération 17, champ additif) | Réalisé (itération 16) |
+| `appointment.rescheduled.v2` (remplace `appointment.rescheduled` de l'ancien modèle, retiré, D1) | Appointment | Notification (SMS de déplacement, rappels replanifiés, notification de l'application ; file `notification.appointment.rescheduled.v2`) | personal | `AppointmentId`, `Code`, `PatientId`, `BookedByPatientId`, `ProfessionalId`, `SiteId` (du nouveau créneau), `OldStart`, `NewStart` | Réalisé (itération 16) |
 | `payment.succeeded` | Payment | Appointment (confirmation), Billing (règlement), Notification (reçu) | personal | `PaymentId`, `AppointmentId`, `AmountXof`, `Channel`, `ProviderReference`, `SucceededAt` | Spécifié (phase 3) |
 | `payment.failed` | Payment | Appointment, Notification | personal | `PaymentId`, `AppointmentId`, `ReasonCode` | Spécifié (phase 3) |
 | `payment.refunded` | Payment | Billing, Notification | personal | `PaymentId`, `RefundId`, `AmountXof` | Spécifié (phase 3) |
 | `billing.invoice.settled` | Billing | Notification (reçu) | personal | `InvoiceId`, `PatientId`, `AmountXof`, `Means` | Spécifié (phase 3) |
-| `compliance.consent-granted`, `compliance.consent-revoked` | Compliance | aucun au MVP (MedicalRecords et Telehealth en phase 2 ; Appointment à l'itération 16 par lecture du statut) | personal | `ConsentId`, `PatientId`, `Kind`, `Version`, `GrantedByPatientId` | Réalisé (itération 13) |
+| `compliance.consent-granted`, `compliance.consent-revoked` | Compliance | Appointment (consentement `data_processing`, files `appointment.compliance.consent-granted` et `-revoked`, itération 16) ; MedicalRecords et Telehealth en phase 2 | personal | `ConsentId`, `PatientId`, `Kind`, `Version`, `GrantedByPatientId` | Réalisé (itération 13) |
 | `compliance.health-data-accessed` | MedicalRecords, Telehealth (phase 2) | Compliance (journal d'accès) | health | `PatientId`, `ActorId`, `EstablishmentId`, `Resource`, `Action`, `Reason` | Phase 2 |
-| `notification.delivery-failed` | Notification | aucun (supervision) | internal | `NotificationId`, `Channel`, `ReasonCode` | Spécifié (phase 3) |
+| `notification.delivery-failed` | Notification | aucun (supervision : métrique) | internal | `NotificationId`, `Channel` (`sms`), `ReasonCode` (code fermé : `provider_error`, `invalid_recipient`, `timeout`, `unknown`) ; **aucun téléphone, motif ni texte libre** | Réalisé (itération 16) |
 | `staff.professional-registered` | Staff | Staff (synchronisation Keycloak : `professional_id`, file `staff.identity-sync.professional-registered`), Notification (projection `professional_contacts`) | personal | `ProfessionalId`, `Email`, `FirstName`, `LastName` | Réalisé (itération 12) |
 | `staff.professional-rejected` | Staff | Notification (e-mail avec le motif) | internal | `ProfessionalId`, `Reason`, `RejectedAt` | Réalisé (itération 12) |
 | `staff.member-invited` | Staff | Notification seule (e-mail d'invitation) | personal | `MembershipId`, `EstablishmentId`, `Email`, `Roles`, `ExpiresAt`, `InvitationLink` | Réalisé (itération 12) |
@@ -604,12 +635,12 @@ Les événements existants (§ 2 à 4) reçoivent ces champs sans changer de rou
 | `directory.referential-changed` | Directory | Staff (projection locale des spécialités et professions, D15) | public | `Kind`, `Code`, `Active`, `Label`, `ParentCode`, `RequiresOrderRegistration` | Réalisé (itération 12) |
 | `directory.admin-action-recorded` | Directory | Compliance (`admin_audit_log`) | internal | `ActorId`, `ActorRoles`, `Action`, `SubjectKind`, `SubjectId`, `Reason`, `OccurredAt` | Réalisé (itération 12) |
 | `compliance.verification-document-added` | Compliance | Staff (RG-010), Directory (RG-012) | internal | `DocumentId`, `SubjectKind`, `SubjectId`, `Kind` | Réalisé (itération 12) |
-| `staff.professional-profile-changed` | Staff | Directory (projection `search_entries`, nom affiché, genre, profession, spécialités, bio ; D4), Appointment (nom affiché de la projection transverse `professional_states`, itération 15, D4) | public | `ProfessionalId`, `DisplayName`, `Gender`, `Profession`, `SpecialtyCodes`, `Bio` ; publié à l'inscription et à chaque modification du profil | Réalisé (itération 14) ; consommateur Appointment réalisé (itération 15) |
-| `directory.listing-changed` | Directory | Patient (projection `directory_listings`, favoris, D8) | public | `Kind`, `TargetId`, `DisplayName`, `Published` | Spécifié (itération 14) |
+| `staff.professional-profile-changed` | Staff | Directory (projection `search_entries`, nom affiché, genre, profession, spécialités, bio ; D4), Appointment (nom affiché de la projection transverse `professional_states`, itération 15, D4), Notification (nom du praticien des SMS, itération 16, D11) | public | `ProfessionalId`, `DisplayName`, `Gender`, `Profession`, `SpecialtyCodes`, `Bio` ; publié à l'inscription et à chaque modification du profil | Réalisé (itération 14) ; consommateurs Appointment (itération 15) et Notification (itération 16) réalisés |
+| `directory.listing-changed` | Directory | Patient (projection `directory_listings`, favoris, D8), Appointment (projection `listings` : fiche publiée du praticien et de l'établissement, condition de `listAvailableSlots` et de la réservation, itération 16, D8) | public | `Kind`, `TargetId`, `DisplayName`, `Published` | Spécifié (itération 14) ; consommateur Appointment réalisé (itération 16) |
 | `compliance.coverage-catalog-imported` | Compliance | Directory (`accepts_cmu` des établissements conventionnés, D9) | public | `VersionId`, `ReferenceDate`, `ImportedAt`, `ConventionedEstablishmentIds` | Spécifié (itération 14) |
 
 ### 6.3 Règles
 
-- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture. **Exception précisée à l'itération 12 (D8)** : l'**e-mail d'un professionnel** figure dans deux événements seulement, `staff.professional-registered` et `staff.member-invited` (classés `personal`), consommés par Notification seule, seul émetteur d'e-mails ; tout autre événement le désigne par `ProfessionalId`. Aucun téléphone, aucune donnée de santé, aucun justificatif (contenu ou nom de fichier) dans ces événements. **Exception précisée à l'itération 13 (D8)** : le **téléphone d'un patient** figure dans deux événements seulement, `patient.registered` (`Phone`) et `patient.phone-changed` (`OldPhone`, `NewPhone`), classés `personal`, **consommés par Notification seule** (projection `patient_contacts`, seul émetteur de SMS) et par Patient pour la synchronisation Keycloak de son propre compte ; tout autre événement désigne le patient par `PatientId`. Aucune adresse, aucune couverture ni donnée de santé dans ces événements ; `patient.account-deleted` ne porte que l'identifiant.
-- Les rappels de rendez-vous sont planifiés par Notification à la réception de `appointment.booked` et annulés à la réception de `appointment.cancelled` ou `appointment.rescheduled`.
+- Aucun numéro de téléphone, adresse ni contenu médical dans un payload : le consommateur qui en a besoin (Notification) les obtient par sa propre projection ou par un appel de lecture. **Exception précisée à l'itération 12 (D8)** : l'**e-mail d'un professionnel** figure dans deux événements seulement, `staff.professional-registered` et `staff.member-invited` (classés `personal`), consommés par Notification seule, seul émetteur d'e-mails ; tout autre événement le désigne par `ProfessionalId`. Aucun téléphone, aucune donnée de santé, aucun justificatif (contenu ou nom de fichier) dans ces événements. **Exception précisée à l'itération 13 (D8)** : le **téléphone d'un patient** figure dans deux événements seulement, `patient.registered` (`Phone`) et `patient.phone-changed` (`OldPhone`, `NewPhone`), classés `personal`, **consommés par Notification seule** (projection `patient_contacts`, seul émetteur de SMS) et par Patient pour la synchronisation Keycloak de son propre compte ; tout autre événement désigne le patient par `PatientId`. Aucune adresse, aucune couverture ni donnée de santé dans ces événements ; `patient.account-deleted` ne porte que des identifiants (le compte et les proches anonymisés avec lui).
+- Les rappels de rendez-vous sont planifiés par Notification à la réception de `appointment.booked`, annulés à la réception de `appointment.cancelled.v2` et replanifiés à la réception de `appointment.rescheduled.v2` (itération 16, D11). Les événements de rendez-vous ne portent ni motif, ni spécialité, ni nom de patient, ni téléphone ; le destinataire d'un SMS est `BookedByPatientId` (RG-039), résolu dans `patient_contacts`.
 - Chaque événement de cette table obtient une fiche (§ 4) et un test de contrat dans l'itération qui le publie.

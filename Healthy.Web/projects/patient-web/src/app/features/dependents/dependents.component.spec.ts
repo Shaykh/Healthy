@@ -11,6 +11,7 @@ import { FakeNotifications, provideFakeNotifications } from '../../testing/notif
 import { problem } from '../../testing/problem';
 import { ScreenHarness } from '../../testing/screen-harness';
 import { EN, ERR, SHARED, T } from '../../testing/translations';
+import { BookingPeople } from '../../core/booking-people';
 import { DependentsComponent } from './dependents.component';
 
 const CHILD: PatientProfile = {
@@ -33,7 +34,7 @@ describe('DependentsComponent (US-004, RG-004, D3, D11)', () => {
   let accept: boolean;
   let list: PatientProfile[];
 
-  const create = async (initial: PatientProfile[], listError?: () => never): Promise<void> => {
+  const create = async (initial: PatientProfile[], listError?: () => never, focusId?: string): Promise<void> => {
     list = initial;
     api = new FakeApi()
       .on(listMyDependents, () => {
@@ -58,6 +59,9 @@ describe('DependentsComponent (US-004, RG-004, D3, D11)', () => {
       ],
     });
     await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    if (focusId) {
+      TestBed.inject(BookingPeople).focusDependentId = focusId;
+    }
     fixture = TestBed.createComponent(DependentsComponent);
     screen = new ScreenHarness(fixture);
     await screen.settle();
@@ -419,5 +423,20 @@ describe('DependentsComponent (US-004, RG-004, D3, D11)', () => {
 
       expect(screen.el.querySelector('.dependents__detail-guardian')).toBeNull();
     });
+  });
+
+  it('Given_ARefusedBookingForMyChild_When_Arriving_Then_TheirFormIsOpenedOnce', async () => {
+    await create([CHILD, PARENT], undefined, 'd-1');
+
+    expect((screen.el.querySelector('[formControlName="firstName"]') as HTMLInputElement).value).toBe('Kofi');
+    expect(TestBed.inject(BookingPeople).focusDependentId).toBeNull();
+  });
+
+  it('Given_ARefusedBookingForARelativeICareFor_When_Arriving_Then_TheirDetailSaysOnlyALegalRepresentativeCanEdit', async () => {
+    await create([CHILD, PARENT], undefined, 'd-2');
+
+    expect(screen.el.querySelector('.dependents__form')).toBeNull();
+    expect(screen.text('#dependents-detail-d-2')).toContain('Mariam');
+    expect(screen.text('.dependents__carer')).toContain(T.appointments.refusal.carer);
   });
 });

@@ -9,7 +9,7 @@ namespace Healthy.Notification.Application.Email;
 public static class EmailTemplates
 {
     /// <summary>Version des gabarits.</summary>
-    public const string Version = "1";
+    public const string Version = "2";
 
     private const string Signature = "L'équipe Seneya";
 
@@ -31,6 +31,8 @@ public static class EmailTemplates
             "Invitation à rejoindre un établissement sur Seneya",
             $"Bonjour,\n\nVous êtes invité(e) à rejoindre un établissement sur Seneya (rôle : {labels}).\n\n"
             + $"Pour accepter l'invitation, connectez-vous ou créez votre compte avec cette adresse e-mail, puis ouvrez le lien suivant :\n{invitationLink}\n\n"
+            + "Pour votre première connexion, utilisez le portail pro sur un ordinateur. Si la double authentification vous est demandée, "
+            + "un QR code s'affiche à l'écran : scannez-le avec l'application d'authentification de votre téléphone.\n\n"
             + $"Ce lien est valable jusqu'au {expiresAt.ToString("dd/MM/yyyy", French)} et ne peut servir qu'une fois.\n\n{Signature}");
     }
 

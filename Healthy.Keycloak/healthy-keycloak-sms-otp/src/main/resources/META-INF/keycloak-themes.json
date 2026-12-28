@@ -1,5 +1,6 @@
 {
   "themes": [
-    { "name": "seneya", "types": ["login"] }
+    { "name": "seneya", "types": ["login"] },
+    { "name": "seneya-pro", "types": ["login"] }
   ]
 }

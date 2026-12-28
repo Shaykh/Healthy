@@ -120,7 +120,7 @@ public sealed class RecalculationTriggersTests
         _world.AddRule(_world.Clinic, _world.ClinicSite, 1, "09:00", "12:00", [_world.Act30]);
         _world.Context.Use(_world.Clinic);
         await _world.Recalculator.RecomputeAsync(_world.Professional);
-        var handler = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var handler = AgendaHandlers.Suspension(_world);
 
         await handler.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = _world.Professional, Until = null, OccurredOn = AgendaWorld.Now.AddMinutes(1) }, CancellationToken.None);
 

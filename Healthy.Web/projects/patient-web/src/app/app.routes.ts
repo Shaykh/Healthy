@@ -48,6 +48,44 @@ export const routes: Routes = [
             data: { breadcrumb: 'breadcrumb.favorites' },
             loadComponent: () => import('./features/directory/favorites/favorites.component').then((m) => m.FavoritesComponent),
           },
+          // Réservation, rendez-vous et notifications (itération 16) : inscription terminée ; les chemins fixes précèdent `:id`.
+          {
+            path: 'rendez-vous',
+            data: { breadcrumb: 'breadcrumb.appointments' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/appointments/my-appointments/my-appointments.component').then((m) => m.MyAppointmentsComponent),
+          },
+          {
+            path: 'rendez-vous/reserver',
+            data: { breadcrumb: 'breadcrumb.booking' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/appointments/booking/booking.component').then((m) => m.BookingComponent),
+          },
+          {
+            // Cible du lien du SMS d'offre de la liste d'attente (D12).
+            path: 'rendez-vous/offre/:offerId',
+            data: { breadcrumb: 'breadcrumb.offer' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/appointments/booking/booking.component').then((m) => m.BookingComponent),
+          },
+          {
+            path: 'rendez-vous/:id',
+            data: { breadcrumb: 'breadcrumb.appointment' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/appointments/appointment-detail/appointment-detail.component').then((m) => m.AppointmentDetailComponent),
+          },
+          {
+            path: 'notifications',
+            data: { breadcrumb: 'breadcrumb.notifications' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/notifications/notifications.component').then((m) => m.NotificationsComponent),
+          },
+          {
+            path: 'preferences',
+            data: { breadcrumb: 'breadcrumb.preferences' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/notifications/preferences.component').then((m) => m.PreferencesComponent),
+          },
           {
             // Fin d'inscription (D4, D11) : profil puis consentements, avant l'accès au reste.
             path: 'onboarding',

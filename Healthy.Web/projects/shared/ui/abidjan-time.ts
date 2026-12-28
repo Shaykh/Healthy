@@ -34,3 +34,8 @@ export function dayStartIso(day: DayKey): string {
 export function abidjanDayLabel(day: DayKey, lang: string): string {
   return new Intl.DateTimeFormat(lang, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${day}T00:00:00Z`));
 }
+
+/** Date complète d'un instant ISO 8601 (« mercredi 30 décembre 2026 »), en jour d'Abidjan et dans la langue demandée. */
+export function abidjanDateLong(iso: string, lang: string): string {
+  return new Intl.DateTimeFormat(lang, { timeZone: AGENDA_TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+}

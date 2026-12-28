@@ -1,0 +1,73 @@
+:host {
+  display: block;
+}
+
+.user-menu {
+  position: relative;
+}
+
+/* Cible d'interaction : hauteur tactile de la densité (48 px en confortable). */
+.user-menu__trigger,
+.user-menu__sign-out {
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.user-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hy-space-8);
+  white-space: nowrap;
+}
+
+.user-menu__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + var(--hy-space-4));
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hy-space-12);
+  inline-size: max-content;
+  min-inline-size: 16rem;
+  max-inline-size: calc(100vw - var(--hy-space-32));
+  padding: var(--hy-space-16);
+  border: 1px solid var(--hy-color-border-default);
+  border-radius: var(--hy-radius-md);
+  background: var(--hy-color-surface-default);
+  box-shadow: var(--hy-elevation-2);
+}
+
+.user-menu__user {
+  margin: 0;
+  color: var(--hy-color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.user-menu__nav {
+  display: flex;
+  flex-direction: column;
+
+  a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--hy-density-touch-target);
+    color: var(--hy-color-text-primary);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  .user-menu__link--active {
+    font-weight: var(--hy-font-weight-bold);
+    text-decoration: underline;
+  }
+}

@@ -10,7 +10,7 @@ namespace Healthy.Patient.Application.Deletion;
 /// <summary>
 /// Exécute la suppression d'un compte patient arrivé à échéance (RG-007, D10) : dans la transaction qui verrouille sa ligne (<c>FOR UPDATE SKIP LOCKED</c>, une seule instance), retire ses liens de
 /// responsabilité (un <c>patient.dependent-removed</c> par lien, pour les projections), anonymise les proches qui n'avaient pas d'autre responsable, supprime ses couvertures et ses favoris (D8, RG-028), clôt la demande,
-/// anonymise ses données administratives et publie <c>patient.account-deleted</c> (identifiant seul). La suppression du compte d'identité est faite par le consommateur de cet événement
+/// anonymise ses données administratives et publie <c>patient.account-deleted</c> (identifiants seuls : le compte et les proches anonymisés). La suppression du compte d'identité est faite par le consommateur de cet événement
 /// (rejouable) ; Notification envoie le SMS de confirmation puis purge le contact ; les consentements sont conservés (preuve) ; factures et paiements aussi.
 /// Deux représentants légaux d'un même mineur ne peuvent pas être tous deux en attente (REV-13-007 : chaque demande et chaque retrait de lien est refusé si l'autre représentant légal est en attente) ;
 /// si une concurrence stricte le permet, les échéances sont traitées une à une et seule la dernière anonymise le mineur (un autre responsable existe encore tant que son lien n'est pas retiré).
@@ -43,11 +43,15 @@ public sealed class AccountDeletionProcessor(
         var today = DateOnly.FromDateTime(now);
 
         var links = await accounts.GetDependenciesOfGuardianAsync(patientId, cancellationToken);
+        var anonymisedDependentIds = new List<Guid>();
         foreach (var link in links)
         {
             var guardians = await accounts.GetGuardiansOfAsync(link.DependentPatientId, cancellationToken);
             if (guardians.All(g => g.GuardianPatientId == patientId) && await accounts.FindAsync(link.DependentPatientId, cancellationToken) is { } dependent)
+            {
                 dependent.Anonymise(now);
+                anonymisedDependentIds.Add(dependent.Id);
+            }
         }
 
         // RLS de Patients : la fiche d'un proche n'est écrivable que tant que le lien du responsable existe (patient_is_guardian_of). Les anonymisations sont donc enregistrées
@@ -76,7 +80,7 @@ public sealed class AccountDeletionProcessor(
         request.MarkExecuted(now);
         patient.Anonymise(now);
         await outboxWriter.EnqueueAsync(
-            "patient.account-deleted", new PatientAccountDeletedIntegrationEvent { PatientId = patientId, OccurredOn = now }, cancellationToken);
+            "patient.account-deleted", new PatientAccountDeletedIntegrationEvent { PatientId = patientId, AnonymisedDependentIds = anonymisedDependentIds, OccurredOn = now }, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

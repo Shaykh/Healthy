@@ -1,0 +1,23 @@
+<div class="user-menu">
+  <button type="button" class="user-menu__trigger" [attr.aria-expanded]="expanded()" [attr.aria-controls]="panelId" (click)="toggle()">
+    <span>{{ 'shell.userMenu.account' | transloco }}</span>
+    <span aria-hidden="true">▾</span>
+  </button>
+  @if (expanded()) {
+    <div class="user-menu__panel" [id]="panelId">
+      @if (auth.authenticated() && auth.preferredUsername(); as name) {
+        <p class="user-menu__user">{{ 'auth.signedInAs' | transloco: { name } }}</p>
+      }
+      @if (session.complete()) {
+        <nav class="user-menu__nav" [attr.aria-label]="'shell.userMenu.navigation' | transloco">
+          @for (link of links; track link.path) {
+            <a [routerLink]="link.path" routerLinkActive="user-menu__link--active" ariaCurrentWhenActive="page" (click)="expanded.set(false)">{{ link.label | transloco }}</a>
+          }
+        </nav>
+      }
+      @if (auth.authenticated()) {
+        <button type="button" class="user-menu__sign-out" (click)="auth.logout()">{{ 'auth.signOut' | transloco }}</button>
+      }
+    </div>
+  }
+</div>

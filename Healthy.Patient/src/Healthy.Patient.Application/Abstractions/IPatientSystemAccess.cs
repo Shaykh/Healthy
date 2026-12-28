@@ -16,7 +16,10 @@ public enum PatientSystemReason
     SupportPhoneChange,
 
     /// <summary>Tâche de suppression des comptes échus : liste des patients dus (le traitement de chaque patient se place ensuite sous son contexte).</summary>
-    AccountDeletionTask
+    AccountDeletionTask,
+
+    /// <summary>Commande d'exploitation <c>republish-profiles</c> (itération 16) : liste des identifiants des patients non supprimés pour le rattrapage des projections (la lecture de chaque patient se place ensuite sous son contexte).</summary>
+    ProjectionRepublish
 }
 
 /// <summary>

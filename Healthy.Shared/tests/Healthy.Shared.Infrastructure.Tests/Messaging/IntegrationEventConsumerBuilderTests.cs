@@ -10,13 +10,13 @@ public sealed class IntegrationEventConsumerBuilderTests
     public void Build_WhenOnlySubscriptions_ReturnsDefaults()
     {
         var builder = new IntegrationEventConsumerBuilder();
-        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("test.queue", "appointment.completed");
+        builder.AddSubscription<AppointmentBookedIntegrationEvent>("test.queue", "appointment.booked");
         var options = builder.Build();
 
         options.Subscriptions.Count.ShouldBe(1);
         options.Subscriptions[0].QueueName.ShouldBe("test.queue");
-        options.Subscriptions[0].RoutingKey.ShouldBe("appointment.completed");
-        options.Subscriptions[0].EventType.ShouldBe(typeof(AppointmentCompletedIntegrationEvent));
+        options.Subscriptions[0].RoutingKey.ShouldBe("appointment.booked");
+        options.Subscriptions[0].EventType.ShouldBe(typeof(AppointmentBookedIntegrationEvent));
         options.MaxRetryCount.ShouldBe(3);
         options.RetryDelays.ShouldBe([TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(2)]);
         options.UseDeadLetterQueue.ShouldBeTrue();
@@ -28,7 +28,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     public void Build_WhenWithMaxRetryCount_ReturnsConfiguredValue()
     {
         var builder = new IntegrationEventConsumerBuilder();
-        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk").WithMaxRetryCount(5);
+        builder.AddSubscription<AppointmentBookedIntegrationEvent>("q", "rk").WithMaxRetryCount(5);
         var options = builder.Build();
 
         options.MaxRetryCount.ShouldBe(5);
@@ -38,7 +38,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     public void Build_WhenWithDeadLetterQueueFalse_ReturnsFalse()
     {
         var builder = new IntegrationEventConsumerBuilder();
-        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk").WithDeadLetterQueue(false);
+        builder.AddSubscription<AppointmentBookedIntegrationEvent>("q", "rk").WithDeadLetterQueue(false);
         var options = builder.Build();
 
         options.UseDeadLetterQueue.ShouldBeFalse();
@@ -48,7 +48,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     public void Build_WhenWithDeadLetterQueueSuffix_ReturnsConfiguredValue()
     {
         var builder = new IntegrationEventConsumerBuilder();
-        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk").WithDeadLetterQueueSuffix(".dead");
+        builder.AddSubscription<AppointmentBookedIntegrationEvent>("q", "rk").WithDeadLetterQueueSuffix(".dead");
         var options = builder.Build();
 
         options.DeadLetterQueueSuffix.ShouldBe(".dead");
@@ -58,7 +58,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     public void Build_WhenWithIdempotencyFalse_ReturnsFalse()
     {
         var builder = new IntegrationEventConsumerBuilder();
-        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk").WithIdempotency(false);
+        builder.AddSubscription<AppointmentBookedIntegrationEvent>("q", "rk").WithIdempotency(false);
         var options = builder.Build();
 
         options.UseIdempotency.ShouldBeFalse();
@@ -69,8 +69,8 @@ public sealed class IntegrationEventConsumerBuilderTests
     {
         var builder = new IntegrationEventConsumerBuilder();
         builder
-            .AddSubscription<AppointmentCompletedIntegrationEvent>("q1", "rk1")
-            .AddSubscription<AppointmentCancelledIntegrationEvent>("q2", "rk2");
+            .AddSubscription<AppointmentBookedIntegrationEvent>("q1", "rk1")
+            .AddSubscription<AppointmentCancelledV2IntegrationEvent>("q2", "rk2");
         var options = builder.Build();
 
         options.Subscriptions.Count.ShouldBe(2);
@@ -82,7 +82,7 @@ public sealed class IntegrationEventConsumerBuilderTests
     public void Given_RetryDelays_When_Building_Then_OptionsCarryConfiguredDelays()
     {
         var builder = new IntegrationEventConsumerBuilder();
-        builder.AddSubscription<AppointmentCompletedIntegrationEvent>("q", "rk")
+        builder.AddSubscription<AppointmentBookedIntegrationEvent>("q", "rk")
             .WithRetryDelays(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(1));
         var options = builder.Build();
 

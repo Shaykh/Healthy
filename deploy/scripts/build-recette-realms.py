@@ -9,6 +9,8 @@ Différences avec le développement (itération 13, D13) :
     ${HEALTHY_KC_PATIENT_ADMIN_SECRET}), substituées à l'import ; aucun secret dans le dépôt ;
   - realm `professionals` : trois comptes de recette (administrateur, vérificateur, support de la plateforme), mot de passe
     ${HEALTHY_RECETTE_PASSWORD} (secret Kubernetes) ;
+  - clés d'accès (realm `professionals`) : identifiant de partie de confiance = nom d'hôte du Keycloak de recette
+    (`localhost` en développement, itération 16, D16) ;
   - `sslRequired` = external (le TLS est terminé par l'Ingress).
 
 Usage : python deploy/scripts/build-recette-realms.py [--check]   (--check : échoue si les fichiers versionnés diffèrent)
@@ -21,6 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "docker" / "keycloak"
 TARGET = ROOT / "deploy" / "k8s" / "base" / "keycloak"
 DOMAIN = "recette.seneya.local"
+KEYCLOAK_HOST = f"auth.{DOMAIN}"
 APP_URLS = {
     "healthy-backoffice": [f"https://backoffice.{DOMAIN}"],
     "healthy-pro-web": [f"https://pro.{DOMAIN}"],
@@ -52,6 +55,7 @@ def transform(name: str) -> dict:
         if cid in SECRETS:
             client["secret"] = SECRETS[cid]
     if name == "professionals":
+        realm["webAuthnPolicyPasswordlessRpId"] = KEYCLOAK_HOST
         for username, first, last, role in RECETTE_ACCOUNTS:
             realm["users"].append(
                 {

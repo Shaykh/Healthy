@@ -14,7 +14,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The reason property</summary>
+        /// <summary>Motif libre facultatif (décision du point d&apos;arrêt 1) : jamais publié dans un événement, écrit dans un journal ni envoyé par SMS ; le client invite à n&apos;y indiquer aucune information médicale.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? Reason { get; set; }

@@ -245,4 +245,85 @@
   <data name="coverage.source" xml:space="preserve"><value>Source</value></data>
   <data name="coverage.missing" xml:space="preserve"><value>The coverage catalogue is not available yet.</value></data>
   <data name="coverage.find" xml:space="preserve"><value>Find an approved facility</value></data>
+  <data name="account.menu.appointments" xml:space="preserve"><value>My appointments</value></data>
+  <data name="account.menu.appointments_offline" xml:space="preserve"><value>My appointments (offline)</value></data>
+  <data name="account.menu.waitlist" xml:space="preserve"><value>Waiting list</value></data>
+  <data name="account.menu.notifications" xml:space="preserve"><value>Notifications</value></data>
+  <data name="account.menu.preferences" xml:space="preserve"><value>Notification preferences</value></data>
+  <data name="booking.title" xml:space="preserve"><value>Summary</value></data>
+  <data name="booking.price" xml:space="preserve"><value>Price: {0} XOF</value></data>
+  <data name="booking.pay_on_site" xml:space="preserve"><value>Payment on site.</value></data>
+  <data name="booking.cancellation_rule" xml:space="preserve"><value>Free cancellation up to {0} hours before the appointment.</value></data>
+  <data name="booking.sign_in" xml:space="preserve"><value>Sign in to confirm: your choice is kept.</value></data>
+  <data name="booking.for_whom" xml:space="preserve"><value>For whom?</value></data>
+  <data name="booking.slot_taken" xml:space="preserve"><value>This slot has just been taken. Choose another one.</value></data>
+  <data name="booking.confirm" xml:space="preserve"><value>Confirm the appointment</value></data>
+  <data name="booking.confirmed" xml:space="preserve"><value>Appointment confirmed</value></data>
+  <data name="booking.see_appointments" xml:space="preserve"><value>See my appointments</value></data>
+  <data name="booking.offline" xml:space="preserve"><value>A connection is required to book. Nothing is confirmed: try again once connected.</value></data>
+  <data name="appointments.title" xml:space="preserve"><value>My appointments</value></data>
+  <data name="appointments.detail" xml:space="preserve"><value>Appointment</value></data>
+  <data name="appointments.sign_in" xml:space="preserve"><value>Sign in to see your appointments.</value></data>
+  <data name="appointments.offline" xml:space="preserve"><value>Offline.</value></data>
+  <data name="appointments.data_of" xml:space="preserve"><value>Data as of {0}</value></data>
+  <data name="appointments.empty" xml:space="preserve"><value>No appointment.</value></data>
+  <data name="appointments.offline_no_copy" xml:space="preserve"><value>There is no copy of your appointments on this phone. Connect to the Internet to see them.</value></data>
+  <data name="appointments.upcoming" xml:space="preserve"><value>Upcoming</value></data>
+  <data name="appointments.past" xml:space="preserve"><value>Past</value></data>
+  <data name="appointments.open" xml:space="preserve"><value>See details</value></data>
+  <data name="appointments.calendar" xml:space="preserve"><value>Add to my calendar</value></data>
+  <data name="appointments.calendar_title" xml:space="preserve"><value>Seneya appointment</value></data>
+  <data name="appointments.share" xml:space="preserve"><value>Share the practitioner profile</value></data>
+  <data name="appointments.reschedule" xml:space="preserve"><value>Reschedule</value></data>
+  <data name="appointments.reschedule_hint" xml:space="preserve"><value>Same practitioner, same service, same facility. Your current appointment stays until the new slot is confirmed.</value></data>
+  <data name="appointments.reschedule_confirm" xml:space="preserve"><value>Confirm the new slot</value></data>
+  <data name="appointments.rescheduled" xml:space="preserve"><value>Appointment rescheduled.</value></data>
+  <data name="appointments.cancel" xml:space="preserve"><value>Cancel the appointment</value></data>
+  <data name="appointments.cancel_confirm" xml:space="preserve"><value>Confirm the cancellation?</value></data>
+  <data name="appointments.late" xml:space="preserve"><value>The free cancellation period is over. Nothing is charged: payment is made on site.</value></data>
+  <data name="appointments.reason" xml:space="preserve"><value>Reason (optional)</value></data>
+  <data name="appointments.cancellation_reason" xml:space="preserve"><value>Reason for cancellation</value></data>
+  <data name="appointments.reason_hint" xml:space="preserve"><value>Visible to you and the establishment. Do not include any medical information.</value></data>
+  <data name="appointments.cancel_yes" xml:space="preserve"><value>Yes, cancel</value></data>
+  <data name="appointments.cancel_no" xml:space="preserve"><value>No, keep the appointment</value></data>
+  <data name="appointments.cancelled" xml:space="preserve"><value>Appointment cancelled.</value></data>
+  <data name="appointments.offline_cancel" xml:space="preserve"><value>A connection is required to cancel</value></data>
+  <data name="appointments.offline_reschedule" xml:space="preserve"><value>A connection is required to reschedule</value></data>
+  <data name="waitlist.title" xml:space="preserve"><value>Waiting list</value></data>
+  <data name="waitlist.join" xml:space="preserve"><value>Join the waiting list</value></data>
+  <data name="waitlist.explanation" xml:space="preserve"><value>You will be told if a slot becomes free. Joining does not book anything.</value></data>
+  <data name="waitlist.sign_in" xml:space="preserve"><value>Sign in to use the waiting list.</value></data>
+  <data name="waitlist.empty" xml:space="preserve"><value>No entry.</value></data>
+  <data name="waitlist.leave" xml:space="preserve"><value>Leave</value></data>
+  <data name="waitlist.left" xml:space="preserve"><value>You have left the list.</value></data>
+  <data name="waitlist.joined" xml:space="preserve"><value>You are on the list.</value></data>
+  <data name="waitlist.deadline_optional" xml:space="preserve"><value>Set a deadline</value></data>
+  <data name="waitlist.deadline" xml:space="preserve"><value>Deadline</value></data>
+  <data name="offer.title" xml:space="preserve"><value>Slot available</value></data>
+  <data name="offer.expires" xml:space="preserve"><value>Offer valid until {0}</value></data>
+  <data name="offer.book" xml:space="preserve"><value>Book this slot</value></data>
+  <data name="notifications.title" xml:space="preserve"><value>Notifications</value></data>
+  <data name="notifications.sign_in" xml:space="preserve"><value>Sign in to see your notifications.</value></data>
+  <data name="notifications.empty" xml:space="preserve"><value>No notification.</value></data>
+  <data name="notifications.open" xml:space="preserve"><value>Open</value></data>
+  <data name="notifications.unread" xml:space="preserve"><value>Unread</value></data>
+  <data name="notifications.read" xml:space="preserve"><value>Read</value></data>
+  <data name="preferences.title" xml:space="preserve"><value>Notification preferences</value></data>
+  <data name="preferences.reminders" xml:space="preserve"><value>Receive appointment reminders</value></data>
+  <data name="preferences.mandatory_sms" xml:space="preserve"><value>Confirmation, cancellation and rescheduling text messages are always sent; they cannot be turned off.</value></data>
+  <data name="preferences.save" xml:space="preserve"><value>Save</value></data>
+  <data name="preferences.saved" xml:space="preserve"><value>Preferences saved.</value></data>
+  <data name="refusal.consent_retry" xml:space="preserve"><value>Once you have agreed, come back here and try again: it may take a few seconds to be taken into account.</value></data>
+  <data name="refusal.consent_link" xml:space="preserve"><value>View my consents</value></data>
+  <data name="refusal.missing_title" xml:space="preserve"><value>Missing information:</value></data>
+  <data name="refusal.unknown_profile" xml:space="preserve"><value>Check the profile of the person concerned, then try again in a moment.</value></data>
+  <data name="refusal.profile_link" xml:space="preserve"><value>Complete my profile</value></data>
+  <data name="refusal.profile_view" xml:space="preserve"><value>View my profile</value></data>
+  <data name="refusal.dependent_link" xml:space="preserve"><value>Complete this relative’s record</value></data>
+  <data name="refusal.dependent_view" xml:space="preserve"><value>View this relative’s record</value></data>
+  <data name="refusal.carer" xml:space="preserve"><value>You are a carer for this relative: only a legal representative can edit their record.</value></data>
+  <data name="deletion.appointments_effect" xml:space="preserve"><value>Your upcoming appointments will be cancelled at final deletion, 30 days after your request, unless you sign in again before then. A relative’s appointments are cancelled only if they have no other guardian.</value></data>
+  <data name="deletion.upcoming" xml:space="preserve"><value>Upcoming appointments (yours and your relatives’): {0}. You can cancel them before requesting the deletion.</value></data>
+  <data name="deletion.upcoming_unknown" xml:space="preserve"><value>Your upcoming appointments could not be checked. See “My appointments”; you can still request the deletion.</value></data>
+  <data name="deletion.my_appointments" xml:space="preserve"><value>My appointments</value></data>
 </root>

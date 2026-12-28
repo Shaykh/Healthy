@@ -1,9 +1,14 @@
-using System.Net;
+using System.Reflection;
 using Healthy.Notification.Api.Controllers;
+using Healthy.Notification.Application.Commands.MarkNotificationRead;
+using Healthy.Notification.Application.Commands.UpdateMyNotificationPreferences;
 using Healthy.Notification.Application.DTOs;
-using Healthy.Notification.Application.Queries.GetNotificationById;
+using Healthy.Notification.Application.Queries.GetMyNotificationPreferences;
+using Healthy.Notification.Application.Queries.ListMyNotifications;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
+using Healthy.Shared.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Shouldly;
@@ -11,47 +16,68 @@ using Xunit;
 
 namespace Healthy.Notification.Api.Tests;
 
+/// <summary>Routes <c>listMyNotifications</c>, <c>markNotificationRead</c> et préférences : traduction des résultats et politiques du contrat.</summary>
 public sealed class NotificationsControllerTests
 {
+
     [Fact]
-    public async Task GetById_WhenFound_ReturnsOkWithNotification()
+    public async Task List_WhenSucceeding_ReturnsThePage()
     {
-        var response = new NotificationResponse
-        {
-            Id = Guid.NewGuid(),
-            TargetId = Guid.NewGuid(),
-            TargetType = "Patient",
-            Title = "Test",
-            Body = "Body",
-            Type = "Type",
-            Source = "Source",
-            OccurredAt = DateTime.UtcNow,
-            CreatedAt = DateTime.UtcNow
-        };
-        var handler = new Mock<IQueryHandler<GetNotificationByIdQuery, Result<NotificationResponse>>>();
-        handler.Setup(m => m.HandleAsync(It.IsAny<GetNotificationByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success(response));
+        var page = new PagedAppNotificationsResponse([], 2, 5, 0);
+        var handler = new Mock<IQueryHandler<ListMyNotificationsQuery, Result<PagedAppNotificationsResponse>>>();
+        handler.Setup(h => h.HandleAsync(new ListMyNotificationsQuery(2, 5), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success(page));
 
-        var controller = new NotificationsController();
+        var result = await new NotificationsController().List(handler.Object, 2, 5, default);
 
-        var result = await controller.GetById(handler.Object, response.Id, CancellationToken.None);
-
-        var ok = result.ShouldBeOfType<OkObjectResult>();
-        ok.Value.ShouldBe(response);
+        result.ShouldBeOfType<OkObjectResult>().Value.ShouldBe(page);
     }
 
     [Fact]
-    public async Task GetById_WhenNotFound_ReturnsNotFound()
+    public async Task MarkRead_WhenSucceeding_Returns204_AndFailureIsTranslated()
     {
-        var handler = new Mock<IQueryHandler<GetNotificationByIdQuery, Result<NotificationResponse>>>();
-        handler.Setup(m => m.HandleAsync(It.IsAny<GetNotificationByIdQuery>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure<NotificationResponse>(Error.NotFound("Notification", Guid.NewGuid())));
-
+        var id = Guid.NewGuid();
+        var handler = new Mock<ICommandHandler<MarkNotificationReadCommand, Result>>();
+        handler.Setup(h => h.HandleAsync(new MarkNotificationReadCommand(id), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
         var controller = new NotificationsController();
 
-        var result = await controller.GetById(handler.Object, Guid.NewGuid(), CancellationToken.None);
+        (await controller.MarkRead(handler.Object, id, default)).ShouldBeOfType<NoContentResult>();
 
-        var notFoundResult = result.ShouldBeOfType<ObjectResult>();
-        notFoundResult.StatusCode.ShouldBe((int)HttpStatusCode.NotFound);
+        handler.Setup(h => h.HandleAsync(It.IsAny<MarkNotificationReadCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure(Error.NotFound("notification.not_found", "Notification", id)));
+        (await controller.MarkRead(handler.Object, id, default)).ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(404);
     }
+
+    [Fact]
+    public async Task Preferences_WhenReadAndWritten_ReturnTheValues()
+    {
+        var values = new NotificationPreferencesResponse(false, true);
+        var read = new Mock<IQueryHandler<GetMyNotificationPreferencesQuery, Result<NotificationPreferencesResponse>>>();
+        read.Setup(h => h.HandleAsync(It.IsAny<GetMyNotificationPreferencesQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success(values));
+        var write = new Mock<ICommandHandler<UpdateMyNotificationPreferencesCommand, Result<NotificationPreferencesResponse>>>();
+        write.Setup(h => h.HandleAsync(new UpdateMyNotificationPreferencesCommand(false, true), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success(values));
+        var controller = new NotificationPreferencesController();
+
+        (await controller.Get(read.Object, default)).ShouldBeOfType<OkObjectResult>().Value.ShouldBe(values);
+        (await controller.Update(write.Object, new NotificationPreferencesRequest(false, true), default)).ShouldBeOfType<OkObjectResult>().Value.ShouldBe(values);
+    }
+
+    [Fact]
+    public async Task Update_WithoutBody_PassesMissingFieldsToTheHandler()
+    {
+        var write = new Mock<ICommandHandler<UpdateMyNotificationPreferencesCommand, Result<NotificationPreferencesResponse>>>();
+        write.Setup(h => h.HandleAsync(new UpdateMyNotificationPreferencesCommand(null, null), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Failure<NotificationPreferencesResponse>(Error.Validation("notification.invalid_preferences", "missing")));
+
+        var result = await new NotificationPreferencesController().Update(write.Object, null, default);
+
+        result.ShouldBeOfType<ObjectResult>().StatusCode.ShouldBe(400);
+    }
+
+    [Theory]
+    [InlineData(typeof(NotificationsController), nameof(NotificationsController.List), Policies.AuthenticatedSelf)]
+    [InlineData(typeof(NotificationsController), nameof(NotificationsController.MarkRead), Policies.AuthenticatedSelf)]
+    [InlineData(typeof(NotificationPreferencesController), nameof(NotificationPreferencesController.Get), Policies.PatientSelf)]
+    [InlineData(typeof(NotificationPreferencesController), nameof(NotificationPreferencesController.Update), Policies.PatientSelf)]
+    public void Routes_CarryThePolicyOfTheContract(Type controller, string action, string policy) =>
+        controller.GetMethod(action)!.GetCustomAttribute<AuthorizeAttribute>()!.Policy.ShouldBe(policy);
 }

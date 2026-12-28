@@ -15,6 +15,9 @@ public interface IConsentRepository
     /// <summary>Obtient le consentement actif (non retiré) d'une nature, ou <see langword="null"/>.</summary>
     Task<Consent?> GetActiveAsync(Guid patientId, string kind, CancellationToken cancellationToken = default);
 
+    /// <summary>Patients qui ont un consentement actif de cette nature, tous patients confondus (rattrapage <c>republish-consents</c>) : identifiants seulement, par une fonction SQL bornée.</summary>
+    Task<IReadOnlyList<Guid>> ListPatientIdsWithActiveConsentAsync(string kind, CancellationToken cancellationToken = default);
+
     /// <summary>Ajoute un consentement ; la validation de la transaction est faite par l'unité de travail.</summary>
     Task AddAsync(Consent consent, CancellationToken cancellationToken = default);
 }

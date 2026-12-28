@@ -5,6 +5,10 @@ import { AuthService } from '@healthy/shared/auth';
 import { TokenRefreshService } from './token-refresh.service';
 
 class FakeAuth {
+  lost = false;
+  sessionLost(): boolean {
+    return this.lost;
+  }
   enabled = true;
   refreshCalls = 0;
   ready = false;
@@ -50,6 +54,13 @@ describe('TokenRefreshService (D7)', () => {
 
     expect(ready).toBe(false);
     expect(auth.refreshCalls).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Given_TheSessionIsClosed_When_RefreshUntil_Then_FalseWithoutWaiting', async () => {
+    auth.lost = true;
+
+    expect(await service.refreshUntil(() => false, 1000, 1)).toBe(false);
+    expect(auth.refreshCalls).toBe(1);
   });
 
   it('Given_ClaimAlreadyThere_When_RefreshUntil_Then_TrueAfterOneRefresh', async () => {

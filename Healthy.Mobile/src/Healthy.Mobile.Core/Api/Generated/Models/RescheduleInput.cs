@@ -7,15 +7,22 @@ using System.IO;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
+    /// <summary>
+    /// Déplacement (D2) : le nouveau créneau est désigné comme à la réservation. Il doit être du même praticien, du même acte et d&apos;un site du même établissement que le rendez-vous (décision du point d&apos;arrêt 1) ; sinon `400` `appointment.invalid_slot`.
+    /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    #pragma warning disable CS1591
     public partial class RescheduleInput : IAdditionalDataHolder, IParsable
-    #pragma warning restore CS1591
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The newSlotId property</summary>
-        public Guid? NewSlotId { get; set; }
+        /// <summary>Désignation d&apos;un créneau (D2) : le serveur ne peut pas décoder `slotId` (UUID v5, à sens unique) ; il revalide `professionalId`, `siteId`, `actId` et `start`, recalcule l&apos;identifiant et refuse un écart (`400` `appointment.invalid_slot`).</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Healthy.Mobile.Core.Api.Generated.Models.SlotSelection? NewSlot { get; set; }
+#nullable restore
+#else
+        public global::Healthy.Mobile.Core.Api.Generated.Models.SlotSelection NewSlot { get; set; }
+#endif
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.RescheduleInput"/> and sets the default values.
         /// </summary>
@@ -41,7 +48,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "newSlotId", n => { NewSlotId = n.GetGuidValue(); } },
+                { "newSlot", n => { NewSlot = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.SlotSelection>(global::Healthy.Mobile.Core.Api.Generated.Models.SlotSelection.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -51,7 +58,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteGuidValue("newSlotId", NewSlotId);
+            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.SlotSelection>("newSlot", NewSlot);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

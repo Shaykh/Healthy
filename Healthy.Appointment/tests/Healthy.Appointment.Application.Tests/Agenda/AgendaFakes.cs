@@ -13,22 +13,23 @@ namespace Healthy.Appointment.Application.Tests.Agenda;
 /// <summary>Contexte d'établissement de test : sert à la fois de <see cref="IEstablishmentContext"/> et de <see cref="IEstablishmentContextAccessor"/> (pile de contextes).</summary>
 public sealed class TestEstablishmentContext : IEstablishmentContext, IEstablishmentContextAccessor
 {
-    private readonly Stack<Guid?> _stack = new();
+    private readonly Stack<(Guid? Establishment, Guid? Patient)> _stack = new();
 
     public Guid? EstablishmentId { get; private set; }
 
-    public Guid? PatientId => null;
+    public Guid? PatientId { get; private set; }
 
     public IDisposable Use(Guid? establishmentId, Guid? patientId = null)
     {
-        _stack.Push(EstablishmentId);
+        _stack.Push((EstablishmentId, PatientId));
         EstablishmentId = establishmentId;
+        PatientId = patientId;
         return new Restore(this);
     }
 
     private sealed class Restore(TestEstablishmentContext owner) : IDisposable
     {
-        public void Dispose() => owner.EstablishmentId = owner._stack.Pop();
+        public void Dispose() => (owner.EstablishmentId, owner.PatientId) = owner._stack.Pop();
     }
 }
 

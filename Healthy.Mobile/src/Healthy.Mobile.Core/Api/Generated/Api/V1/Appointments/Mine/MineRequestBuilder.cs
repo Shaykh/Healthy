@@ -22,7 +22,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public MineRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/appointments/mine{?fields*,page*,pageSize*}", pathParameters)
+        public MineRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/appointments/mine{?fields*,page*,pageSize*,patientId*,scope*}", pathParameters)
         {
         }
         /// <summary>
@@ -30,17 +30,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public MineRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/appointments/mine{?fields*,page*,pageSize*}", rawUrl)
+        public MineRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/appointments/mine{?fields*,page*,pageSize*,patientId*,scope*}", rawUrl)
         {
         }
         /// <summary>
-        /// Lister mes rendez-vous et ceux de mes proches
+        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, du plus proche au plus lointain) ou `past` (passés et annulés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine.MineRequestBuilder.MineRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -53,13 +55,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedAppointments.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister mes rendez-vous et ceux de mes proches
+        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, du plus proche au plus lointain) ou `past` (passés et annulés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -87,7 +91,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine.MineRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Lister mes rendez-vous et ceux de mes proches
+        /// Rendez-vous du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (portée patient, D6). `scope` : `upcoming` (défaut : rendez-vous actifs à venir, du plus proche au plus lointain) ou `past` (passés et annulés, du plus récent au plus ancien) ; `patientId` restreint à une personne (soi ou un proche), `404` `appointment.patient_not_found` hors de cette portée (D7). Refus `400` `appointment.invalid_query` : `scope` inconnu.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class MineRequestBuilderGetQueryParameters 
@@ -109,6 +113,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine
             #pragma warning disable CS1591
             [QueryParameter("pageSize")]
             public int? PageSize { get; set; }
+            #pragma warning restore CS1591
+            /// <summary>Restreint à une personne : le patient connecté ou une personne à sa charge</summary>
+            [QueryParameter("patientId")]
+            public Guid? PatientId { get; set; }
+            #pragma warning disable CS1591
+            [QueryParameter("scope")]
+            public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Mine.GetScopeQueryParameterType? Scope { get; set; }
             #pragma warning restore CS1591
         }
     }

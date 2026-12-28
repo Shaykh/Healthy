@@ -1,9 +1,3 @@
 ANY /health
 ANY /health/live
 ANY /health/ready
-GET /api/appointments/date-range
-GET /api/appointments/patient/{}
-GET /api/appointments/staff/{}
-POST /api/appointments/{}/confirm
-PUT /api/appointments/{}/notes
-PUT /api/appointments/{}/reschedule

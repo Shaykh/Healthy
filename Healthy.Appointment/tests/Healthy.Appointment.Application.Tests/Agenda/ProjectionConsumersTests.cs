@@ -102,7 +102,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_SuspensionAndProfileEvents_When_Replayed_Then_OneStateRowWithoutSideEffects()
     {
-        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var suspended = AgendaHandlers.Suspension(_world);
         var profile = new ProfessionalProfileChangedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, NullLogger<ProfessionalProfileChangedIntegrationEventHandler>.Instance);
         var professional = Guid.NewGuid();
         var suspension = new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professional, Reason = "x", OccurredOn = T0 };
@@ -122,7 +122,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_SuspensionWithEndDate_When_TheDatePasses_Then_NotSuspendedAnymore()
     {
-        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var suspended = AgendaHandlers.Suspension(_world);
         var professional = Guid.NewGuid();
 
         await suspended.HandleAsync(new ProfessionalSuspendedIntegrationEvent { ProfessionalId = professional, Until = T0.AddDays(2), OccurredOn = T0 }, CancellationToken.None);
@@ -236,7 +236,7 @@ public sealed class ProjectionConsumersTests
     [Fact]
     public async Task Given_Suspension_When_Consumed_Then_RulesAndBlocksAreKept()
     {
-        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var suspended = AgendaHandlers.Suspension(_world);
         _world.AddRule(_world.Cabinet, _world.CabinetSite, 2, "09:00", "12:00", [_world.Act30]);
         _world.Repository.AllOccupied.Add(OccupiedSlot.CreateBlock(_world.Cabinet, _world.Professional, T0.AddDays(5), T0.AddDays(6), "z").Value);
 
@@ -250,7 +250,7 @@ public sealed class ProjectionConsumersTests
     public async Task Given_ProfileOfAnUnknownProfessionalAndOlderSuspension_When_Consumed_Then_StateIsCreatedAndTheOlderEventIgnored()
     {
         var profile = new ProfessionalProfileChangedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, NullLogger<ProfessionalProfileChangedIntegrationEventHandler>.Instance);
-        var suspended = new ProfessionalSuspendedIntegrationEventHandler(_world.Repository, _world.UnitOfWork, _world.Recalculator, NullLogger<ProfessionalSuspendedIntegrationEventHandler>.Instance);
+        var suspended = AgendaHandlers.Suspension(_world);
         var professional = Guid.NewGuid();
 
         await profile.HandleAsync(new ProfessionalProfileChangedIntegrationEvent { ProfessionalId = professional, DisplayName = "Dr Yao", OccurredOn = T0 }, CancellationToken.None);

@@ -91,4 +91,18 @@ describe('AgendaScope (POL-153, POL-154, D7)', () => {
     expect(scope.canManage()).toBe(false);
     expect(scope.canRead()).toBe(true);
   });
+  it.each([
+    [['practitioner'], true],
+    [['replacement'], true],
+    [['secretary'], true],
+    [['reception'], true],
+    [['establishment_admin'], false],
+  ])('Given_Roles_When_Scoped_Then_CancellingFollowsPol152 (%s)', (roles, allowed) => {
+    expect(scopeFor(roles).canCancel()).toBe(allowed);
+  });
+
+  it('Given_NoKeycloak_When_Scoped_Then_CancellingIsOffered', () => {
+    expect(scopeFor(null, false).canCancel()).toBe(true);
+  });
+
 });

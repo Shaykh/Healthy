@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:WaitlistViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.WaitlistPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate waitlist.title}">
+    <ContentPage.Resources>
+        <loc:TranslateKeyConverter x:Key="TranslateKey" />
+        <controls:HasValueConverter x:Key="HasValue" />
+        <controls:InvertBoolConverter x:Key="Invert" />
+    </ContentPage.Resources>
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
+<VerticalStackLayout Spacing="{StaticResource HySpace8}">
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate waitlist.sign_in}" />
+<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
+</VerticalStackLayout>
+</Border>
+<Label Style="{StaticResource HyBody}" Text="{loc:Translate waitlist.empty}" IsVisible="{Binding IsEmpty}" AutomationId="WaitlistEmpty" />
+<VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Items}">
+    <BindableLayout.ItemTemplate>
+        <DataTemplate x:DataType="vm:WaitlistItem">
+            <Border Style="{StaticResource HyCard}" Padding="12">
+                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                    <Label Style="{StaticResource HyH4}" Text="{Binding Entry.ProfessionalName}" />
+                    <Label Style="{StaticResource HyBodySm}" Text="{Binding PersonName}" />
+                    <Label Style="{StaticResource HyBodySm}" Text="{Binding Entry.WantedTo, StringFormat='{0:d}'}" />
+                    <Button Style="{StaticResource HyDangerButton}" Text="{loc:Translate waitlist.leave}" Clicked="OnLeaveClicked" AutomationId="LeaveWaitlistButton" />
+                </VerticalStackLayout>
+            </Border>
+        </DataTemplate>
+    </BindableLayout.ItemTemplate>
+</VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

@@ -2,8 +2,3 @@
 # exemptée de l'égalité avec x-policy (D10, itération 11) jusqu'à leur migration vers la politique POL-1xx du contrat.
 # Elles restent soumises à la couverture du contrat. Une route par ligne (MÉTHODE gabarit), triée (ordre ordinal), sans doublon.
 # Cette liste ne fait que décroître : retirer la ligne quand la route est migrée, ne jamais en ajouter.
-GET /api/appointments/{}
-POST /api/appointments
-POST /api/appointments/{}/cancel
-POST /api/appointments/{}/complete
-POST /api/appointments/{}/no-show

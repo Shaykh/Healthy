@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Notifications.Item.Read
         {
         }
         /// <summary>
-        /// Marquer une notification comme lue
+        /// `404` `notification.not_found` : notification inconnue ou d&apos;un autre utilisateur.
         /// </summary>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -58,7 +58,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Notifications.Item.Read
             await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Marquer une notification comme lue
+        /// `404` `notification.not_found` : notification inconnue ou d&apos;un autre utilisateur.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
