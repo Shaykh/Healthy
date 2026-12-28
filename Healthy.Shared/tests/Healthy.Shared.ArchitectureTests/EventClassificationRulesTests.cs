@@ -44,8 +44,8 @@ public sealed class EventClassificationRulesTests
 
         MessagingRules.IntegrationEventsAreClassified([assembly], requireAtLeastOneEvent: true).ThrowIfFailed();
 
-        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) + 1 de l'itération 14 (Staff : `staff.professional-profile-changed`) + 3 (Directory : `directory.listing-changed`, Compliance : `compliance.coverage-catalog-imported`, Appointment : `appointment.slots-changed`) + 1 de l'itération 15 (Directory : `directory.site-changed`) - 6 de l'ancien modèle de rendez-vous retirés (itération 16, D1) + 4 de la plateforme (itération 16 : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`) + 1 de l'itération 16 (Notification : `notification.delivery-failed`) = 52.
-        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(52);
+        // 16 événements historiques + 13 de l'itération 12 (Directory : 8, Compliance : 1, Staff : 4 consommés par Directory et Compliance ; 5 de Staff publiés à la Task 7 : 35 au total avec staff.professional-verification-withdrawn, décision du point d'arrêt 3) + 13 de l'itération 13 (Patient : 11, Compliance : 2) + 1 de l'itération 14 (Staff : `staff.professional-profile-changed`) + 3 (Directory : `directory.listing-changed`, Compliance : `compliance.coverage-catalog-imported`, Appointment : `appointment.slots-changed`) + 1 de l'itération 15 (Directory : `directory.site-changed`) - 6 de l'ancien modèle de rendez-vous retirés (itération 16, D1) + 4 de la plateforme (itération 16 : `appointment.booked`, `appointment.cancelled.v2`, `appointment.rescheduled.v2`, `appointment.slot-released`) + 1 de l'itération 16 (Notification : `notification.delivery-failed`) = 52, + 7 de l'itération 17 (Appointment : `appointment.payment-requested`, `appointment.payment-unapplied`, `appointment.expired` ; Payment : `payment.succeeded`, `payment.failed`, `payment.refunded`, `payment.admin-action-recorded`) = 59.
+        assembly.GetTypes().Count(t => !t.IsAbstract && typeof(IntegrationEvent).IsAssignableFrom(t)).ShouldBe(59);
     }
 
     [Theory]
@@ -54,6 +54,7 @@ public sealed class EventClassificationRulesTests
     [InlineData("Healthy.Shared.IntegrationEvents.Billing", DataClassification.Personal)]
     [InlineData("Healthy.Shared.IntegrationEvents.MedicalRecords", DataClassification.Health)]
     [InlineData("Healthy.Shared.IntegrationEvents.Inventory", DataClassification.Internal)]
+    [InlineData("Healthy.Shared.IntegrationEvents.Payment", DataClassification.Personal)]
     public void Given_EventNamespace_When_ReadingAttribute_Then_ClassificationMatchesDecisionD6(string ns, DataClassification expected)
     {
         var events = typeof(IntegrationEvent).Assembly.GetTypes()
@@ -62,6 +63,10 @@ public sealed class EventClassificationRulesTests
             .Where(t => t.Name != "PatientAdminActionRecordedIntegrationEvent")
             // Exception de l'itération 14 : `appointment.slots-changed` ne porte que des identifiants et une date (public).
             .Where(t => t.Name != "SlotsChangedIntegrationEvent")
+            // Exception de l'itération 17 : `appointment.payment-unapplied` ne porte que des identifiants et un code fermé (internal).
+            .Where(t => t.Name != "AppointmentPaymentUnappliedIntegrationEvent")
+            // Exception de l'itération 17 : l'événement d'audit de Payment est internal.
+            .Where(t => t.Name != "PaymentAdminActionRecordedIntegrationEvent")
             .ToList();
 
         events.ShouldNotBeEmpty();
