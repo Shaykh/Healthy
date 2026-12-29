@@ -2,7 +2,7 @@
 
 Périmètre : réservation avec paiement en ligne (simulateur d'agrégateur), retenue de 15 minutes, confirmation après vérification, échec et nouvel essai, paiement tardif, montant et modes proposés, « Mes paiements », remboursements automatiques et manuels, « Paiements » au portail pro, supervision au back-office, rendez-vous vus par le support, menu du web patient sur petit écran, application Patient et Seneya Pro.
 
-Statut de la campagne : **non commencée**. Itération réalisée, recette à jouer. Cahier rédigé à la Task 2, aligné sur les écrans et le jeu au point d'arrêt 4 puis à la clôture, avec l'assistance d'une IA : à relire. **Les étapes n'ont pas été jouées une à une sur la pile** : les parcours principaux sont couverts par les E2E et un contrôle visuel du web ; les volets mobiles, la coupure du paiement en ligne et le journal d'audit restent à essayer.
+Statut de la campagne : **en cours** (29/12/2026, blocs 1 à 3 joués). Cahier rédigé à la Task 2, aligné sur les écrans et le jeu au point d'arrêt 4 puis à la clôture, avec l'assistance d'une IA : à relire. **Les étapes n'ont pas été jouées une à une sur la pile** : les parcours principaux sont couverts par les E2E et un contrôle visuel du web ; les volets mobiles, la coupure du paiement en ligne et le journal d'audit restent à essayer.
 
 ## Principe
 
@@ -91,7 +91,7 @@ Patients : connexion par code SMS. Professionnels : mot de passe `seed-pro-passw
 ### Gestes répétés (web)
 
 - **G1. Réserver en ligne** : fiche du praticien, acte, créneau, **Réserver ce créneau**, choisir « Payer en ligne » (aucun mode n'est présélectionné), **Réserver et passer au paiement** : l'écran de paiement s'ouvre. Noter le code.
-- **G2. Payer** : choisir le moyen de paiement, saisir le « Numéro Mobile Money du payeur », **Payer {montant} FCFA** (tous les écrans affichent « FCFA », milliers séparés).
+- **G2. Payer** : choisir le moyen de paiement, saisir le « Numéro Mobile Money du payeur » (`+2250700001000` = succès, **sauf numéro indiqué dans l'étape**), **Payer {montant} FCFA** (tous les écrans affichent « FCFA », milliers séparés).
 - **G3. Lire les SMS** : Mailpit, boîte `<numéro sans +>@sms.seneya.local`.
 - **G4. Annuler** : « Mes rendez-vous », détail, **Annuler le rendez-vous**, lire le sort de la somme, confirmer.
 
@@ -119,16 +119,16 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 
 | CT | Cas | Couvre | Tâche | Type | Test automatisé ou procédure | Statut |
 | --- | --- | --- | --- | --- | --- | --- |
-| CT-17-001 | Réservation en ligne : « en attente de paiement », compte à rebours, créneau retiré de la fiche | US-031 c2, RG-034, D4 | 5, 9 | Auto + Manuel (bloc 2) | `OnlinePaymentTests`, `OnlinePaymentIntegrationTests`, `payment.component.spec`, `OnlineBookingViewModelTests` | Manuel à jouer ; auto OK (local), CI à constater |
-| CT-17-002 | Paiement validé : rendez-vous confirmé ; SMS dans la minute qui suit la notification, aucun avant | US-060 c1, RG-061, D3, D7 | 4, 5, 11 | Auto (E2E) + Manuel (bloc 2) | `PaymentFlowTests`, `OnlinePaymentIntegrationTests`, `PaymentNotificationTests`, `PaymentJourneyE2ETests` | Manuel à jouer ; auto OK (local), CI à constater |
+| CT-17-001 | Réservation en ligne : « en attente de paiement », compte à rebours, créneau retiré de la fiche | US-031 c2, RG-034, D4 | 5, 9 | Auto + Manuel (bloc 2) | `OnlinePaymentTests`, `OnlinePaymentIntegrationTests`, `payment.component.spec`, `OnlineBookingViewModelTests` | Manuel OK (29/12/2026) ; auto OK (local), CI à constater |
+| CT-17-002 | Paiement validé : rendez-vous confirmé ; SMS dans la minute qui suit la notification, aucun avant | US-060 c1, RG-061, D3, D7 | 4, 5, 11 | Auto (E2E) + Manuel (bloc 2) | `PaymentFlowTests`, `OnlinePaymentIntegrationTests`, `PaymentNotificationTests`, `PaymentJourneyE2ETests` | Manuel OK (29/12/2026) ; auto OK (local), CI à constater |
 | CT-17-003 | Signature invalide, horodatage périmé, notification rejouée : aucune transition indue | US-060 c2, D7 | 4 | Auto | `SimulatorTests`, `PaymentWebhooksControllerTests`, `PaymentApiTests` (`Given_Webhook_When_SignatureProviderOrReferenceIsWrong_…`) | OK (local) ; CI à constater |
-| CT-17-004 | Écran fermé pendant le paiement puis rouvert : état réel affiché (web, application) | US-060 c3, D17 | 9, 10 | Auto + Manuel (bloc 2, mobile) | `payment.component.spec`, `PaymentViewModelTests`, `PaymentApiTests` (Core) | Manuel à jouer ; auto OK (local), CI à constater |
-| CT-17-005 | Échec, puis nouvel essai avec un autre opérateur ; paiement déjà en cours : second refusé | US-060 c4, RG-062, D8 | 4, 9 | Auto + Manuel (bloc 3) | `PaymentApiTests` (`Given_TwoInitiationsAtOnce_…`), `PaymentFlowTests`, `PaymentJourneyE2ETests` | Manuel à jouer ; auto OK (local), CI à constater |
+| CT-17-004 | Écran fermé pendant le paiement puis rouvert : état réel affiché (web, application) | US-060 c3, D17 | 9, 10 | Auto + Manuel (bloc 2, mobile) | `payment.component.spec`, `PaymentViewModelTests`, `PaymentApiTests` (Core) | Manuel OK (web, 29/12/2026) ; volet application à jouer ; auto OK (local), CI à constater |
+| CT-17-005 | Échec, puis nouvel essai avec un autre opérateur ; paiement déjà en cours : second refusé | US-060 c4, RG-062, D8 | 4, 9 | Auto + Manuel (bloc 3) | `PaymentApiTests` (`Given_TwoInitiationsAtOnce_…`), `PaymentFlowTests`, `PaymentJourneyE2ETests` | Manuel OK (29/12/2026) ; auto OK (local), CI à constater |
 | CT-17-006 | Sans paiement en 15 minutes : rendez-vous expiré, créneau libéré, liste d'attente servie | RG-034, D4 | 5 | Auto (horloge simulée) + Manuel (bloc 4) | `PaymentHoldExpiryHostedServiceTests`, `OnlinePaymentIntegrationTests` | Manuel à jouer ; auto OK (local), CI à constater |
 | CT-17-007 | Paiement après expiration : créneau libre, confirmé ; créneau pris, remboursé et patient prévenu | RG-063, D9 | 5, 6 | Auto (concurrence) + Manuel (bloc 4) | `OnlinePaymentIntegrationTests` (`Given_LatePaymentAgainstAnotherBookingOfTheSlot_…`), `PaymentFlowTests`, `PaymentJourneyE2ETests` | Manuel à jouer ; auto OK (local), CI à constater |
-| CT-17-008 | Montant : acompte de l'acte, pourcentage, tarif entier, arrondi, plafond ; figé après un changement de tarif | RG-060, D5 | 5 | Auto + Manuel (bloc 1) | `PaymentModeRuleTests`, `OnlinePaymentTests` | Manuel à jouer ; auto OK (local), CI à constater |
-| CT-17-009 | Modes proposés selon l'établissement et l'acompte ; interrupteur désactivé : comportement de l'itération 16 | US-061 c1, D6 | 5 | Auto + Manuel (bloc 1) | `PaymentModeRuleTests`, `booking.component.spec`, `OnlineBookingViewModelTests` | Manuel à jouer ; auto OK (local), CI à constater |
-| CT-17-010 | Paiement pour ma fille, visible dans mon historique ; patient étranger : `404` | US-063, RG-004 | 4, 9 | Auto + Manuel (bloc 2) | `PaymentApiTests` (`Given_GuardianAndDependent_…`), `my-payments.component.spec`, `MyPaymentsViewModelTests` | Manuel à jouer ; auto OK (local), CI à constater |
+| CT-17-008 | Montant : acompte de l'acte, pourcentage, tarif entier, arrondi, plafond ; figé après un changement de tarif | RG-060, D5 | 5 | Auto + Manuel (bloc 1) | `PaymentModeRuleTests`, `OnlinePaymentTests` | Manuel OK (29/12/2026) ; auto OK (local), CI à constater |
+| CT-17-009 | Modes proposés selon l'établissement et l'acompte ; interrupteur désactivé : comportement de l'itération 16 | US-061 c1, D6 | 5 | Auto + Manuel (bloc 1) | `PaymentModeRuleTests`, `booking.component.spec`, `OnlineBookingViewModelTests` | Manuel OK (web, 29/12/2026) ; volet application à jouer ; auto OK (local), CI à constater |
+| CT-17-010 | Paiement pour ma fille, visible dans mon historique ; patient étranger : `404` | US-063, RG-004 | 4, 9 | Auto + Manuel (bloc 2) | `PaymentApiTests` (`Given_GuardianAndDependent_…`), `my-payments.component.spec`, `MyPaymentsViewModelTests` | Manuel OK (29/12/2026) ; auto OK (local), CI à constater |
 | CT-17-011 | Annulation à 48 h : remboursement intégral et SMS ; annulation par la patiente d'un rendez-vous en attente de paiement : notification de l'application, **aucun SMS** (par l'établissement : SMS) | US-035 c1, US-064 | 6, 7 | Auto + Manuel (bloc 5) | `PaymentApiTests`, `UnconfirmedCancellationTests`, `PaymentNotificationTests`, `PaymentJourneyE2ETests` | Manuel à jouer ; auto OK (local), CI à constater |
 | CT-17-012 | Annulation tardive : acompte retenu et annoncé avant confirmation ; tarif entier remboursé | US-035 c2, RG-036, D10 | 5, 6, 9 | Auto + Manuel (bloc 5) | `PaymentApiTests` (`Given_LateDepositCancellation_…`), `appointment-detail.component.spec` | Manuel à jouer ; auto OK (local), CI à constater |
 | CT-17-013 | Déplacement : paiement reporté ; déplacer hors délai puis annuler ne rend pas l'acompte | US-036 c2, RG-037, D10 | 5 | Auto + Manuel (bloc 5) | `OnlinePaymentTests`, `PaymentJourneyE2ETests` | Manuel à jouer ; auto OK (local), CI à constater |
@@ -170,10 +170,10 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | --- | --- | --- |
 | 1 | P1 : G1 chez A1 | « En attente de paiement », compte à rebours de 15 minutes ; le créneau a disparu de la fiche ; aucun SMS (G3) |
 | 2 | Fermer l'onglet, rouvrir « Mes rendez-vous », le rendez-vous | Même état, compte à rebours cohérent (CT-17-004) |
-| 3 | G2 avec le numéro « succès » ; fermer pendant l'attente, rouvrir | État réel, puis « Confirmé » |
+| 3 | G2 avec `+2250700001000` (succès) ; fermer pendant l'attente, rouvrir | État réel, puis « Confirmé » |
 | 4 | Lire les SMS | SMS de confirmation dans la minute, un seul, sans acte ni motif |
 | 5 | Agenda du praticien | Statut « En attente de paiement » avant l'étape 3, « Confirmé » après |
-| 6 | P1 : réserver pour sa fille et payer ; « Mes paiements » | Les deux paiements, numéro masqué (CT-17-010) |
+| 6 | P1 : réserver pour sa fille et payer avec `+2250700001000` ; « Mes paiements » | Les deux paiements, numéro masqué (CT-17-010) |
 | 7 | P2 : ouvrir l'adresse de l'écran de paiement de la fille (`http://localhost:4201/rendez-vous/<id>/paiement`, copiée à l'étape 6) | Aucune donnée du rendez-vous ni du paiement : message « introuvable » (`404`) |
 | 8 | **Remise en état** : P1 annule les deux rendez-vous (à plus de 24 h) | Remboursements intégraux |
 
@@ -181,8 +181,8 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P1 : G1, puis G2 avec le numéro « refus » | « Le paiement n'a pas abouti : … », le formulaire reste affiché (pas de bouton « Réessayer ») ; notification de l'application, **aucun SMS** |
-| 2 | Changer d'opérateur, numéro « sans réponse » | Attente |
+| 1 | P1 : G1, puis G2 avec `+2250700001001` (refus) | « Le paiement n'a pas abouti : … », le formulaire reste affiché (pas de bouton « Réessayer ») ; notification de l'application, **aucun SMS** |
+| 2 | Changer d'opérateur, payer avec `+2250700001002` (sans réponse) | Attente |
 | 3 | Dans un second onglet **ouvert sur l'écran de paiement avant l'étape 2**, lancer un autre paiement (un onglet ouvert après montre déjà l'attente) | « Un paiement est déjà en cours pour ce rendez-vous. » |
 | 4 | **Remise en état** : P1 annule le rendez-vous, encore en attente de paiement | Créneau libéré ; notification de l'application, **aucun SMS** d'annulation (CT-17-011) |
 
@@ -191,8 +191,8 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | # | Action | Résultat attendu |
 | --- | --- | --- |
 | 1 | P2 s'inscrit sur la liste d'attente du praticien ; P1 : G1 sans payer ; attendre 16 minutes | « Expiré », créneau de nouveau public, offre à P2, notification d'expiration à P1, aucun SMS d'expiration |
-| 2 | P1 : G1 puis G2 avec « succès tardif » ; laisser expirer sans reprendre le créneau | À la réception du succès : « Confirmé », SMS de confirmation |
-| 3 | Recommencer, P2 réservant le créneau libéré avant le succès tardif | Rendez-vous de P1 non confirmé ; remboursement intégral, SMS et notification à P1 |
+| 2 | P1 : G1 puis G2 avec `+2250700001003` (succès tardif, 16 minutes) ; laisser expirer sans reprendre le créneau | À la réception du succès : « Confirmé », SMS de confirmation |
+| 3 | Recommencer avec `+2250700001003`, P2 réservant le créneau libéré avant le succès tardif | Rendez-vous de P1 non confirmé ; remboursement intégral, SMS et notification à P1 |
 | 4 | **Remise en état** : annuler les rendez-vous créés, quitter la liste d'attente | Créneaux libres |
 
 ### Bloc 5. Annulation et déplacement (CT-17-011 à 014)
@@ -219,9 +219,9 @@ La suspension avec annulation (CT-17-014) est prouvée par les tests ; la jouer 
 | 2 | Rembourser 5 000, motif « geste commercial » (aide de saisie : aucune donnée de santé) | Remboursement « Demandé » ou « En cours » puis « Effectué » ; paiement « Réussi » avec 5 000 remboursés ; rendez-vous maintenu ; SMS au patient |
 | 3 | Rembourser 15 000 | Paiement « Remboursé » |
 | 3 bis | F rouvre le paiement ; puis P1 le lit dans « Mes paiements » et X en supervision | Motif « geste commercial » visible de F seulement ; absent pour P1 et pour X (CT-17-015) |
-| 4 | P1 paie un rendez-vous A0 avec `…004` ; F le rembourse | Trois essais puis échec ; alerte en supervision (CT-17-017) |
+| 4 | P1 paie un rendez-vous A0 avec `+2250700001004` (remboursement refusé) ; F le rembourse | Trois essais puis échec ; alerte en supervision (CT-17-017) |
 | 5 | X (`platform-admin`, `http://localhost:4300`) : « Paiements », filtre « Alerte » | Le paiement ancien en attente est signalé ; son détail montre les transitions et leur source, frais et commission à 0, aucun nom de patient (CT-17-016) |
-| 6 | P1 paie un rendez-vous avec `…005` (notification perdue), attendre 2 à 3 minutes | Confirmé par le rattrapage, source « rattrapage » dans le détail |
+| 6 | P1 paie un rendez-vous avec `+2250700001005` (notification perdue), attendre 2 à 3 minutes | Confirmé par le rattrapage, source « rattrapage » dans le détail |
 | 7 | **Remise en état** : annuler les rendez-vous créés aux étapes 4 et 6 (aucune commande) | Aucun rendez-vous de ce bloc à venir |
 
 ### Bloc 7. Support (CT-17-019)
@@ -254,8 +254,8 @@ Numéros payeurs : point d'attention 2. P1 se connecte par SMS (bloc 0).
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | Choisir « Payer en ligne », **Retenir le créneau et payer**, payer avec « succès » | Attente puis « Confirmé » ; SMS dans Mailpit |
-| 2 | Payer avec « sans réponse », tuer l'application, la rouvrir sur le rendez-vous | État réel, compte à rebours cohérent |
+| 1 | Choisir « Payer en ligne », **Retenir le créneau et payer**, payer avec `+2250700001000` (succès) | Attente puis « Confirmé » ; SMS dans Mailpit |
+| 2 | Payer avec `+2250700001002` (sans réponse), tuer l'application, la rouvrir sur le rendez-vous | État réel, compte à rebours cohérent |
 | 3 | Moyen « Carte bancaire », **Ouvrir la page de paiement** | La page de l'agrégateur simulé s'ouvre dans le navigateur du système ; le retour ne vaut pas preuve |
 | 4 | « Mes paiements » | Liste par date, numéro masqué |
 | 5 | Écran de paiement ouvert, couper la Gateway (`adb reverse --remove tcp:5160` ; si la connexion déjà ouverte persiste : `adb kill-server`, puis reposer 8080 seul), tenter de payer (CT-17-026) | Refus avec message de connexion nécessaire ; dernier état non présenté comme à jour |
@@ -272,15 +272,24 @@ Numéros payeurs : point d'attention 2. P1 se connecte par SMS (bloc 0).
 
 | CT | Date | Version testée | Testeur | Résultat | Anomalie | Commentaire |
 | --- | --- | --- | --- | --- | --- | --- |
+| CT-17-008 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK | ANO-17-002, ANO-17-003 | Bloc 1, étapes 1 à 5. L'arrondi au franc supérieur n'est pas visible (30 % de 12 000 tombe juste) : prouvé par `PaymentModeRuleTests` |
+| CT-17-009 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK (web) | ANO-17-001 | Bloc 1, étapes 1, 4, 5 bis et 6 ; remise en état contrôlée (interrupteur activé, acompte à 30 %). Étape 5 bis sur l'application : à jouer avec la campagne mobile |
+| CT-17-001 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK | ANO-17-005 | Bloc 2 |
+| CT-17-002 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK | ANO-17-004 | Bloc 2 |
+| CT-17-004 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK (web) | – | Bloc 2 ; application : campagne mobile |
+| CT-17-005 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK | – | Bloc 3 |
+| CT-17-010 | 29/12/2026 | `34046ccf` (pile Compose) | Utilisateur | OK | – | Bloc 2 |
 
 ## Anomalies
 
 | Anomalie | CT | Constat | Cause | Correction | Statut |
 | --- | --- | --- | --- | --- | --- |
-| ANO-17-001 | CT-17-009 (bloc 1, étape 1) | La fiche d'un praticien annonce « Sur place » seul dans « Moyens de paiement », alors que le créneau propose aussi le paiement en ligne ; un établissement sans paiement sur place n'annonce aucun moyen | Directory déduisait `online` du seul pourcentage d'acompte (règle de l'itération 14) | Même règle que les conditions de réservation, décidée à la lecture (`PublicPaymentMeans`, interrupteur partagé `Booking:OnlinePaymentEnabled`) ; libellé « En ligne » (web, application) ; `PublicPaymentMeansTests` rouge (3 cas) puis vert | Corrigée, à rejouer |
+| ANO-17-001 | CT-17-009 (bloc 1, étape 1) | La fiche d'un praticien annonce « Sur place » seul dans « Moyens de paiement », alors que le créneau propose aussi le paiement en ligne ; un établissement sans paiement sur place n'annonce aucun moyen | Directory déduisait `online` du seul pourcentage d'acompte (règle de l'itération 14) | Même règle que les conditions de réservation, décidée à la lecture (`PublicPaymentMeans`, interrupteur partagé `Booking:OnlinePaymentEnabled`) ; libellé « En ligne » (web, application) ; `PublicPaymentMeansTests` rouge (3 cas) puis vert | Corrigée, rejouée **OK** (29/12/2026) |
 | ANO-17-002 | CT-17-008 (bloc 1, étape 5) | Étape injouable : le portail pro liste et ajoute des actes, mais ne permet pas d'en modifier le tarif ou l'acompte | Le contrat porte `updateAct`, sans écran correspondant ; étape écrite sans être essayée | Étape réécrite avec le pourcentage d'acompte de l'établissement ; le changement de tarif d'un acte reste prouvé par `OnlinePaymentTests` ; écran de modification reporté à l'itération 18 (décision de l'utilisateur, 29/12/2026) | Cahier corrigé, étape rejouée **OK** (29/12/2026) |
-| ANO-17-003 | CT-17-008 (ergonomie, relevée au bloc 1, étape 5) | Le nom du praticien ou de l'établissement d'un rendez-vous n'est pas un lien vers sa fiche | Carte de rendez-vous en texte seul, sans route de fiche | Web patient : liens dans le détail du rendez-vous, « Mes rendez-vous », la liste d'attente, et de la fiche du praticien vers celle de l'établissement ; portail pro inchangé (texte) ; tests rouges puis verts | Corrigée, à rejouer |
+| ANO-17-003 | CT-17-008 (ergonomie, relevée au bloc 1, étape 5) | Le nom du praticien ou de l'établissement d'un rendez-vous n'est pas un lien vers sa fiche | Carte de rendez-vous en texte seul, sans route de fiche | Web patient : liens dans le détail du rendez-vous, « Mes rendez-vous », la liste d'attente, et de la fiche du praticien vers celle de l'établissement ; portail pro inchangé (texte) ; tests rouges puis verts | Corrigée, rejouée **OK** (29/12/2026) |
+| ANO-17-004 | Cahier (bloc 2) | Les étapes ne donnent pas le numéro payeur à saisir | Numéros cités seulement au point d'attention 2 | Numéro complet écrit dans chaque étape concernée (blocs 2, 3, 4, 6 et mobile) et dans le geste G2 | Corrigée |
+| ANO-17-005 | Agenda professionnel (ergonomie, relevée au bloc 2) | La vue Semaine empile au même niveau les plages de disponibilité et les rendez-vous, alors que ceux-ci ont lieu pendant les plages ; illisible avec beaucoup de rendez-vous | Présentation en liste de cartes de l'itération 15, conçue avant les rendez-vous | Quatre présentations étudiées ; « fil de la journée » retenu par l'utilisateur, avec lignes alternées et périodes libres en un seul bloc ([maquette](../../cadrage/maquettes/README.md)) | Reportée à l'itération 18, web et mobile (décision de l'utilisateur, 29/12/2026) |
 
 ## Synthèse
 
-Statut : **non jouée**. Limites connues à la conception : simulateur seul (aucune preuve sur un agrégateur réel) ; ni reçu ni facture (itération 18) ; paiement en ligne désactivé en Production ; avis du DPO (vue du support, conservation des transactions) et avis juridique (circuit des fonds) requis avant toute donnée réelle.
+Statut : **en cours** (blocs 1 à 3 sur 8 joués). Limites connues à la conception : simulateur seul (aucune preuve sur un agrégateur réel) ; ni reçu ni facture (itération 18) ; paiement en ligne désactivé en Production ; avis du DPO (vue du support, conservation des transactions) et avis juridique (circuit des fonds) requis avant toute donnée réelle.
