@@ -580,6 +580,14 @@ Rédigé avec l'assistance d'une IA (Claude Code), à relire avant diffusion. Ba
 
 Validations de ce lot : `dotnet build healthy.slnx` 0 erreur (2 avertissements XML, projets non touchés) ; hors intégration, Shared, Payment, Appointment et Gateway verts, couverture de lignes 72,3 % (seuil 72), 57,5 % (47, relevé à 57), 93,4 % (93) et 89,6 % (89) ; `dotnet format --verify-no-changes` des quatre solutions (deux écarts de Payment corrigés puis revérifiés) ; intégration sous WSL : Payment 37/37, Shared (idempotence) 8/8, Appointment (`OnlinePayment`) 9/9 ; web patient 589/589 (lignes 99,77 %, branches 100 %), lint et build ; mobile Core 719/719 (98,3 %), architecture 83/83, `dotnet format`. Clients régénérés : seul le client Kiota change (description de l'alerte). Non exécutés : E2E, `Seed`, `ci-local.sh`, APK, contrôle visuel, CI GitHub.
 
+## Campagne de recette : corrections (29/12/2026)
+
+- **ANO-17-001** (fiche annonçant « Sur place » seul alors que le créneau propose le paiement en ligne). Directory déduisait `online` du seul pourcentage d'acompte, règle de l'itération 14 devenue fausse. Le moyen `online` est désormais décidé **à la lecture** (`PublicPaymentMeans`) : interrupteur `Booking:OnlinePaymentEnabled` vrai et, pour un praticien, au moins un acte réservable en ligne au tarif non nul ; pour un établissement, un praticien publié au tarif non nul. Aucune reconstruction de la projection n'est nécessaire.
+- **Exploitation** : l'interrupteur se pose à la **même valeur** sur `appointment-api` et `directory-api` (compose, recette, RUNBOOKS), sinon la fiche et le créneau se contredisent.
+- **Contrat** : seules les descriptions de `acceptedPaymentMeans` changent ; clients régénérés.
+- **Tests existants modifiés** : `SearchDirectoryQueryTests` (nouveau paramètre d'options des gestionnaires) et la spec `professional-profile` (libellé « En ligne »). Nouveau : `PublicPaymentMeansTests` (7 cas, 3 rouges avec l'ancienne règle).
+- **RUNBOOKS** : `"AppliedAt"` ajouté aux droits de rattrapage de `PaymentTransactions` (oubli trouvé en préparant la pile).
+
 ## Limites restantes
 
 - Simulateur seul : rien n'est prouvé contre un agrégateur réel ; ni reçu ni facture (itération 18).

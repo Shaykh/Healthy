@@ -428,7 +428,7 @@
     },
     "payment": {
       "on_site": "On site",
-      "online": "Online deposit"
+      "online": "Online"
     },
     "favorites": {
       "title": "My favorites",

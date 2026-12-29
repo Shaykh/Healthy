@@ -428,7 +428,7 @@
     },
     "payment": {
       "on_site": "Sur place",
-      "online": "Acompte en ligne"
+      "online": "En ligne"
     },
     "favorites": {
       "title": "Mes favoris",

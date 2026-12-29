@@ -139,6 +139,23 @@ patches:
                 env:
                   - name: Booking__OnlinePaymentEnabled
                     value: "true"
+  # Même interrupteur pour les moyens de paiement annoncés par les fiches publiques (Directory).
+  - target:
+      kind: Deployment
+      name: directory-api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: directory-api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: directory-api
+                env:
+                  - name: Booking__OnlinePaymentEnabled
+                    value: "true"
   # Secret d'accès au registre (facultatif tant que les images GHCR sont publiques) : créé par create-secrets-recette.sh.
   - target:
       kind: Deployment|Job

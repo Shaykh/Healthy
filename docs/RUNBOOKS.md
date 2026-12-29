@@ -701,7 +701,7 @@ Service **Payment** (base `HealthyPayment`, port 5174 en local), simulateur seul
 
 | Réglage | Développement (compose full) | Recette (k3s, `Staging`) | Production |
 | --- | --- | --- | --- |
-| `Booking__OnlinePaymentEnabled` (Appointment) | `true` (`HEALTHY_ONLINE_PAYMENT_ENABLED`) | `true` | `false` (défaut), tant qu'aucun agrégateur réel n'est branché |
+| `Booking__OnlinePaymentEnabled` (Appointment **et** Directory, même valeur) | `true` (`HEALTHY_ONLINE_PAYMENT_ENABLED`) | `true` | `false` (défaut), tant qu'aucun agrégateur réel n'est branché |
 | `SimulatorCheckout__Enabled` (Gateway) | `true` | `true` | désactivé (défaut) |
 | `Payment__Simulator__NotificationUrl` | `http://gateway:8080/api/v1/payments/webhooks/simulator` | même adresse interne | sans objet |
 | `Payment__Simulator__CheckoutBaseUrl` | `http://localhost:5160/simulator/checkout` | `https://api.recette.seneya.local/simulator/checkout` | sans objet |
@@ -749,7 +749,7 @@ $PSQL -d HealthyPayment < docker/postgres/init-payment.sql                      
 GRANT SELECT ON platform_payments, platform_refunds, platform_payment_events TO healthy_payment_system;
 GRANT SELECT ("Id", "AppointmentId", "AppointmentCode", "EstablishmentId", "PatientId", "AmountXof", "Channel", "Status", "FailureReason",
   "PayerPhoneMasked", "Provider", "ProviderReference", "ProviderFeeXof", "PlatformCommissionXof", "RefundedAmountXof",
-  "CreatedAt", "CompletedAt", "UnappliedAt") ON "PaymentTransactions" TO healthy_payment_system;
+  "CreatedAt", "CompletedAt", "UnappliedAt", "AppliedAt") ON "PaymentTransactions" TO healthy_payment_system;
 GRANT SELECT ("Id", "PaymentId", "EstablishmentId", "PatientId", "AmountXof", "Status", "Cause", "CreatedAt", "CompletedAt") ON "Refunds" TO healthy_payment_system;
 GRANT SELECT ("PaymentId", "EstablishmentId", "PatientId", "Kind", "FromStatus", "ToStatus", "Source", "OccurredAt") ON "PaymentEvents" TO healthy_payment_system;
 GRANT SELECT (dependent_patient_id, guardian_patient_id, removed_at) ON guardianships TO healthy_payment_system;

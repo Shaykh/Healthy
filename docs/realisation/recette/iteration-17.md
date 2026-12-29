@@ -13,7 +13,7 @@ Statut de la campagne : **non commencée**. Itération réalisée, recette à jo
 
 ## Points d'attention (à lire avant de commencer)
 
-1. **Interrupteur** : le paiement en ligne est désactivé par défaut (`Booking:OnlinePaymentEnabled`) ; la campagne le joue **activé**, sauf CT-17-009. Couper (terminal WSL, dans la copie du dépôt) : `HEALTHY_ONLINE_PAYMENT_ENABLED=false docker compose -f docker-compose.yml -f docker-compose.full.yml up -d appointment-api` ; réactiver avec `=true`.
+1. **Interrupteur** : le paiement en ligne est désactivé par défaut (`Booking:OnlinePaymentEnabled`) ; la campagne le joue **activé**, sauf CT-17-009. Couper (terminal WSL, dans la copie du dépôt) : `HEALTHY_ONLINE_PAYMENT_ENABLED=false docker compose -f docker-compose.yml -f docker-compose.full.yml up -d appointment-api directory-api` ; réactiver avec `=true`.
 2. **Simulateur** : le résultat d'un paiement dépend du **numéro payeur** (succès, refus, sans réponse, succès tardif, remboursement refusé). Numéros payeurs fictifs : succès `+2250700001000`, refus `+2250700001001`, sans réponse `+2250700001002`, succès tardif `+2250700001003` (16 minutes), remboursement refusé `+2250700001004`, notification perdue `+2250700001005`.
 3. **Retenue de 15 minutes** : les cas d'expiration et de paiement tardif demandent d'attendre ; ils sont regroupés au bloc 4.
 4. **Rattrapage** : toutes les 2 minutes ; « en attente depuis plus de 30 minutes » ne se joue à la main que sur le paiement ancien du jeu (D19).
@@ -39,7 +39,13 @@ La base et le rôle de Payment sont à créer à la main sur un volume PostgreSQ
 
 ### Bloc 0. Préparation
 
-Docker n'est disponible que sous WSL. Dans un terminal WSL :
+Docker n'est disponible que sous WSL. Les conteneurs `healthy-*` ont un nom fixe : si une pile d'une autre copie du dépôt existe encore, même arrêtée, la retirer d'abord (sans `-v` : ses volumes sont gardés) :
+
+```bash
+P=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' healthy-postgres) && docker compose -p "$P" down
+```
+
+Puis, dans un terminal WSL :
 
 ```bash
 rsync -a --delete --exclude bin --exclude obj --exclude node_modules --exclude .git /mnt/c/Cheick/healthy/ ~/hs-k3s/
@@ -271,6 +277,7 @@ Numéros payeurs : point d'attention 2. P1 se connecte par SMS (bloc 0).
 
 | Anomalie | CT | Constat | Cause | Correction | Statut |
 | --- | --- | --- | --- | --- | --- |
+| ANO-17-001 | CT-17-009 (bloc 1, étape 1) | La fiche d'un praticien annonce « Sur place » seul dans « Moyens de paiement », alors que le créneau propose aussi le paiement en ligne ; un établissement sans paiement sur place n'annonce aucun moyen | Directory déduisait `online` du seul pourcentage d'acompte (règle de l'itération 14) | Même règle que les conditions de réservation, décidée à la lecture (`PublicPaymentMeans`, interrupteur partagé `Booking:OnlinePaymentEnabled`) ; libellé « En ligne » (web, application) ; `PublicPaymentMeansTests` rouge (3 cas) puis vert | Corrigée, à rejouer |
 
 ## Synthèse
 

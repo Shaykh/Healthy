@@ -1,6 +1,7 @@
 using Healthy.Directory.Application.Abstractions;
 using Healthy.Directory.Application.Commands.RebuildSearch;
 using Healthy.Directory.Application.DTOs;
+using Healthy.Directory.Application.Mappings;
 using Healthy.Directory.Application.Queries.GetEstablishmentPublicProfile;
 using Healthy.Directory.Application.Queries.GetProfessionalPublicProfile;
 using Healthy.Directory.Application.Queries.SearchDirectory;
@@ -140,7 +141,7 @@ public sealed class SearchDirectoryQueryTests
     {
         _reader.Setup(r => r.GetProfessionalAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((ProfessionalPublicData?)null);
 
-        var result = await new GetProfessionalPublicProfileQueryHandler(_reader.Object).HandleAsync(new GetProfessionalPublicProfileQuery(Guid.NewGuid()), CancellationToken.None);
+        var result = await new GetProfessionalPublicProfileQueryHandler(_reader.Object, Microsoft.Extensions.Options.Options.Create(new OnlinePaymentOptions())).HandleAsync(new GetProfessionalPublicProfileQuery(Guid.NewGuid()), CancellationToken.None);
 
         result.Error.Code.ShouldBe("directory.not_found");
     }
@@ -150,7 +151,7 @@ public sealed class SearchDirectoryQueryTests
     {
         _reader.Setup(r => r.GetEstablishmentAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>())).ReturnsAsync((EstablishmentPublicData?)null);
 
-        var result = await new GetEstablishmentPublicProfileQueryHandler(_reader.Object).HandleAsync(new GetEstablishmentPublicProfileQuery(Guid.NewGuid()), CancellationToken.None);
+        var result = await new GetEstablishmentPublicProfileQueryHandler(_reader.Object, Microsoft.Extensions.Options.Options.Create(new OnlinePaymentOptions())).HandleAsync(new GetEstablishmentPublicProfileQuery(Guid.NewGuid()), CancellationToken.None);
 
         result.Error.Code.ShouldBe("directory.not_found");
     }

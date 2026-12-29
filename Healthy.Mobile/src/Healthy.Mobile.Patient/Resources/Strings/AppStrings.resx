@@ -222,7 +222,7 @@
   <data name="profile.map" xml:space="preserve"><value>Carte du lieu</value></data>
   <data name="profile.back" xml:space="preserve"><value>Retour</value></data>
   <data name="payment.on_site" xml:space="preserve"><value>Sur place</value></data>
-  <data name="payment.online" xml:space="preserve"><value>En ligne (acompte)</value></data>
+  <data name="payment.online" xml:space="preserve"><value>En ligne</value></data>
   <data name="route.address_copied" xml:space="preserve"><value>Ce lieu n'a pas de position : l'adresse et le point de repère sont copiés.</value></data>
   <data name="favorites.title" xml:space="preserve"><value>Mes favoris</value></data>
   <data name="favorites.empty" xml:space="preserve"><value>Vous n'avez pas encore de favori. Ajoutez-en depuis une fiche.</value></data>

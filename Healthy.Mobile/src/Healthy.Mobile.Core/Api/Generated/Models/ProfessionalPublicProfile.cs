@@ -12,7 +12,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     public partial class ProfessionalPublicProfile : IAdditionalDataHolder, IParsable
     #pragma warning restore CS1591
     {
-        /// <summary>The acceptedPaymentMeans property</summary>
+        /// <summary>Moyens de paiement annoncés, selon la même règle que les conditions de réservation (D6) : `on_site` si l&apos;établissement l&apos;autorise, `online` si le paiement en ligne est activé et qu&apos;un acte payant est proposé, avec ou sans acompte</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? AcceptedPaymentMeans { get; set; }

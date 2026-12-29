@@ -168,6 +168,8 @@ services:
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=HealthyDirectory;Username=healthy_app;Password=${HEALTHY_DB_APP_PASSWORD:-healthy_app_dev}
       # Read-only system role (D3): pending establishment verifications view only.
       ConnectionStrings__DirectorySystem: Host=postgres;Port=5432;Database=HealthyDirectory;Username=healthy_directory_system;Password=${HEALTHY_DB_DIRECTORY_SYSTEM_PASSWORD:-healthy_directory_system_dev}
+      # Payment means of the public profiles: same switch as appointment-api.
+      Booking__OnlinePaymentEnabled: ${HEALTHY_ONLINE_PAYMENT_ENABLED:-true}
       Redis__ConnectionString: redis:6379
     ports:
       - "5172:8080"

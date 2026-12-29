@@ -131,7 +131,7 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
     await open();
 
     expect(screen.text('.professional__payment')).toContain('On site');
-    expect(screen.text('.professional__payment')).toContain('Online deposit');
+    expect(screen.text('.professional__payment')).toContain('Online');
   });
 
   const PROFILE_FN = (): ProfessionalPublicProfile => PROFILE;

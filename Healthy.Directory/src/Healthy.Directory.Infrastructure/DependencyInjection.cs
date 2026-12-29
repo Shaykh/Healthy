@@ -1,4 +1,5 @@
 using Healthy.Directory.Application.Abstractions;
+using Healthy.Directory.Application.Mappings;
 using Healthy.Directory.Domain.Repositories;
 using Healthy.Directory.Infrastructure.Persistence;
 using Healthy.Directory.Infrastructure.Persistence.Repositories;
@@ -31,6 +32,7 @@ public static class DependencyInjection
     {
         services.AddEstablishmentContextInfrastructure();
         services.AddCorrelationId();
+        services.Configure<OnlinePaymentOptions>(configuration.GetSection(OnlinePaymentOptions.SectionName));
         services.AddDbContext<DirectoryDbContext>((sp, options) =>
             options.UseNpgsql(
                 configuration.GetConnectionString("DefaultConnection"),

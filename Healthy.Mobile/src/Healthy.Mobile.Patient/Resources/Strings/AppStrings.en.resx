@@ -222,7 +222,7 @@
   <data name="profile.map" xml:space="preserve"><value>Map of the place</value></data>
   <data name="profile.back" xml:space="preserve"><value>Back</value></data>
   <data name="payment.on_site" xml:space="preserve"><value>On site</value></data>
-  <data name="payment.online" xml:space="preserve"><value>Online (deposit)</value></data>
+  <data name="payment.online" xml:space="preserve"><value>Online</value></data>
   <data name="route.address_copied" xml:space="preserve"><value>This place has no position: the address and landmark were copied.</value></data>
   <data name="favorites.title" xml:space="preserve"><value>My favorites</value></data>
   <data name="favorites.empty" xml:space="preserve"><value>You have no favorites yet. Add some from a profile.</value></data>

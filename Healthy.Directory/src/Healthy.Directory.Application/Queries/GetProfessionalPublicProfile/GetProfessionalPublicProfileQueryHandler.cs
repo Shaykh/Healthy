@@ -4,6 +4,7 @@ using Healthy.Directory.Application.Mappings;
 using Healthy.Directory.Domain;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.Domain.Common;
+using Microsoft.Extensions.Options;
 
 namespace Healthy.Directory.Application.Queries.GetProfessionalPublicProfile;
 
@@ -11,7 +12,7 @@ namespace Healthy.Directory.Application.Queries.GetProfessionalPublicProfile;
 /// Fiche publique d'un praticien (US-023, RG-025, RG-026) lue dans la projection : identité publique, lieux de chaque établissement publié, actes avec durée, tarif,
 /// acompte et prise en charge CMU, tarif « à partir de » (acte le plus bas). Un praticien sans ligne de recherche n'est pas publié : <c>directory.not_found</c>.
 /// </summary>
-public sealed class GetProfessionalPublicProfileQueryHandler(IDirectorySearchReader reader)
+public sealed class GetProfessionalPublicProfileQueryHandler(IDirectorySearchReader reader, IOptions<OnlinePaymentOptions> onlinePayment)
     : IQueryHandler<GetProfessionalPublicProfileQuery, Result<ProfessionalPublicProfileResponse>>
 {
     public async Task<Result<ProfessionalPublicProfileResponse>> HandleAsync(GetProfessionalPublicProfileQuery query, CancellationToken cancellationToken)
@@ -36,6 +37,7 @@ public sealed class GetProfessionalPublicProfileQueryHandler(IDirectorySearchRea
             data.Entries.Select(e => e.ToPublicSite()).ToList(),
             acts,
             acts.Count == 0 ? null : acts.Min(a => a.FeeXof),
-            data.Entries.SelectMany(e => e.PaymentMeans).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList()));
+            PublicPaymentMeans.Of(
+                data.Entries.SelectMany(e => e.PaymentMeans), onlinePayment.Value.OnlinePaymentEnabled && data.Acts.Any(a => a.OnlineBooking && a.FeeXof > 0))));
     }
 }

@@ -59,6 +59,7 @@ public static class SearchProjectionBuilder
     /// <summary>
     /// Moyens de paiement déduits des paramètres : <c>on_site</c> si le paiement sur place est autorisé, <c>online</c> si un acompte en ligne est exigé
     /// (pourcentage non nul). Les paramètres ne portent pas de liste plus fine.
+    /// Les fiches publiques ne lisent ici que <c>on_site</c> : depuis l'itération 17, <c>online</c> se décide à la lecture (paiement en ligne activé, acte payant).
     /// </summary>
     public static string[] PaymentMeansOf(EstablishmentSettings? settings)
     {
