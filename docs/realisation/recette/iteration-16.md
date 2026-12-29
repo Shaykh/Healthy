@@ -126,6 +126,8 @@ Les blocs se jouent dans cet ordre ; chacun part du jeu remis en état par le pr
 
 **Bloc 0, préparation** : connecter P1 dans A : **Mes rendez-vous** montre trois rendez-vous à venir avec Aya Konaté et un passé avec Nadège Ahoussou (sinon C3) ; connecter P2 dans B, `seed.pro07` dans C ; noter le commit testé (`git rev-parse --short HEAD`).
 
+**Note (itération 17)** : sur une pile où le paiement en ligne est activé (défaut de la pile Compose complète), quand les deux modes sont proposés, choisir « Paiement sur place » avant « Confirmer le rendez-vous » (aucun mode n'est présélectionné), ou couper le paiement en ligne (`HEALTHY_ONLINE_PAYMENT_ENABLED=false`, [cahier 17](iteration-17.md#points-dattention-à-lire-avant-de-commencer)). Les montants s'affichent désormais en « FCFA ».
+
 ## Cas de test
 
 | CT | Cas | Couvre | Tâche | Type | Profil | Test automatisé ou procédure | Statut |

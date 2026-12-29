@@ -1,6 +1,6 @@
 # Healthy.Gateway
 
-Gateway d'API YARP (Yet Another Reverse Proxy) du système de gestion hospitalière Seneya (nom de code `Healthy`) : point d'entrée unique vers les sept API de services. Elle relaie les requêtes selon le préfixe du chemin, authentifie les appelants, limite le débit, protège chaque backend par un circuit breaker, agrège leur santé et regroupe leurs documents Swagger. Le rôle de la Gateway dans l'architecture est décrit dans le [README racine](../README.md#healthygateway-yarp).
+Gateway d'API YARP (Yet Another Reverse Proxy) du système de gestion hospitalière Seneya (nom de code `Healthy`) : point d'entrée unique vers les dix API de services. Elle relaie les requêtes selon le préfixe du chemin, authentifie les appelants, limite le débit, protège chaque backend par un circuit breaker, agrège leur santé et regroupe leurs documents Swagger. Le rôle de la Gateway dans l'architecture est décrit dans le [README racine](../README.md#healthygateway-yarp).
 
 ## Structure
 
@@ -44,7 +44,17 @@ Chaque préfixe est relayé tel quel, avec ou sans le segment de version : `/api
 | `/api/appointments` | `appointment-api` | `localhost:7006` |
 | `/api/notifications` | `notification-api` | `localhost:7013` |
 
-Les routes de chaque service sont décrites dans le README du service. Exemple : `https://localhost:7011/api/invoices` est relayé vers `https://localhost:7012/api/invoices`.
+Routes ajoutées à l'itération 17 (`v1` seulement ; cluster `payment-api`, `http://localhost:5174`) :
+
+| Chemin | Cluster | Particularité |
+| --- | --- | --- |
+| `/api/v1/payments` | `payment-api` | authentifiée |
+| `POST /api/v1/payments/webhooks/{provider}` | `payment-api` | **anonyme**, corps de 16 Kio au plus, débit limité ; signature vérifiée par Payment |
+| `/api/v1/admin/payments` | `payment-api` | authentifiée |
+| `/api/v1/support/accounts/{patientId}/appointments` | `appointment-api` | plus précise que la route de Patient |
+| `/simulator/checkout/{reference}` | `payment-api` | page statique du simulateur, seulement si `SimulatorCheckout:Enabled` (faux par défaut) |
+
+Le tableau ci-dessus ne reprend que les préfixes d'origine ; la liste complète est dans `appsettings.json`. Les routes de chaque service sont décrites dans le README du service. Exemple : `https://localhost:7011/api/invoices` est relayé vers `https://localhost:7012/api/invoices`.
 
 **Authentification** : les routes relayées sont soumises à la politique de repli (utilisateur authentifié) : un appelant anonyme reçoit 401 avant tout relais quand Keycloak est activé. La Gateway n'applique pas le contrôle d'accès par rôle, vérifié par chaque API (voir [docs/SECURITE.md](../docs/SECURITE.md), § 4 et § 5).
 

@@ -137,7 +137,7 @@ CREATE POLICY establishment_isolation ON appointments
 
 ### 5.1 Réservation avec paiement en ligne
 
-> Contrat de l'itération 17 (D1 à D16). Appointment et Payment ne communiquent que **par événements** et outbox : aucun appel HTTP entre services. Simulateur seul (aucun contrat d'agrégateur) ; paiement en ligne désactivé par défaut (`Booking:OnlinePaymentEnabled`).
+> **Réalisé à l'itération 17** (D1 à D16). Appointment et Payment ne communiquent que **par événements** et outbox : aucun appel HTTP entre services. Simulateur seul (aucun contrat d'agrégateur) ; paiement en ligne désactivé par défaut (`Booking:OnlinePaymentEnabled`).
 
 ```mermaid
 sequenceDiagram
@@ -248,7 +248,7 @@ Règles communes : migrations EF Core versionnées et appliquées par l'image de
 
 ### Payment
 
-> **Contrat de l'itération 17** (D1, D8, D13, D15) : service nouveau, base `HealthyPayment`. Tables de paiement sous **double politique RLS** (établissement, ou patient et personnes à charge), avec test croisé par table ; outbox et inbox. Noms logiques.
+> **Réalisé à l'itération 17** (D1, D8, D13, D15) : service nouveau, base `HealthyPayment`. Tables de paiement sous **double politique RLS** (établissement, ou patient et personnes à charge), avec test croisé par table ; outbox et inbox. Noms logiques.
 
 | Table | Colonnes principales | Index et contraintes |
 | --- | --- | --- |

@@ -173,7 +173,7 @@ Le statut « en attente » (`pending`) du contrat est réservé à une confirmat
 | Écran | Interface | Contenu principal | États particuliers |
 | --- | --- | --- | --- |
 | Choix du créneau | App, web patient | Acte, jours, créneaux (SlotPicker), tarif et moyens de paiement, conditions d'annulation | Aucun créneau : proposer la liste d'attente ; créneau pris pendant le choix |
-| Récapitulatif et paiement | App, web patient | Patient (soi ou proche), praticien, lieu, heure, montant, choix « en ligne » ou « sur place » | Compte à rebours de 15 minutes ; expiration |
+| Récapitulatif et paiement | App, web patient | Patient (soi ou proche), praticien, lieu, heure, montant, choix « en ligne » ou « sur place » (aucun présélectionné quand les deux sont proposés) | Compte à rebours de 15 minutes ; expiration |
 | Mes rendez-vous | App, web patient | À venir, passés, par personne (AppointmentCard) | Hors connexion : cache daté ; aucune réservation : invitation à chercher |
 | Agenda | Portail pro, App Pro, tablette | Vue jour, semaine, mois (AgendaDay), filtres par praticien et site | Plage bloquée en pointillés |
 | Disponibilités | Portail pro | Plages récurrentes par jour, site et actes, exceptions | Chevauchement refusé |

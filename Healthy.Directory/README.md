@@ -44,6 +44,8 @@ Base `HealthyDirectory` (extensions `postgis`, `unaccent`, `pg_trgm` ; `Sites.Lo
 
 Publiés (outbox) : `directory.establishment-created`, `-submitted`, `-verified`, `-rejected`, `-suspended`, `-settings-changed`, `directory.referential-changed`, `directory.admin-action-recorded`, **`directory.listing-changed`** (nom ou publication d'une fiche, consommé par Patient). Consommés : `staff.professional-profile-changed`, `staff.act-changed`, `appointment.slots-changed`, `compliance.coverage-catalog-imported`, `staff.membership-changed`, `staff.professional-verified`, `staff.professional-suspended`, `staff.professional-verification-withdrawn`, `compliance.verification-document-added`. Fiches : [catalogue](../docs/events/catalogue-evenements.md), § 4 et § 6.
 
+Rattrapage (itération 17) : `dotnet Healthy.Directory.Api.dll publish-settings` republie `directory.establishment-settings-changed` (dont `DepositPercent`) sous le numéro de version courant ; voir le [RUNBOOKS](../docs/RUNBOOKS.md).
+
 ## Tests
 
 ```bash

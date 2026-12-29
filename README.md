@@ -29,9 +29,10 @@ Healthy/
 ├── Healthy.E2E/                    # Tests de bout en bout (contre une pile en marche ; voir [README de Healthy.E2E](Healthy.E2E/README.md))
 ├── Healthy.Shared/                 # Bibliothèques partagées (Domain, Application, Infrastructure, IntegrationEvents, Web, HealthChecks)
 ├── Healthy.Patient/                # Microservice de gestion des patients
-├── Healthy.Appointment/            # Microservice de réservation des rendez-vous et agenda des disponibilités (itérations 15 et 16)
+├── Healthy.Appointment/            # Microservice de réservation des rendez-vous et agenda des disponibilités (itérations 15 à 17)
 ├── Healthy.MedicalRecords/         # Microservice des dossiers médicaux
 ├── Healthy.Billing/                # Microservice de facturation et de paiement
+├── Healthy.Payment/                # Microservice du paiement en ligne (itération 17 ; simulateur d'agrégateur seul ; voir [README](Healthy.Payment/README.md))
 ├── Healthy.Staff/                  # Microservice du personnel et des employés
 ├── Healthy.Directory/              # Microservice de l'annuaire : établissements, sites (PostGIS), paramètres versionnés, référentiels (itération 12), projection de recherche et fiches publiques (itération 14)
 ├── Healthy.Compliance/             # Microservice de conformité : justificatifs de vérification (MinIO), journal d'audit des actions administratives (itération 12)
@@ -82,6 +83,7 @@ cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --pr
 cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyMedicalRecords;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj --context AppointmentDbContext --connection "Host=localhost;Port=5432;Database=HealthyAppointment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyNotification;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Payment/src/Healthy.Payment.Api && dotnet ef database update --project ../Healthy.Payment.Infrastructure/Healthy.Payment.Infrastructure.csproj --context PaymentDbContext --connection "Host=localhost;Port=5432;Database=HealthyPayment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 ```
 
 Lancer une API et la Gateway pour vérifier (depuis la racine du dépôt) :
@@ -100,12 +102,12 @@ dotnet run --project Healthy.Billing/src/Healthy.Billing.Api/Healthy.Billing.Api
 
 ## Démarrage rapide avec la pile complète (compose « full »)
 
-Les neuf API, la Gateway, le back-office et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL/PostGIS, RabbitMQ, Redis, Keycloak, MinIO, Mailpit). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
+Les dix API, la Gateway, le back-office et les migrations tournent en conteneurs, au-dessus de l'infrastructure de `docker-compose.yml` (PostgreSQL/PostGIS, RabbitMQ, Redis, Keycloak, MinIO, Mailpit). Prérequis : Docker seulement (ni SDK .NET ni Node.js).
 
 ```bash
 cp .env.example .env   # facultatif : surcharge des valeurs par défaut
 docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build
-curl http://localhost:5160/health   # 200 quand les neuf backends sont sains
+curl http://localhost:5160/health   # 200 quand les dix backends sont sains
 ```
 
 - Gateway : <http://localhost:5160> ; back-office : <http://localhost:4300> ; Keycloak : <http://localhost:8080> ; boîte e-mail de développement (Mailpit) : <http://localhost:8025> ; console MinIO : <http://localhost:9001>. Le portail pro n'est pas conteneurisé : `cd Healthy.Web && npx ng serve pro-portal` (<http://localhost:4202>, port du lien d'invitation par défaut).
@@ -137,7 +139,7 @@ docker compose up -d
 
 | Service | Port(s) | Rôle |
 | --- | --- | --- |
-| **PostgreSQL** | 5432 | Une instance (image PostGIS 19) ; bases HealthyDirectory (extensions `postgis`, `unaccent`, `pg_trgm`) et HealthyCompliance en plus des sept existantes : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification, créées par `docker/postgres/init.sh` avec les rôles `healthy_migrator` (migrations) et `healthy_app` (services). |
+| **PostgreSQL** | 5432 | Une instance (image PostGIS 19) ; bases HealthyDirectory (extensions `postgis`, `unaccent`, `pg_trgm`), HealthyCompliance et HealthyPayment (rôle de supervision `healthy_payment_system`) en plus des sept existantes : HealthyPatient, HealthyStaff, HealthyBilling, HealthyInventory, HealthyMedicalRecords, HealthyAppointment, HealthyNotification, créées par `docker/postgres/init.sh` avec les rôles `healthy_migrator` (migrations) et `healthy_app` (services). |
 | **MinIO** | 9000 (API S3), 9001 (console) | Stockage objet des justificatifs de vérification (seau privé `healthy-verification-documents`, chiffrement côté serveur, liens signés de 5 minutes). Image construite depuis les sources (`docker/minio/Dockerfile`). |
 | **Mailpit** | 1025 (SMTP), 8025 (boîte web et API) | E-mails de développement de Keycloak (vérification d'adresse) et de Notification. |
 | **RabbitMQ** | 5672 (AMQP), 15672 (console de management) | Événements d'intégration. |
@@ -203,11 +205,11 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Pile** : Angular 22 (composants standalone, sans Zone, `OnPush`), **Angular Material** et CDK (choix justifié par l'[ADR 0002](docs/adr/0002-bibliotheque-composants-dashboard.md)), icônes **Material Symbols** auto-hébergées, **keycloak-js** (OIDC avec PKCE), **@jsverse/transloco** (i18n à l'exécution, `projects/backoffice/public/i18n/*.json`), tests **Vitest**.
 - **Serveur de développement** : `npm start` (`ng serve backoffice`) dans `Healthy.Web`, sur `http://localhost:4200`.
 - **Configuration** : `projects/backoffice/src/environments/environment.development.ts` pour le développement (`gatewayUrl`, `http://localhost:5160` par défaut ; **Keycloak** : `enabled`, `url`, `realm`, `clientId`). Dans l'image Docker, la configuration vient des variables `DASHBOARD_*` (voir [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les gardes de routes reprennent les noms des politiques du backend ; interface en anglais et en français, langue mémorisée.
-- **Autres projets** : `patient-web` (port 4201) et `pro-portal` (port 4202), qui portent la réservation et l'agenda (itération 16) ; voir le [README de Healthy.Web](Healthy.Web/README.md).
+- **Autres projets** : `patient-web` (port 4201) et `pro-portal` (port 4202), qui portent la réservation et l'agenda (itération 16) puis le paiement en ligne (itération 17) ; voir le [README de Healthy.Web](Healthy.Web/README.md).
 
 ### Healthy.Mobile (applications .NET MAUI)
 
-- **Rôle** : applications mobiles **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`) ; socle de l'itération 10 : coque (Accueil, Paramètres, et **Compte** pour Seneya), charte Vitalité (clair et sombre), français par défaut et anglais. **Itération 11 : l'application Seneya (patient) se connecte** par numéro de téléphone et code SMS (OIDC, PKCE, `WebAuthenticator`), puis se déverrouille par la biométrie ou le code de l'appareil pendant 90 jours glissants sans nouvel OTP, et appelle `GET /health` de la Gateway ; **itération 15 : Seneya Pro se connecte** (client `healthy-pro-mobile`, TOTP par la page Keycloak, session de 12 heures), choisit son établissement actif et lit l'agenda en jour et en semaine (lecture seule, cache daté), l'authentification étant **mutualisée dans `Healthy.Mobile.UI`** ; l'application Patient montre les créneaux des fiches praticien. **Itération 16 : l'application Patient réserve, déplace et annule** (Mes rendez-vous avec copie chiffrée hors connexion, liste d'attente, notifications, préférences), et Seneya Pro affiche les rendez-vous dans l'agenda. Trafic en clair vers `10.0.2.2` autorisé en **Debug seulement** (REV-10-013).
+- **Rôle** : applications mobiles **Seneya** (patients, `ci.healthy.seneya.patient`) et **Seneya Pro** (professionnels, `ci.healthy.seneya.pro`) ; socle de l'itération 10 : coque (Accueil, Paramètres, et **Compte** pour Seneya), charte Vitalité (clair et sombre), français par défaut et anglais. **Itération 11 : l'application Seneya (patient) se connecte** par numéro de téléphone et code SMS (OIDC, PKCE, `WebAuthenticator`), puis se déverrouille par la biométrie ou le code de l'appareil pendant 90 jours glissants sans nouvel OTP, et appelle `GET /health` de la Gateway ; **itération 15 : Seneya Pro se connecte** (client `healthy-pro-mobile`, TOTP par la page Keycloak, session de 12 heures), choisit son établissement actif et lit l'agenda en jour et en semaine (lecture seule, cache daté), l'authentification étant **mutualisée dans `Healthy.Mobile.UI`** ; l'application Patient montre les créneaux des fiches praticien. **Itération 16 : l'application Patient réserve, déplace et annule** (Mes rendez-vous avec copie chiffrée hors connexion, liste d'attente, notifications, préférences), et Seneya Pro affiche les rendez-vous dans l'agenda. **Itération 17 : paiement en ligne** (choix du mode, écran de paiement, « Mes paiements ») ; Seneya Pro ouvre le « Prochain rendez-vous ». Trafic en clair vers `10.0.2.2` autorisé en **Debug seulement** (REV-10-013).
 - **Structure** : `Healthy.Mobile.Core` (`net10.0`, sans MAUI : client d'API généré par **Kiota** sur `IHttpClientFactory`, `ApiProblem` lu depuis problem+json, règle de décision connexion / déverrouillage / OTP, localisation, ViewModels), `Healthy.Mobile.UI` (ressources de la charte liées depuis `Healthy.DesignSystem`), `Healthy.Mobile.Patient` et `Healthy.Mobile.Pro` (Android API 26 minimum, iOS en CI), tests dans `Healthy.Mobile/tests/`.
 - **Commandes** : `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests`, `dotnet build Healthy.Mobile/src/Healthy.Mobile.Patient -f net10.0-android -c Release` (idem `Pro`), `pwsh Healthy.Mobile/scripts/generate-api.ps1` (client généré depuis `docs/api-reference/openapi.yaml`, versionné et contrôlé par la CI). Depuis l'émulateur Android, la Gateway est `http://10.0.2.2:5160` et Keycloak `http://10.0.2.2:8080` (pile démarrée avec `HEALTHY_KC_HOSTNAME=http://10.0.2.2:8080`, voir [Healthy.Mobile/README.md](Healthy.Mobile/README.md)).
 
@@ -215,7 +217,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 
 - **Rôle** : reverse proxy / gateway d'API, point d'entrée unique vers les API backend.
 - **Ports** : 5160 (HTTP), 7011 (HTTPS)
-- **Routes** : `/api/patients` et `/api/v1/patients` vers Patient ; même schéma pour `staff`, `invoices`, `items` et `medicalrecords` (les chemins non versionnés et `v1` sont tous deux pris en charge). Itération 16, en `v1` seulement : `/api/v1/appointments`, `/api/v1/waitlist` et `/api/v1/booking-conditions` vers Appointment ; `/api/v1/notifications` et `/api/v1/notification-preferences` vers Notification. Itération 15 : `/api/v1/slots` (anonyme, limitée en débit par adresse IP), `/api/v1/slots/block`, `/api/v1/agenda`, `/api/v1/agenda/resources` et `/api/v1/availability-rules` vers Appointment.
+- **Routes** : `/api/patients` et `/api/v1/patients` vers Patient ; même schéma pour `staff`, `invoices`, `items` et `medicalrecords` (les chemins non versionnés et `v1` sont tous deux pris en charge). Itération 16, en `v1` seulement : `/api/v1/appointments`, `/api/v1/waitlist` et `/api/v1/booking-conditions` vers Appointment ; `/api/v1/notifications` et `/api/v1/notification-preferences` vers Notification. Itération 15 : `/api/v1/slots` (anonyme, limitée en débit par adresse IP), `/api/v1/slots/block`, `/api/v1/agenda`, `/api/v1/agenda/resources` et `/api/v1/availability-rules` vers Appointment. Itération 17 : `/api/v1/payments` et `/api/v1/admin/payments` vers Payment, `POST /api/v1/payments/webhooks/{provider}` (anonyme, corps limité, débit limité) et `/api/v1/support/accounts/{patientId}/appointments` vers Appointment.
 - **Santé** : `/health` est anonyme et agrège la santé des backends (il sonde le `/health` de chaque service) ; quand Redis est configuré, une sonde Redis est incluse. Le `/health` de chaque API backend inclut PostgreSQL et, quand `ConnectionStrings:RabbitMQ` est renseigné, une sonde RabbitMQ (état `Degraded` si RabbitMQ est injoignable). La réponse est 200 si tout est sain, 503 sinon (le JSON détaille l'état par backend). `/health/ready` est un alias de `/health` (sur la Gateway et sur chaque API) ; `/health/live` n'exécute aucune sonde et répond 200 tant que le processus répond. La sonde RabbitMQ ouvre sa propre connexion de façon asynchrone (délai de 5 s) : une API démarre et répond `Degraded` quand RabbitMQ est arrêté.
 - **Swagger** (`Development`) : `/swagger` sert une interface unique avec une liste déroulante pour consulter la spécification OpenAPI de chaque backend (récupérée par la Gateway auprès des backends).
 - **Rate limiting** : les routes d'API relayées sont limitées (fenêtre fixe par adresse IP du client ou par utilisateur authentifié). **Chaque API backend applique aussi la même limitation** : les appels directs à un service (qui contournent la Gateway) sont donc limités eux aussi. Configuration par application dans la section `RateLimiting` : `Default:PermitLimit`, `Default:WindowSeconds` ; `Disabled: true` la désactive. `/health` et `/swagger` ne sont pas limités.
@@ -238,6 +240,7 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Ports** : 5164 (HTTP), 7006 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyAppointment)
 - **API** : en `v1` seulement : conditions et réservation (`/api/v1/booking-conditions`, `/api/v1/appointments`), annulation, déplacement, liste d'attente (`/api/v1/waitlist`) ; agenda, plages, blocages et créneaux (voir le [README du service](Healthy.Appointment/README.md)). L'ancien agrégat et ses routes `/api/appointments` sont retirés (itération 16).
+- **Paiement en ligne (itération 17)** : retenue du créneau 15 minutes (`pending_payment`), confirmation au résultat du paiement, expiration ; désactivé par défaut (`Booking:OnlinePaymentEnabled`). Voir le [README du service](Healthy.Appointment/README.md).
 - **Agenda et disponibilités (itération 15)** : plages récurrentes, blocages, créneaux libres **calculés à la demande** (`GET /api/v1/slots`, **anonyme**), agenda et ressources de l'établissement actif (`GET /api/v1/agenda`, `/agenda/resources`), prochaine disponibilité publiée vers l'annuaire (`appointment.slots-changed`, **au changement seulement**, tâche horaire `Agenda:NextAvailability:Enabled`). Tables sous RLS, contrainte d'exclusion des périodes occupées sur tous les établissements, deux vues système lues par le rôle **`healthy_appointment_system`** (`HEALTHY_DB_APPOINTMENT_SYSTEM_PASSWORD` ; à créer à la main sur un volume PostgreSQL déjà initialisé : [docs/RUNBOOKS.md](docs/RUNBOOKS.md)). Les migrations d'Appointment (comme celles de Directory) portent `--context <Service>DbContext`.
 
 ### Healthy.MedicalRecords
@@ -253,6 +256,12 @@ Les ports et les URL de Swagger sont listés dans [Microservices](#microservices
 - **Ports** : 5170 (HTTP), 7012 (HTTPS)
 - **Base de données** : PostgreSQL (HealthyBilling)
 - **API** : CRUD REST sur `/api/invoices` (lecture par identifiant, liste par patient, statut et pagination, création, mise à jour, suppression)
+
+### Healthy.Payment
+
+- **Rôle** : paiement en ligne des rendez-vous et remboursements (itération 17), **simulateur d'agrégateur seul** (refusé en `Production`) ; confirmation après notification signée et vérification serveur. Détail : [Healthy.Payment/README.md](Healthy.Payment/README.md).
+- **Port** : 5174 (HTTP) ; base PostgreSQL `HealthyPayment` (RLS), rôle de supervision `healthy_payment_system`.
+- **Gateway** : `/api/v1/payments`, `/api/v1/admin/payments` et le webhook anonyme.
 
 ### Healthy.Staff
 
@@ -318,7 +327,7 @@ Quatre familles de tests .NET, plus les tests du back-office. Les commandes se l
 | --- | --- | --- | --- |
 | **Unitaires** | `Healthy.<Service>.Domain.Tests`, `.Application.Tests`, `.Infrastructure.Tests`, `.Api.Tests` ; pour `Healthy.Shared`, projets `Domain`, `Application`, `Infrastructure` et `Web` ; pour `Healthy.Gateway`, `Healthy.Gateway.Tests` | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category!=Integration"` | Non |
 | **Architecture** | `Healthy.<Service>.ArchitectureTests` (un par service et un pour Shared), règles partagées dans `Healthy.Shared/tests/Healthy.Shared.Testing/Architecture/` (NetArchTest.Rules) | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "FullyQualifiedName~ArchitectureTests"` | Non |
-| **Intégration** | `Healthy.<Service>.IntegrationTests` pour chacun des sept services (cycle de vie des API et autorisation sur PostgreSQL) et `Healthy.Shared.Infrastructure.IntegrationTests` (messagerie, outbox, magasin d'idempotence) ; Testcontainers | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category=Integration"` (pour Shared : `Healthy.Shared/Healthy.Shared.slnx`) | **Oui** |
+| **Intégration** | `Healthy.<Service>.IntegrationTests` pour chacun des services qui en ont (cycle de vie des API et autorisation sur PostgreSQL) et `Healthy.Shared.Infrastructure.IntegrationTests` (messagerie, outbox, magasin d'idempotence) ; Testcontainers | `dotnet test Healthy.<Service>/Healthy.<Service>.slnx --filter "Category=Integration"` (pour Shared : `Healthy.Shared/Healthy.Shared.slnx`) | **Oui** |
 | **Bout en bout (E2E)** | `Healthy.E2E`, contre la pile complète (Gateway et API en conteneurs, mode Keycloak par défaut) | `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` puis `dotnet test Healthy.E2E/Healthy.E2E.slnx` | **Oui** |
 | **Web** | Tests Vitest sous jsdom (sans navigateur), dans `Healthy.Web/projects/` : `shared` (bibliothèques partagées), `backoffice`, `patient-web`, `pro-portal` | Depuis `Healthy.Web` : `npx ng test <projet>` ; avec couverture : `npx ng test <projet> --watch=false --coverage` ; analyse : `npx ng lint` | Non |
 | **Mobile** | `Healthy.Mobile.Core.Tests` (xUnit, Shouldly) et `Healthy.Mobile.ArchitectureTests` (NetArchTest), solution `Healthy.Mobile/Healthy.Mobile.slnx` hors de `healthy.slnx` | `dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests` ; `dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests` | Non |

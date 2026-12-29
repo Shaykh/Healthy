@@ -83,8 +83,11 @@ La campagne sur le cluster k3s et les nouveaux écrans sur téléphone de l'ité
 | Task 3 : contrat | Steps 1 à 4 faits ; **point d'arrêt 1 : contrat validé le 28/12/2026**, décisions appliquées |
 | Task 4 : service Payment | Steps 1 à 6 faits (point d'arrêt 2) |
 | Task 5 : Appointment, retenue et résultat | Steps 1 à 5 faits (point d'arrêt 2) |
-| Task 6 : remboursements et supervision | Steps 1 à 4 faits ; **point d'arrêt 2 : à relire** |
-| Tasks 7 à 12 | Non commencées |
+| Task 6 : remboursements et supervision | Steps 1 à 4 faits (point d'arrêt 2) |
+| Task 7 : notifications et support | Faite (point d'arrêt 3) |
+| Task 8 : exploitation | Faite sauf Step 3 (`ci-local.sh`) et la mise en service de Flux (Step 4), voir le point d'arrêt 3 |
+| Tasks 9 à 11 : web, mobile, jeu et E2E | Faites (point d'arrêt 4) |
+| Task 12 : documentation et campagne | Documentation rédigée, revue de fin faite et corrigée (point d'arrêt 5) ; campagne et PR à venir ; `ci-local.sh` non joué (remplacé par la CI) |
 
 ## Avancement Task 1 : trace de réalisation de l'itération 17
 
@@ -378,6 +381,7 @@ Non constatés rouges : test d'intégration R5 ; tests de la vue support ; conso
 | `AgendaRlsAndConstraintTests` | Le rôle système lit désormais les six colonnes de la vue support sur `Appointments` : `count(*)` n'est plus refusé ; remplacé par le refus des colonnes `ActLabel` et `CancellationReason` (D16) |
 | `AgendaModelAndMigrationTests` | Trois vues figées au lieu de deux (vue support, D16) |
 | `test-detect-changes.sh` | Payment dans la détection |
+| Appointment `AgendaBrokerRoundTripTests`, `AgendaReadAndAvailabilityTests` (commit `7b08580b`) | Le jour visé par les plages passe du premier lundi à venir à J+3 : le résultat de la prochaine disponibilité ne dépend plus du jour ni de l'heure d'exécution (le calcul part de l'instant courant) ; assertions équivalentes (REV-17-007) |
 
 ### Défauts trouvés aux vérifications et corrections
 
@@ -532,6 +536,77 @@ E2E non rejoués : ni leur code ni les services n'ont changé depuis les validat
 
 **Correction de l'orchestrateur à la relecture du point d'arrêt 4** : l'écran de paiement (web patient et application Patient) annonçait « Montant à payer » même une fois le rendez-vous payé, annulé ou expiré. Le libellé devient « Montant » dès que rien n'est plus à payer (`amountDue`, `IsAmountDue`). Tests écrits d'abord et constatés rouges (4 cas de chaque côté), puis verts.
 
-**Cache des images du job `e2e`** (demande de l'utilisateur, hors plan) : le job lit le cache de couches écrit par `images.yml` au lieu de tout reconstruire (`docker/bake-action` v7.5.0 épinglée par SHA, `.github/scripts/e2e-bake-override.sh`) ; détail dans `CHAINE_CI_CD.md`. Le découpage du job a été écarté : 62 % du temps était la construction, que chaque groupe aurait refaite. Vérifié sous WSL : les 17 images portent le nom attendu par compose ; image de la Gateway construite et chargée sans cache GitHub disponible. Le gain réel et la lecture du cache GitHub ne se mesurent que dans la CI.
+**Cache des images du job `e2e`** (demande de l'utilisateur, hors plan) : le job lit le cache de couches écrit par `images.yml` au lieu de tout reconstruire (`docker/bake-action` v7.5.0 épinglée par SHA, `.github/scripts/e2e-bake-override.sh`) ; détail dans `CHAINE_CI_CD.md`. Le découpage du job a été écarté : 62 % du temps était la construction, que chaque groupe aurait refaite. Vérifié sous WSL : les 17 images portent le nom attendu par compose ; image de la Gateway construite et chargée sans cache GitHub disponible. Mesuré dans la CI (premier run) : construction 24 s et démarrage 1 min 02, soit 1 min 26 au lieu de 10 min 10 ; cas favorable, le commit ne changeant que la CI et la documentation. Une modification de `Healthy.Shared` reconstruit tous les services .NET.
 
 **Correction après la CI du lot cache** : 14 tests E2E sur 73 (`GatewayE2ETests`, `GatewayResilienceE2ETests`) recevaient `401`. La fixture demandait le jeton par défaut (`e2e-admin`) une seule fois, pour 5 minutes, et `GatewayE2EFixture.SendAsync` ne passait pas par le renouvellement de `SeedTokens` ; `PaymentJourneyE2ETests` porte la suite à 10 minutes environ. Le jeton par défaut est désormais renouvelé avant son expiration, un jeton imposé part toujours tel quel. Test sans pile `GatewayE2EFixtureTests`, constaté rouge puis vert. Durée des jetons du realm inchangée.
+
+## Point d'arrêt 5 : Task 12, documentation (29/12/2026)
+
+Rédigé avec l'assistance d'une IA (Claude Code), à relire avant diffusion. Base : `4bfc4a6a`. Documentation seulement : ni code, ni test, ni configuration.
+
+- **Mis à jour** : `CLAUDE.md` (bloc « Paiement en ligne », liste des services, `--context`, mentions de l'itération 16) ; README racine et des services Appointment, Compliance, Directory, Gateway, Web et Mobile ; `Healthy.Payment/README.md` créé ; statuts du catalogue ; DAT et spécifications ; RUNBOOKS (une phrase) ; cahiers 16 et 17 ; matrice ; `planning/README.md` et `docs/realisation/README.md`.
+- **Phrase corrigée au RUNBOOKS** : elle annonçait qu'un paiement non appliqué répond `payment.not_refundable`. Depuis la décision R2, un paiement encaissé, y compris un succès tardif resté `failed`, reste remboursable (`PaymentTransaction.WasCollected`, `RefundPaymentCommandHandler`).
+- **Catalogue** : champs des fiches de paiement comparés aux contrats partagés, aucun écart relevé.
+- **Step 1 de la Task 12 non coché** : il demande aussi `ci-local.sh` complet, **non joué** ; sur décision de l'utilisateur, la passe complète est confiée à la CI GitHub.
+
+## Etat constate
+
+État au 29/12/2026, d'après les preuves consignées plus haut ; elles n'ont pas été rejouées pour cette rédaction.
+
+- Livré : service Payment et simulateur, retenue et expiration, paiement tardif, remboursements automatiques et manuels, notifications, support, supervision, exploitation (compose, k8s, CI, 17 images), web patient, portail pro, back-office, applications Patient et Pro, jeu de recette, E2E.
+- Tests : unitaires, architecture, intégration (WSL), web et mobiles verts en local aux points d'arrêt 2 à 4 ; `PaymentJourneyE2ETests` et `BookingJourneyE2ETests` réussis en local au point d'arrêt 4.
+- CI GitHub : verte sur la PR en brouillon au point d'arrêt 3 (constaté par l'utilisateur), sur un commit antérieur aux écrans. Verte aussi sur `4bfc4a6a`, `e2e` compris (constaté par l'utilisateur, 29/12/2026) ; à constater de nouveau après les corrections de la revue.
+- **Aucun cas manuel du cahier 17 n'est joué.** Revue de fin d'itération faite ensuite (29/12/2026) : voir « Corrections de la revue de fin d'itération ».
+
+## Corrections de la revue de fin d'itération
+
+29/12/2026, avec l'assistance d'une IA (Claude Code), à relire. Revue : [iteration-17-fin-revue-1.md](../revues/iteration-17-fin-revue-1.md), sept points.
+
+| Point | Correctif | Tests : rouge constaté, puis vert |
+| --- | --- | --- |
+| REV-17-001 | La soumission à l'agrégateur ne dépend plus de la requête (appel puis enregistrement, 30 s chacun) ; un délai dépassé laisse la transaction `initiated`. La référence d'une notification signée sert à l'interrogation quand la transaction n'en a pas ; montant et référence marchande toujours exigés, et une réponse sans la référence marchande de la transaction n'est alors ni rattachée ni prise pour un échec | `PaymentFlowTests` : requête annulée, délai, notification sans référence, succès tardif (4 rouges) ; 4 cas de refus ajoutés en garde |
+| REV-17-003 | Seule l'annulation de l'hôte interrompt ; rattrapage et remboursements dans deux blocs séparés ; mêmes filtres côté Appointment | `PaymentFlowTests` (2), `PaymentMaintenanceHostedServiceTests` (2), `PaymentHoldExpiryHostedServiceTests` (2) |
+| REV-17-004 | `IdempotencyOptions.FingerprintKey` facultative (HMAC-SHA256, sinon SHA-256 inchangé) ; Payment la dérive du secret de notification avec une étiquette fixe | `IdempotencyFilterTests` (1 rouge, 1 garde), `IdempotencyFingerprintKeyTests` sur l'hôte réel |
+| REV-17-005 | Web patient et application Patient lisent le paiement (`listMyPayments`) : reste remboursable annoncé, aucun remboursement supplémentaire si tout est remboursé ou en cours, formule sans montant si le paiement est illisible. Portail pro non concerné (il n'annonce aucun montant à l'annulation) | Web : 7 échecs puis 589/589 ; mobile : cas nouveaux en échec puis 719/719 |
+| REV-17-006 | Entrée `transition` de `failed` à `failed` au remboursement d'un succès tardif | `PaymentTransactionTests` (1) |
+| REV-17-002 | Décision de l'utilisateur : option complète et procédure de rejeu (ci-dessous) | `PaymentFlowTests` (3 rouges) ; intégration `SuccessNotAppliedTests` écrite avec le correctif, non constatée rouge |
+| REV-17-007 | Deux classes ajoutées aux tests modifiés du point d'arrêt 2 | - |
+
+**REV-17-002** : Payment consomme `appointment.booked` (file `payment.appointment.booked`, réservations `online` seulement ; aucun événement ni champ nouveau) et date l'application sur la transaction (`AppliedAt`, conservée après la suppression d'un compte). Aucun cas légitime de confirmation en ligne sans paiement réussi n'a été trouvé (la confirmation ne suit que `payment.succeeded`, succès tardif compris) : sans lui, reprise puis file morte. Migration `AddPaymentAppliedAt` : colonne facultative, vue `platform_payments`, droit de colonne du rôle de supervision, reprise des succès existants sans `UnappliedAt` (la RLS `FORCE` est suspendue dans la transaction, sans quoi la reprise ne verrait aucune ligne). Alerte : reste dû et (`UnappliedAt`, ou `succeeded` sans `AppliedAt` depuis plus de 15 minutes, `RetrySchedule.SuccessNotAppliedAfter`) ; jauge `healthy.payment.success_not_applied` ; description du contrat précisée et clients régénérés ; procédure au [RUNBOOKS](../../RUNBOOKS.md), « Succès non appliqué ».
+
+**Tests existants touchés** : aucune assertion retirée ni affaiblie. `PaymentFlowTests` (le faux exécuteur respecte désormais l'annulation, horloge injectable), `PaymentApiTests` (`SucceededPaymentAsync` annonce aussi la confirmation, comme la chaîne réelle), trois fichiers de tests mobiles et la spec web du détail (doublure du paiement pour REV-17-005).
+
+**Effet au déploiement** : une requête de Payment rejouée avec la même `Idempotency-Key` à travers la mise en service (ou un changement du secret de notification) est refusée `422` pendant 24 heures.
+
+Validations de ce lot : `dotnet build healthy.slnx` 0 erreur (2 avertissements XML, projets non touchés) ; hors intégration, Shared, Payment, Appointment et Gateway verts, couverture de lignes 72,3 % (seuil 72), 57,5 % (47, relevé à 57), 93,4 % (93) et 89,6 % (89) ; `dotnet format --verify-no-changes` des quatre solutions (deux écarts de Payment corrigés puis revérifiés) ; intégration sous WSL : Payment 37/37, Shared (idempotence) 8/8, Appointment (`OnlinePayment`) 9/9 ; web patient 589/589 (lignes 99,77 %, branches 100 %), lint et build ; mobile Core 719/719 (98,3 %), architecture 83/83, `dotnet format`. Clients régénérés : seul le client Kiota change (description de l'alerte). Non exécutés : E2E, `Seed`, `ci-local.sh`, APK, contrôle visuel, CI GitHub.
+
+## Limites restantes
+
+- Simulateur seul : rien n'est prouvé contre un agrégateur réel ; ni reçu ni facture (itération 18).
+- Le paramètre `fields` du contrat n'est pas appliqué par les listes de Payment.
+- Remboursement accepté mais jamais abouti chez l'agrégateur : alerte après 24 heures, résolution hors plateforme.
+- La page de paiement par carte du simulateur vise `localhost` en développement (ni émulateur, ni autre poste).
+- Écrans : en-tête du web patient sur trois lignes à 390 pixels, bouton de fermeture du message flottant sous le texte ; rendu et parcours sur téléphone non constatés.
+- `Category=Seed` non exécutée d'un seul tenant après la correction du point d'arrêt 4 (limite de codes SMS).
+- Flux et branche `deploy/recette` non en place ; run `images` de la PR #77 non vérifié.
+- Supervision : l'alerte `success_not_applied` **ne détecte pas** une annulation restée en file morte côté Payment (`payment.appointment.cancelled.v2.dlq`) : le remboursement n'est jamais créé.
+- Fausse alerte possible : confirmation publiée avant la déclaration de la file `payment.appointment.booked` (première mise en service), paiement réussi entre la migration et le démarrage de la nouvelle version, ou message en file morte. La reprise tient pour appliqués les succès antérieurs, sans le vérifier.
+
+## Conditions avant mise en production
+
+Liste propre à l'itération 17 ; celles de l'[itération 16](iteration-16.md#conditions-avant-mise-en-production) restent dues. Aucune n'est remplie à ce jour.
+
+| N° | Condition |
+| --- | --- |
+| 1 | Contrat avec un agrégateur réel et adaptateur `IPaymentProvider` (authentification des notifications, remboursements, hôte de redirection), essayé sur son bac à sable ; `Booking:OnlinePaymentEnabled` reste faux d'ici là |
+| 2 | Avis du DPO : vue des rendez-vous pour le support, conservation des transactions 10 ans, données transmises à l'agrégateur |
+| 3 | Avis juridique sur le circuit des fonds (encaissement, reversement, acompte retenu) |
+| 4 | Secrets propres à la production (notification de 32 caractères au moins, rôle `healthy_payment_system`), tirés et gardés hors du dépôt |
+| 5 | Frais de l'agrégateur et commission de la plateforme fixés (à 0 aujourd'hui) |
+| 6 | Alertes et métriques `healthy.payment.*` raccordées à une supervision, avec une personne désignée pour les traiter |
+| 7 | Factures et reçus (itération 18), si la réglementation les impose au premier encaissement réel |
+| 8 | Alerte d'exploitation sur les files mortes du paiement (liste au RUNBOOKS, « Succès non appliqué »), dont `payment.appointment.cancelled.v2.dlq` que la supervision ne détecte pas, avec une personne désignée |
+
+## Decision de sortie
+
+**Brouillon, à décider par l'utilisateur.** Proposition : une sortie vers `develop` serait possible après la revue de fin d'itération traitée, la campagne web et téléphone jouée et la CI de la PR verte, 17 images comprises. **Pas de mise en production** tant que les conditions ci-dessus ne sont pas levées.

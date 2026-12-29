@@ -238,6 +238,6 @@ La branche `main` doit exister sur le dépôt distant avant la première release
 ## Itération 17 : Payment
 
 - **Matrices** : `Payment` ajouté au job `backend` (12 solutions), au job `integration`, à l'audit NuGet et à `detect-changes.sh` ; `images.yml` publie **17 composants** (`payment-api`).
-- **Couverture** : seuil initial `Payment` 47 (couverture unitaire mesurée ; l'essentiel est couvert par les tests d'intégration), à relever par le cliquet.
+- **Couverture** : seuil `Payment` 57, 47 à la création (couverture unitaire mesurée ; l'essentiel est couvert par les tests d'intégration), à relever par le cliquet.
 - **Smoke test** : base `HealthyPayment`, rôle `healthy_payment_system` et ses droits sur les vues de supervision.
 - **CI en local** : `Healthy.Shared` est compilé seul avant les passes parallèles (Windows et WSL) ; les fichiers Kiota sont reconvertis en LF avant le contrôle.

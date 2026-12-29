@@ -109,6 +109,7 @@ stateDiagram-v2
 **Critères d'acceptation**
 - Étant donné un paiement en attente depuis plus de 30 minutes, quand j'ouvre la supervision, alors il est signalé avec l'historique de ses transitions.
 - Étant donné un remboursement encore `requested` ou `pending` 24 heures après sa création, quand j'ouvre la supervision, alors le paiement porte l'alerte `refund_pending_too_long` (liste, détail et filtre).
+- Étant donné un paiement réussi que le rendez-vous n'a pas confirmé après 15 minutes et non remboursé en totalité, quand j'ouvre la supervision, alors il porte l'alerte `success_not_applied`.
 
 ### US-070 à US-079 — Réservées
 
@@ -133,6 +134,8 @@ stateDiagram-v2
 | `payment.refund_exceeds_balance` | 409 | `refundPayment` | Montant supérieur au reste remboursable (RG-072) |
 
 ## 5. Écrans
+
+Itération 17 : les montants s'affichent en « FCFA » (`XOF` dans l'API) ; quand les deux modes de paiement sont proposés, aucun n'est présélectionné.
 
 | Écran | Interface | Contenu principal | États particuliers |
 | --- | --- | --- | --- |

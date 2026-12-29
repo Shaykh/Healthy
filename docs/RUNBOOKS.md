@@ -775,7 +775,7 @@ Seul `payment-api` le lit (le simulateur signe et vérifie dans le même service
 - Compose : modifier `HEALTHY_PAYMENT_WEBHOOK_SECRET` dans `.env`, puis `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d payment-api`.
 - Recette : modifier `deploy/secrets.recette.env`, `bash deploy/scripts/create-secrets-recette.sh`, `kubectl -n healthy rollout restart deploy/payment-api`.
 
-Une notification signée avec l'ancien secret est refusée (`401`) ; le rattrapage règle la transaction. Avec un agrégateur réel, le changement devra être coordonné avec lui.
+Une notification signée avec l'ancien secret est refusée (`401`) ; le rattrapage règle la transaction. La clé des empreintes d'idempotence de Payment en est dérivée : pendant 24 heures, le rejeu d'une requête émise avant le changement, avec la même `Idempotency-Key`, est refusé `422` `idempotency.key_reused`. Avec un agrégateur réel, le changement devra être coordonné avec lui.
 
 ### Paiement bloqué (en attente)
 
@@ -790,9 +790,41 @@ Le rendez-vous, lui, expire après 15 minutes ; un succès tardif le confirme si
 
 ### Remboursement en échec ou en attente
 
-- **En échec** (`refund_failed`, après trois essais à 5 minutes d'intervalle) : relever la cause dans les journaux de `payment-api` et vérifier chez l'agrégateur qu'aucun remboursement n'a eu lieu. L'établissement peut alors demander un remboursement manuel (portail pro, ou `POST /api/v1/payments/{paymentId}/refunds`, motif obligatoire, `Idempotency-Key`). Si la demande répond `payment.not_refundable` (paiement non appliqué), escalader : aucune action n'est offerte par la plateforme.
+- **En échec** (`refund_failed`, après trois essais à 5 minutes d'intervalle) : relever la cause dans les journaux de `payment-api` et vérifier chez l'agrégateur qu'aucun remboursement n'a eu lieu. L'établissement peut alors demander un remboursement manuel (portail pro, ou `POST /api/v1/payments/{paymentId}/refunds`, motif obligatoire, `Idempotency-Key`). Un paiement encaissé mais non appliqué, y compris un succès tardif resté `failed`, reste remboursable de la même façon. `payment.not_refundable` signifie qu'aucun encaissement n'est enregistré ou que tout est déjà remboursé : vérifier alors chez l'agrégateur et escalader.
 - **En attente depuis plus de 24 heures** (alerte `refund_pending_too_long`) : l'agrégateur a accepté la demande sans l'avoir fait aboutir. Ne **pas** redemander de remboursement (risque de double versement) : vérifier chez l'agrégateur avec la référence, puis escalader.
-- **Succès non appliqué** (`success_not_applied`) : argent encaissé sans rendez-vous et non remboursé ; même démarche, à traiter en priorité.
+
+### Succès non appliqué
+
+Alerte `success_not_applied` (jauge `healthy.payment.success_not_applied`), à traiter en priorité. Elle est levée tant que le paiement n'est pas remboursé en totalité, si :
+
+- le rendez-vous a déclaré le paiement inapplicable, ou le succès est arrivé sur une transaction échouée ou après l'annulation (un remboursement automatique est alors demandé) ; **ou**
+- le paiement est `succeeded` depuis **plus de 15 minutes** sans que Payment ait reçu la confirmation du rendez-vous (`appointment.booked`).
+
+Que faire :
+
+1. Lire le détail (`GET /api/v1/admin/payments/{paymentId}`). Un remboursement en échec ou en attente : « Remboursement en échec ou en attente » ci-dessus.
+2. Sinon, chercher un message dans ces files mortes, dans cet ordre :
+
+| File | Ce qui n'a pas été traité |
+| --- | --- |
+| `appointment.payment.succeeded.dlq` | Appointment n'a pas appliqué le succès |
+| `payment.appointment.booked.dlq` | le rendez-vous est confirmé, Payment ne l'a pas noté (fausse alerte) |
+| `payment.appointment.payment-unapplied.dlq` | le rendez-vous a refusé le paiement, le remboursement n'est pas créé |
+
+3. Corriger la cause puis rejouer selon [Rejouer un message de la DLQ](#rejouer-un-message-de-la-dlq), avec une différence : publier **dans la file visée** (page de la file sans `.dlq`, « Publish message »), et non dans `healthy.exchange`, pour ne pas redonner le message aux autres consommateurs (au-delà de 7 jours, un `appointment.booked` republié à tous renverrait le SMS de confirmation).
+4. Vérifier l'effet : rendez-vous confirmé ou remboursement créé, puis alerte disparue.
+
+**Effet d'un rejeu tardif de `payment.succeeded`** (Appointment) :
+
+- message déjà traité pour ce paiement : sans effet ;
+- rendez-vous encore `pending_payment` et non commencé : confirmé ; commencé : expiré, et le paiement est remboursé ;
+- rendez-vous `expired` : le créneau est **repris et confirmé** (SMS de confirmation au patient, parfois longtemps après) s'il est encore libre, futur, et si la reprise reste permise ; sinon `appointment.payment-unapplied` et remboursement intégral. La reprise est refusée pour un créneau pris, un rendez-vous commencé, un compte supprimé, un praticien ou un établissement suspendu, un praticien qui n'exerce plus là, la limite de 3 rendez-vous avec le praticien atteinte ou un autre rendez-vous du patient au même moment ;
+- rendez-vous annulé : remboursement intégral.
+
+Prévenir le patient avant de rejouer un message ancien. Si aucune de ces files ne contient de message, il n'existe pas de commande pour corriger l'état : ne pas modifier la base, vérifier le rendez-vous et escalader.
+
+**Files mortes à surveiller** (liées au paiement) : `appointment.payment.succeeded.dlq`, `appointment.payment.failed.dlq`, `payment.appointment.payment-requested.dlq`, `payment.appointment.booked.dlq`, `payment.appointment.payment-unapplied.dlq` et `payment.appointment.cancelled.v2.dlq`. **L'alerte ne détecte pas** un message resté dans `payment.appointment.cancelled.v2.dlq` : le remboursement d'une annulation n'est alors jamais créé ; seul le contrôle de cette file le montre.
+
 
 Le patient n'est prévenu par SMS qu'à l'aboutissement du remboursement.
 

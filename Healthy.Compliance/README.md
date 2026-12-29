@@ -34,7 +34,7 @@ Port `IDocumentStore` : adaptateur S3 (`AWSSDK.S3`, compatible MinIO) ou simulat
 
 ## Journal d'audit (D14)
 
-Table `admin_audit_log`, **ajout seul** : la migration retire `UPDATE`, `DELETE` et `TRUNCATE` au rôle `healthy_app` (test sur base réelle). Alimentée de façon idempotente (`source_event_id`) par `staff.admin-action-recorded` et `directory.admin-action-recorded`, et directement par les lectures de justificatifs (`read-document`, `read-documents`). Requête de consultation : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
+Table `admin_audit_log`, **ajout seul** : la migration retire `UPDATE`, `DELETE` et `TRUNCATE` au rôle `healthy_app` (test sur base réelle). Alimentée de façon idempotente (`source_event_id`) par `staff.admin-action-recorded`, `directory.admin-action-recorded`, `patient.admin-action-recorded`, `payment.admin-action-recorded` et `appointment.admin-action-recorded`, et directement par les lectures de justificatifs (`read-document`, `read-documents`). Requête de consultation : [docs/RUNBOOKS.md](../docs/RUNBOOKS.md).
 
 ## Consentements (itération 13, D4, D5)
 
@@ -48,7 +48,7 @@ Tables `coverage_catalog_versions` (source, date de référence, date d'import, 
 
 ## Événements
 
-Publiés : `compliance.verification-document-added` (identifiants seulement, jamais le nom du fichier), `compliance.consent-granted` et `compliance.consent-revoked` (identifiants, nature et version), `compliance.coverage-catalog-imported`. Consommés : `staff.admin-action-recorded`, `directory.admin-action-recorded`, `patient.admin-action-recorded` (journal d'audit) et `patient.dependent-*` (projection `guardianships`). Fiches : [catalogue](../docs/events/catalogue-evenements.md).
+Publiés : `compliance.verification-document-added` (identifiants seulement, jamais le nom du fichier), `compliance.consent-granted` et `compliance.consent-revoked` (identifiants, nature et version), `compliance.coverage-catalog-imported`. Consommés : `staff.admin-action-recorded`, `directory.admin-action-recorded`, `patient.admin-action-recorded`, `payment.admin-action-recorded`, `appointment.admin-action-recorded` (journal d'audit) et `patient.dependent-*` (projection `guardianships`). Fiches : [catalogue](../docs/events/catalogue-evenements.md).
 
 ## Tests
 

@@ -115,12 +115,18 @@ Démarrage à froid < 4 s, APK < 40 Mo, mémoire < 200 Mo, mesurés sur un Andro
 
 ## Réservation et suivi des rendez-vous (Seneya, itération 16)
 
-- **Réservation** : créneau, récapitulatif (paiement sur place, conditions d'annulation), confirmation avec un code. La confirmation vient toujours du serveur.
+- **Réservation** : créneau, récapitulatif (mode de paiement, montant, conditions d'annulation), confirmation avec un code. La confirmation vient toujours du serveur.
 - **Écrans** : Mes rendez-vous (détail, annulation, déplacement, ajout au calendrier, partage de la fiche), liste d'attente et offre, notifications, préférences (rappels par SMS ; la préférence e-mail est masquée).
 - **Hors connexion** : « Mes rendez-vous » affiche les prochains rendez-vous mémorisés, avec leur date (« Données du … »). Annuler et déplacer demandent une connexion.
 - **Copie locale** : chiffrée par l'appareil (`SecureStorage`), propre au compte. Elle garde l'horaire, le praticien, le lieu, le statut, le code et le prénom de la personne. Ni acte, ni motif, ni montant. Elle est effacée à la déconnexion et à une nouvelle connexion. Sans copie, l'écran le dit au lieu d'annoncer « aucun rendez-vous ».
 - **Annuaire** : la dernière recherche et les favoris mémorisés (préférences, en clair) sont effacés aux mêmes moments.
 - **Seneya Pro** : l'agenda affiche les rendez-vous, en lecture seule.
+
+## Paiement en ligne (itération 17)
+
+- **Seneya** : choix « Payer en ligne » ou « Payer sur place » (aucun présélectionné), écran de paiement (compte à rebours, relecture, carte dans le navigateur du système, refus hors connexion), « Mes paiements » (onglet Compte), sort du montant annoncé avant une annulation. Un rendez-vous en attente de paiement n'entre pas dans la copie hors connexion.
+- **Seneya Pro** : raccourci « Prochain rendez-vous ».
+- Montants en « FCFA » ; parcours sur téléphone à constater ([cahier 17](../docs/realisation/recette/iteration-17.md#campagne-mobile-téléphone-réel-en-usb)).
 
 ## Seneya Pro : connexion et agenda en lecture (itération 15, D12)
 
