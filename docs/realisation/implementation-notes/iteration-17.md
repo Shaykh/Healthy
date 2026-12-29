@@ -631,4 +631,4 @@ Liste propre à l'itération 17 ; celles de l'[itération 16](iteration-16.md#co
 
 ## Decision de sortie
 
-**À décider par l'utilisateur.** Revue de fin d'itération traitée, campagne web et téléphone jouée, CI de la PR verte : la sortie vers `develop` est proposée. L'itération est close à la fusion ; restent ensuite le volet k3s, les rattrapages au déploiement et Flux. **Pas de mise en production** tant que les conditions ci-dessus ne sont pas levées.
+**Recette acceptée avec trois réserves** par l'utilisateur le 29/12/2026 ([synthèse](../recette/iteration-17.md#synthèse)). Revue de fin d'itération traitée, campagne web et téléphone jouée, CI de la PR verte : sortie vers `develop` par la PR #78. L'itération est close à la fusion ; restent ensuite le volet k3s, les rattrapages au déploiement et Flux. **Pas de mise en production** tant que les conditions ci-dessus ne sont pas levées.

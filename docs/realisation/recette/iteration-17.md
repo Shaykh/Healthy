@@ -326,7 +326,7 @@ Numéros payeurs : point d'attention 2. P1 se connecte par SMS (bloc 0).
 
 **Anomalies : 13.** Douze corrigées et rejouées ou relues, dont deux sur le web seulement (ANO-17-003 et 006, application Patient reportée) ; une reportée en entier (ANO-17-005, « fil de la journée »). ANO-17-002 a corrigé le cahier ; l'écran de modification d'un acte est reporté. Tous les reports vont à l'itération 18, par décision de l'utilisateur. Aucune anomalie ouverte n'empêche un parcours.
 
-**Décision : à prononcer par l'utilisateur.** Proposition : recette acceptée pour une fusion vers `develop`, avec ces réserves :
+**Décision : recette acceptée avec trois réserves**, prononcée par l'utilisateur le 29/12/2026, pour une fusion vers `develop` :
 
 - cluster k3s non joué (après la fusion : base, rôle et secrets de Payment à créer) ;
 - application Patient figée environ 5 secondes au lancement (Xiaomi, Android 12, APK Debug optimisé) : à traiter au plus tard au durcissement (itération 19) ;
