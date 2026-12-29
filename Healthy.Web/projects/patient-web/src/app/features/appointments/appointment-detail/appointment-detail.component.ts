@@ -260,7 +260,7 @@ export class AppointmentDetailComponent implements OnInit {
   protected readonly place = computed(() => {
     const a = this.appointment();
     const site = this.profile()?.practiceSites?.find((s) => s.id === a?.siteId);
-    return [site?.establishmentName, a?.siteName].filter((part) => !!part).join(', ') || undefined;
+    return [site?.establishmentName, a?.siteName].filter((part) => !!part).join(', ');
   });
   protected readonly address = computed(() => {
     const site = this.profile()?.practiceSites?.find((s) => s.id === this.appointment()?.siteId);

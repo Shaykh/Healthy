@@ -70,6 +70,19 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
   });
 
   it.each([
+    ['site known', {}, 'Cabinet Plateau'],
+    ['site unknown', { siteName: undefined }, undefined],
+  ])('Given_NoReadableProfile_When_Opened_Then_TheSiteOfTheAppointmentIsShownOrNoLine (%s)', async (_label, over, expected) => {
+    const { ui } = await open(
+      api0(over).on(getProfessionalPublicProfile, () => {
+        throw problem(404, 'directory.not_found');
+      }),
+    );
+
+    expect(ui.el.querySelector('.appointment-card__site')?.textContent?.trim()).toBe(expected);
+  });
+
+  it.each([
     ['cancelled', { status: 'cancelled' as const }],
     ['past', { start: inHours(-2), end: inHours(-1) }],
   ])('Given_AClosedAppointment_When_Opened_Then_NoCancelNorMove (%s)', async (_label, over) => {

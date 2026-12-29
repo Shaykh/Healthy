@@ -190,10 +190,10 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 
 | # | Action | Résultat attendu |
 | --- | --- | --- |
-| 1 | P2 s'inscrit sur la liste d'attente du praticien ; P1 : G1 sans payer ; attendre 16 minutes | « Expiré », créneau de nouveau public, offre à P2, notification d'expiration à P1, aucun SMS d'expiration |
+| 1 | P2 est **déjà inscrit** sur la liste d'attente d'Aya Konaté par le jeu (« Mes rendez-vous », « Mes inscriptions ») ; sur une fiche, le bouton d'inscription n'apparaît que si aucun créneau n'est libre sur les jours affichés. P1 : G1 chez **Aya Konaté**, **pour Emma** (P1 a déjà trois rendez-vous à venir chez elle, le maximum), sans payer ; attendre 16 minutes | « Expiré », créneau de nouveau public, offre à P2, notification d'expiration à P1, aucun SMS d'expiration |
 | 2 | P1 : G1 puis G2 avec `+2250700001003` (succès tardif, 16 minutes) ; laisser expirer sans reprendre le créneau | À la réception du succès : « Confirmé », SMS de confirmation |
 | 3 | Recommencer avec `+2250700001003`, P2 réservant le créneau libéré avant le succès tardif | Rendez-vous de P1 non confirmé ; remboursement intégral, SMS et notification à P1 |
-| 4 | **Remise en état** : annuler les rendez-vous créés, quitter la liste d'attente | Créneaux libres |
+| 4 | **Remise en état** : annuler les rendez-vous créés ; laisser P2 inscrit chez Aya Konaté (état du jeu) | Créneaux libres |
 
 ### Bloc 5. Annulation et déplacement (CT-17-011 à 014)
 
