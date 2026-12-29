@@ -81,7 +81,7 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Create: `docs/realisation/recette/iteration-17.md`
 
-- [ ] **Step 1:** format du cahier 16 : liens directs, comptes, commandes prêtes à coller, blocs jouables dans l'ordre, campagne mobile. Chaque étape est essayée sur la pile avant d'être confiée à l'utilisateur ; les remises en état ne dépendent d'aucune commande bloquée par un TOTP enregistré pendant la campagne. *(28/12/2026 : cahier rédigé ; l'essai des étapes sur la pile reste dû à la Task 11.)*
+- [x] **Step 1:** format du cahier 16 : liens directs, comptes, commandes prêtes à coller, blocs jouables dans l'ordre, campagne mobile. Chaque étape est essayée sur la pile avant d'être confiée à l'utilisateur ; les remises en état ne dépendent d'aucune commande bloquée par un TOTP enregistré pendant la campagne. *(28/12/2026 : cahier rédigé ; étapes essayées et corrigées pendant la campagne du 29/12/2026, ANO-17-002 et 004.)*
 
 | CT | Objet | Couvre | Type |
 | --- | --- | --- | --- |
@@ -194,8 +194,8 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 **Files:** Modify: `CLAUDE.md`, `README.md`, README des services touchés, `docs/RUNBOOKS.md`, `docs/realisation/recette/`
 
-- [ ] **Step 1:** documentation, statuts du catalogue, matrice ; `ci-local.sh` complet.
-- [ ] **Step 2:** revue de fin d'itération, puis campagne web et téléphone par l'utilisateur ; cluster k3s après la fusion.
+- [x] **Step 1:** documentation, statuts du catalogue, matrice ; `ci-local.sh` complet. *(29/12/2026 : `ci-local.sh` remplacé par la CI GitHub, décision de l'utilisateur.)*
+- [ ] **Step 2:** revue de fin d'itération, puis campagne web et téléphone par l'utilisateur ; cluster k3s après la fusion. *(29/12/2026 : revue traitée, campagne jouée ; reste le cluster k3s.)*
 - [ ] **Step 3:** PR. **Point d'arrêt 5.**
 
 ## Dépendances

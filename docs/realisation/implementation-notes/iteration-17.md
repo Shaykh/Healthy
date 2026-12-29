@@ -556,7 +556,8 @@ Rédigé avec l'assistance d'une IA (Claude Code), à relire avant diffusion. Ba
 - Livré : service Payment et simulateur, retenue et expiration, paiement tardif, remboursements automatiques et manuels, notifications, support, supervision, exploitation (compose, k8s, CI, 17 images), web patient, portail pro, back-office, applications Patient et Pro, jeu de recette, E2E.
 - Tests : unitaires, architecture, intégration (WSL), web et mobiles verts en local aux points d'arrêt 2 à 4 ; `PaymentJourneyE2ETests` et `BookingJourneyE2ETests` réussis en local au point d'arrêt 4.
 - CI GitHub : verte sur la PR en brouillon au point d'arrêt 3 (constaté par l'utilisateur), sur un commit antérieur aux écrans. Verte aussi sur `4bfc4a6a`, `e2e` compris (constaté par l'utilisateur, 29/12/2026) ; à constater de nouveau après les corrections de la revue.
-- **Aucun cas manuel du cahier 17 n'est joué.** Revue de fin d'itération faite ensuite (29/12/2026) : voir « Corrections de la revue de fin d'itération ».
+- Revue de fin d'itération faite et traitée (29/12/2026) : voir « Corrections de la revue de fin d'itération ».
+- Campagne web et téléphone jouée le 29/12/2026 : 19 cas manuels OK, 13 anomalies ([synthèse](../recette/iteration-17.md#synthèse)). CI de la PR #78 verte sur `153ce2e4` (constaté par l'utilisateur). Volet k3s après la fusion.
 
 ## Corrections de la revue de fin d'itération
 
@@ -604,7 +605,9 @@ Validations de ce lot : `dotnet build healthy.slnx` 0 erreur (2 avertissements X
 - Le paramètre `fields` du contrat n'est pas appliqué par les listes de Payment.
 - Remboursement accepté mais jamais abouti chez l'agrégateur : alerte après 24 heures, résolution hors plateforme.
 - La page de paiement par carte du simulateur vise `localhost` en développement (ni émulateur, ni autre poste).
-- Écrans : en-tête du web patient sur trois lignes à 390 pixels, bouton de fermeture du message flottant sous le texte ; rendu et parcours sur téléphone non constatés.
+- Écrans : bouton de fermeture du message flottant sous le texte.
+- Application Patient figée environ 5 secondes au lancement (téléphone de recette, APK Debug optimisé, mesuré deux fois) : cause non étudiée.
+- Web patient : compte à rebours recalé à chaque lecture, il peut sauter si l'horloge du serveur est instable.
 - `Category=Seed` non exécutée d'un seul tenant après la correction du point d'arrêt 4 (limite de codes SMS).
 - **Reporté à l'itération 18** (décisions de l'utilisateur, 29/12/2026) : écran de modification d'un acte (ANO-17-002) ; « fil de la journée » de l'agenda, web et mobile (ANO-17-005) ; sur l'application Patient, liens vers les fiches du praticien et de l'établissement (ANO-17-003), compteur de notifications non lues, annonce des nouvelles et lues grisées (ANO-17-006).
 - Flux et branche `deploy/recette` non en place ; run `images` de la PR #77 non vérifié.
@@ -628,4 +631,4 @@ Liste propre à l'itération 17 ; celles de l'[itération 16](iteration-16.md#co
 
 ## Decision de sortie
 
-**Brouillon, à décider par l'utilisateur.** Proposition : une sortie vers `develop` serait possible après la revue de fin d'itération traitée, la campagne web et téléphone jouée et la CI de la PR verte, 17 images comprises. **Pas de mise en production** tant que les conditions ci-dessus ne sont pas levées.
+**À décider par l'utilisateur.** Revue de fin d'itération traitée, campagne web et téléphone jouée, CI de la PR verte : la sortie vers `develop` est proposée. L'itération est close à la fusion ; restent ensuite le volet k3s, les rattrapages au déploiement et Flux. **Pas de mise en production** tant que les conditions ci-dessus ne sont pas levées.
