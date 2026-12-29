@@ -98,7 +98,8 @@ public class OnlineBookingViewModelTests
     {
         _api.Appointment = ApiResult<AppointmentModel>.Success(appointment);
         return new AppointmentDetailViewModel(_api, _patients, _tokens, new StoredAppointmentCache(new InMemorySecureStore()), new FakeCalendar(),
-            new FakeActions(), new DirectoryOptions(), new MonotonicClock());
+            new FakeActions(), new DirectoryOptions(),
+            new Payments.FakePaymentApi { Payments = [new() { Status = Healthy.Mobile.Core.Payments.PaymentStatuses.Succeeded, AmountXof = appointment.OnlineAmountXof ?? 0 }] }, new MonotonicClock());
     }
 
     private static AppointmentModel Paid(string kind, int days) => Appointment(days: days) with

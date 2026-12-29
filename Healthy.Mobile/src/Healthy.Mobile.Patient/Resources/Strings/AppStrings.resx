@@ -341,6 +341,11 @@
   <data name="appointments.cancel_pending" xml:space="preserve"><value>Le créneau sera libéré. Si un paiement aboutit malgré tout, il sera remboursé.</value></data>
   <data name="appointments.cancel_refunded" xml:space="preserve"><value>Les {0:N0} FCFA payés en ligne vous seront remboursés.</value></data>
   <data name="appointments.cancel_retained" xml:space="preserve"><value>Le délai d’annulation gratuite est passé : l’acompte de {0:N0} FCFA ne sera pas remboursé.</value></data>
+  <data name="appointments.cancel_refunded_remaining" xml:space="preserve"><value>Une partie a déjà été remboursée ou est en cours de remboursement : le reste, soit {0:N0} FCFA, vous sera remboursé.</value></data>
+  <data name="appointments.cancel_retained_remaining" xml:space="preserve"><value>Le délai d’annulation gratuite est passé : les {0:N0} FCFA de l’acompte non encore remboursés resteront retenus.</value></data>
+  <data name="appointments.cancel_nothing_left" xml:space="preserve"><value>Le montant payé en ligne est déjà remboursé ou en cours de remboursement : l’annulation ne donne lieu à aucun remboursement supplémentaire.</value></data>
+  <data name="appointments.cancel_refunded_unknown" xml:space="preserve"><value>Le montant payé en ligne et non encore remboursé vous sera remboursé.</value></data>
+  <data name="appointments.cancel_retained_unknown" xml:space="preserve"><value>Le délai d’annulation gratuite est passé : votre acompte ne sera pas remboursé.</value></data>
   <data name="payment.title" xml:space="preserve"><value>Paiement</value></data>
   <data name="payment.amount" xml:space="preserve"><value>Montant : {0:N0} FCFA</value></data>
   <data name="payment.amount_deposit" xml:space="preserve"><value>Acompte à payer : {0:N0} FCFA</value></data>

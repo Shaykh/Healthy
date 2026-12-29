@@ -10,6 +10,7 @@ import {
   getAppointment,
   getProfessionalPublicProfile,
   listAvailableSlots,
+  listMyPayments,
   ProfessionalPublicProfile,
   rescheduleAppointment,
   RescheduleInput,
@@ -130,7 +131,8 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
         <section class="panel detail__cancel-panel">
           <h2 tabindex="-1">{{ 'appointments.detail.cancelTitle' | transloco }}</h2>
           @if (a.paymentMode === 'online') {
-            <app-ui-notice severity="warning" class="detail__fate">{{ cancelFateKey(a) | transloco: { amount: (a.onlineAmountXof | xof) } }}</app-ui-notice>
+            @let fate = cancelFate(a);
+            <app-ui-notice severity="warning" class="detail__fate">{{ fate.key | transloco: { amount: (fate.amountXof | xof) } }}</app-ui-notice>
           } @else if (late()) {
             <app-ui-notice severity="warning" class="detail__late-warning">{{ 'appointments.detail.lateWarning' | transloco }}</app-ui-notice>
           }
@@ -222,6 +224,8 @@ export class AppointmentDetailComponent implements OnInit {
   protected readonly actionError = signal<string | null>(null);
   protected readonly refusal = signal<BookingRefusal | null>(null);
   protected readonly panel = signal<'cancel' | 'move' | null>(null);
+  /** Paiement encaissé du rendez-vous : montant et reste à rembourser ; indéfini tant qu'il n'est pas lu. */
+  private readonly collected = signal<{ amountXof: number; restXof: number } | undefined>(undefined);
 
   protected readonly windowFrom = signal(todayKey());
   protected readonly slots = signal<Slot[]>([]);
@@ -301,15 +305,46 @@ export class AppointmentDetailComponent implements OnInit {
     return a.onlineAmountKind === 'deposit' ? 'appointments.online.paidDeposit' : 'appointments.online.paidFull';
   }
 
-  /** Sort exact du montant payé en ligne si le patient annule maintenant (D10). */
-  protected cancelFateKey(a: Appointment): string {
+  /**
+   * Sort exact du montant payé en ligne si le patient annule maintenant (D10). Un remboursement déjà fait ou en cours est déduit ;
+   * sans le paiement, aucun montant n'est annoncé.
+   */
+  protected cancelFate(a: Appointment): { key: string; amountXof?: number } {
     if (a.status === 'pending_payment') {
-      return 'appointments.online.cancelPending';
+      return { key: 'appointments.online.cancelPending' };
     }
-    if (!this.late()) {
-      return 'appointments.online.cancelRefund';
+    const retained = this.late() && a.onlineAmountKind === 'deposit';
+    const paid = this.collected();
+    if (!paid) {
+      return { key: retained ? 'appointments.online.cancelRetainedUnknown' : 'appointments.online.cancelRefundUnknown' };
     }
-    return a.onlineAmountKind === 'deposit' ? 'appointments.online.cancelRetained' : 'appointments.online.cancelFullLate';
+    if (paid.restXof === 0) {
+      return { key: 'appointments.online.cancelNothingLeft' };
+    }
+    if (paid.restXof < paid.amountXof) {
+      return { key: retained ? 'appointments.online.cancelRetainedRemaining' : 'appointments.online.cancelRemaining', amountXof: paid.restXof };
+    }
+    const full = this.late() ? 'appointments.online.cancelFullLate' : 'appointments.online.cancelRefund';
+    return { key: retained ? 'appointments.online.cancelRetained' : full, amountXof: a.onlineAmountXof };
+  }
+
+  /** Lecture au mieux à l'ouverture du panneau : le serveur reste seul juge du montant remboursé. */
+  private async readCollected(): Promise<void> {
+    this.collected.set(undefined);
+    const a = this.appointment();
+    if (a?.paymentMode !== 'online' || a.status !== 'confirmed') {
+      return;
+    }
+    try {
+      const { items } = await this.api.invoke(listMyPayments, { appointmentId: this.id });
+      const payment = items.find((p) => p.status === 'succeeded' || p.status === 'refunded');
+      if (payment) {
+        const reserved = payment.refunds.filter((r) => r.status !== 'failed').reduce((sum, r) => sum + r.amountXof, 0);
+        this.collected.set({ amountXof: payment.amountXof, restXof: Math.max(0, payment.amountXof - reserved) });
+      }
+    } catch {
+      // La formule sans montant reste affichée.
+    }
   }
 
   protected freeUntilText(limit: string): string {
@@ -328,6 +363,9 @@ export class AppointmentDetailComponent implements OnInit {
     this.refusal.set(null);
     this.taken.set(false);
     this.newSlot.set(null);
+    if (panel === 'cancel') {
+      void this.readCollected();
+    }
     // Le panneau s'ouvre sous les boutons : sur un téléphone, il est amené en haut de l'écran et son titre prend le focus.
     if (panel) {
       afterNextRender(

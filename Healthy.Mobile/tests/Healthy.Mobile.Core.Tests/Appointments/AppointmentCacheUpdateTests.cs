@@ -61,7 +61,7 @@ public class AppointmentCacheUpdateTests
 
     private async Task<AppointmentDetailViewModel> CancellingAsync()
     {
-        var model = new AppointmentDetailViewModel(_api, PatientApi(), _tokens, _cache, new FakeCalendar(), new FakeActions(), new DirectoryOptions(), _clock);
+        var model = new AppointmentDetailViewModel(_api, PatientApi(), _tokens, _cache, new FakeCalendar(), new FakeActions(), new DirectoryOptions(), new Payments.FakePaymentApi(), _clock);
         await model.LoadAsync(_initial.Id);
         model.AskCancel();
         model.Reason = "Secret";

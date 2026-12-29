@@ -72,5 +72,6 @@ public sealed class PaymentApi : IPaymentApi
         RedirectUrl = payment.RedirectUrl,
         CreatedAt = payment.CreatedAt ?? default,
         RefundedAmountXof = payment.RefundedAmountXof ?? 0,
+        ReservedRefundXof = payment.Refunds?.Where(r => r.Status != Refund_status.Failed).Sum(r => r.AmountXof ?? 0) ?? 0,
     };
 }

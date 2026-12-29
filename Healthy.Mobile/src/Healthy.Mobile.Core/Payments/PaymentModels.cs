@@ -77,6 +77,9 @@ public sealed record PaymentModel
     /// <summary>Cumul des remboursements aboutis.</summary>
     public int RefundedAmountXof { get; init; }
 
+    /// <summary>Montant déjà remboursé ou en cours de remboursement (remboursements non échoués).</summary>
+    public int ReservedRefundXof { get; init; }
+
     /// <summary>Vrai tant que le paiement attend une réponse.</summary>
     public bool IsOpen => Status is PaymentStatuses.Initiated or PaymentStatuses.Pending;
 }

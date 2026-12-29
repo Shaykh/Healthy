@@ -1,8 +1,10 @@
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.Patients;
+using Healthy.Mobile.Core.Payments;
 using Healthy.Mobile.Core.Tests.Authentication;
 using Healthy.Mobile.Core.Tests.Directory;
+using Healthy.Mobile.Core.Tests.Payments;
 using Healthy.Mobile.Core.ViewModels;
 using Shouldly;
 using static Healthy.Mobile.Core.Tests.Appointments.BookingData;
@@ -17,11 +19,12 @@ public class AppointmentDetailViewModelTests
     private readonly FakeCalendar _calendar = new();
     private readonly FakeActions _actions = new();
     private readonly FixedTimeProvider _clock = new(Now);
+    private readonly FakePaymentApi _payments = new();
 
     private async Task<AppointmentDetailViewModel> CreateAsync()
     {
         var (session, _) = await SignedInAsync();
-        return new AppointmentDetailViewModel(_api, PatientApi(), session, _cache, _calendar, _actions, new DirectoryOptions(), _clock);
+        return new AppointmentDetailViewModel(_api, PatientApi(), session, _cache, _calendar, _actions, new DirectoryOptions(), _payments, _clock);
     }
 
     private async Task<AppointmentDetailViewModel> LoadedAsync(AppointmentModel appointment)
@@ -66,7 +69,7 @@ public class AppointmentDetailViewModelTests
         var appointment = Appointment();
         _api.Appointment = ApiResult<AppointmentModel>.Success(appointment);
         _api.Cancelled = ApiResult<AppointmentModel>.Success(appointment with { Status = AppointmentStatuses.Cancelled });
-        var model = new AppointmentDetailViewModel(_api, PatientApi(), session, cache, _calendar, _actions, new DirectoryOptions(), _clock);
+        var model = new AppointmentDetailViewModel(_api, PatientApi(), session, cache, _calendar, _actions, new DirectoryOptions(), _payments, _clock);
         await model.LoadAsync(appointment.Id);
         await cache.SaveAsync(new CachedAppointments("sub-1", Now, [Cached(appointment.Id), Cached(Guid.NewGuid())]));
         _api.Appointment = readable
@@ -135,6 +138,73 @@ public class AppointmentDetailViewModelTests
         _api.Cancels.ShouldBeEmpty();
         model.Abandon();
         model.IsConfirmingCancel.ShouldBeFalse();
+    }
+
+    private static AppointmentModel PaidOnline(string kind = OnlineAmountKinds.FullFee, bool late = false) => Appointment() with
+    {
+        PaymentMode = PaymentModes.Online,
+        OnlineAmountXof = 15000,
+        OnlineAmountKind = kind,
+        CancellableFreeUntil = Now.AddHours(late ? -1 : 24),
+    };
+
+    private static PaymentModel Collected(int reserved, string status = PaymentStatuses.Succeeded) =>
+        new() { Status = status, AmountXof = 15000, ReservedRefundXof = reserved };
+
+    [Theory]
+    [InlineData(OnlineAmountKinds.FullFee, false, 0, "appointments.cancel_refunded", 15000)]
+    [InlineData(OnlineAmountKinds.FullFee, false, 5000, "appointments.cancel_refunded_remaining", 10000)]
+    [InlineData(OnlineAmountKinds.FullFee, true, 5000, "appointments.cancel_refunded_remaining", 10000)]
+    [InlineData(OnlineAmountKinds.Deposit, true, 0, "appointments.cancel_retained", 15000)]
+    [InlineData(OnlineAmountKinds.Deposit, true, 5000, "appointments.cancel_retained_remaining", 10000)]
+    [InlineData(OnlineAmountKinds.Deposit, true, 15000, "appointments.cancel_nothing_left", null)]
+    public async Task Given_AnEarlierRefund_When_AskingToCancel_Then_OnlyTheRestIsAnnounced(string kind, bool late, int reserved, string key, int? amount)
+    {
+        _payments.Payments = [Collected(reserved)];
+        var model = await LoadedAsync(PaidOnline(kind, late));
+
+        model.AskCancel();
+
+        model.CancellationNoticeKey.ShouldBe(key);
+        model.CancellationNoticeAmount.ShouldBe(amount);
+    }
+
+    [Fact]
+    public async Task Given_AFullyRefundedPayment_When_AskingToCancel_Then_NoFurtherRefundIsAnnounced()
+    {
+        _payments.Payments = [Collected(15000, PaymentStatuses.Refunded)];
+        var model = await LoadedAsync(PaidOnline());
+
+        model.CancellationNoticeKey.ShouldBe("appointments.cancel_nothing_left");
+    }
+
+    [Theory]
+    [InlineData(false, true, "appointments.cancel_refunded_unknown")]
+    [InlineData(true, true, "appointments.cancel_retained_unknown")]
+    [InlineData(false, false, "appointments.cancel_refunded_unknown")]
+    public async Task Given_UnreadablePayments_When_AskingToCancel_Then_NoAmountIsAnnounced(bool late, bool failure, string key)
+    {
+        if (failure)
+        {
+            _payments.Listing = ApiResult<PaymentListing>.Failure(Offline);
+        }
+        else
+        {
+            _payments.Payments = [Collected(0, PaymentStatuses.Failed)];
+        }
+
+        var model = await LoadedAsync(PaidOnline(OnlineAmountKinds.Deposit, late));
+
+        model.CancellationNoticeKey.ShouldBe(key);
+        model.CancellationNoticeAmount.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Given_PaymentOnSite_When_Loaded_Then_NoPaymentIsRead()
+    {
+        await LoadedAsync(Appointment());
+
+        _payments.ListedFor.ShouldBeEmpty();
     }
 
     [Fact]

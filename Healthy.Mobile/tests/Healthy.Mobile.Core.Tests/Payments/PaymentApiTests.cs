@@ -58,6 +58,18 @@ public class PaymentApiTests
     }
 
     [Fact]
+    public async Task Given_Refunds_When_Listing_Then_TheFailedOnesAreNotReserved()
+    {
+        var refunds = """[{"amountXof":1000,"status":"succeeded"},{"amountXof":500,"status":"pending"},{"amountXof":200,"status":"requested"},{"amountXof":3000,"status":"failed"}]""";
+        var json = Json(status: "succeeded").TrimEnd('}') + $",\"refunds\":{refunds}}}";
+        var http = new RecordingHandler(_ => RecordingHandler.Json($$"""{"items":[{{json}}],"totalCount":1}"""));
+
+        var result = await new PaymentApi(http.Client()).ListMineAsync(Appointment);
+
+        result.Value!.Items.ShouldHaveSingleItem().ReservedRefundXof.ShouldBe(1700);
+    }
+
+    [Fact]
     public async Task Given_ARefusal_When_Initiating_Then_TheStableCodeIsKept()
     {
         var http = new RecordingHandler(_ => RecordingHandler.Problem(HttpStatusCode.Conflict, "payment.already_paid"));

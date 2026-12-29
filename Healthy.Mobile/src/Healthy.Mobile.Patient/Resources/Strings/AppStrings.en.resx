@@ -341,6 +341,11 @@
   <data name="appointments.cancel_pending" xml:space="preserve"><value>The slot will be released. If a payment still goes through, it will be refunded.</value></data>
   <data name="appointments.cancel_refunded" xml:space="preserve"><value>The {0:N0} FCFA paid online will be refunded.</value></data>
   <data name="appointments.cancel_retained" xml:space="preserve"><value>The free cancellation period is over: the {0:N0} FCFA deposit will not be refunded.</value></data>
+  <data name="appointments.cancel_refunded_remaining" xml:space="preserve"><value>Part of it is already refunded or being refunded: the remaining {0:N0} FCFA will be refunded to you.</value></data>
+  <data name="appointments.cancel_retained_remaining" xml:space="preserve"><value>The free cancellation period is over: the {0:N0} FCFA of the deposit not yet refunded will be kept.</value></data>
+  <data name="appointments.cancel_nothing_left" xml:space="preserve"><value>The amount paid online is already refunded or being refunded: cancelling gives no further refund.</value></data>
+  <data name="appointments.cancel_refunded_unknown" xml:space="preserve"><value>Any amount paid online and not yet refunded will be refunded.</value></data>
+  <data name="appointments.cancel_retained_unknown" xml:space="preserve"><value>The free cancellation period is over: your deposit will not be refunded.</value></data>
   <data name="payment.title" xml:space="preserve"><value>Payment</value></data>
   <data name="payment.amount" xml:space="preserve"><value>Amount: {0:N0} FCFA</value></data>
   <data name="payment.amount_deposit" xml:space="preserve"><value>Deposit to pay: {0:N0} FCFA</value></data>
