@@ -36,6 +36,23 @@ public class NotificationViewModelTests
         model.IsEmpty.ShouldBeFalse();
     }
 
+    /// <summary>ANO-17-011 : une seule annonce par chargement, aucune si rien n'a changé (retour sur l'écran : ni reconstruction, ni retour en haut).</summary>
+    [Fact]
+    public async Task Given_Notifications_When_LoadedAgain_Then_TheListIsAnnouncedOnlyWhenItChanges()
+    {
+        Serve(Note(), Note(read: true), Note());
+        var model = List();
+        var announced = new List<int>();
+        model.Items.CollectionChanged += (_, _) => announced.Add(model.Items.Count);
+
+        await model.LoadAsync();
+        await model.LoadAsync();
+        Serve(Note());
+        await model.LoadAsync();
+
+        announced.ShouldBe([3, 1]);
+    }
+
     [Fact]
     public async Task Given_AnUnreadNotification_When_MarkedTwice_Then_SentOnce()
     {

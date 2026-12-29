@@ -15,6 +15,7 @@ public partial class EstablishmentPage : ContentPage
         InitializeComponent();
         _viewModel = viewModel;
         BindingContext = viewModel;
+        SiteMap.CreateWhenReached(Scroller);
         SiteMap.Configure(options);
         viewModel.PropertyChanged += (_, _) => Refresh();
     }
@@ -25,7 +26,11 @@ public partial class EstablishmentPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (Guid.TryParse(ProfileId, out var id))
+        if (Guid.TryParse(ProfileId, out var id) && _viewModel.Profile?.Id == id)
+        {
+            await _viewModel.RefreshAsync();
+        }
+        else if (id != Guid.Empty)
         {
             await _viewModel.LoadAsync(id);
         }

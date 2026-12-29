@@ -14,6 +14,12 @@ public sealed record SlotDayModel(DateOnly Date, IReadOnlyList<SlotModel> Slots)
     /// <summary>Range des créneaux par jour d'Abidjan, dans l'ordre.</summary>
     public static IEnumerable<SlotDayModel> Group(IEnumerable<SlotModel> slots) =>
         slots.GroupBy(s => AbidjanTime.DateOf(s.Start)).OrderBy(g => g.Key).Select(g => new SlotDayModel(g.Key, g.OrderBy(s => s.Start).ToList()));
+
+    /// <summary>Même jour et mêmes créneaux : une relecture identique ne redessine rien (ANO-17-011).</summary>
+    public bool Equals(SlotDayModel? other) => other is not null && Date == other.Date && Slots.SequenceEqual(other.Slots);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(Date, Slots.Count);
 }
 
 /// <summary>
@@ -39,6 +45,7 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     private Guid _professionalId;
     private Guid? _siteId;
     private IReadOnlyCollection<Guid>? _siteIds;
+    private int _generation;
 
     [ObservableProperty] private ActModel? _selectedAct;
     [ObservableProperty] private SlotModel? _selectedSlot;
@@ -73,7 +80,7 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
     public ObservableCollection<ActModel> Acts { get; } = [];
 
     /// <summary>Jours ayant au moins un créneau libre, dans l'ordre.</summary>
-    public ObservableCollection<SlotDayModel> Days { get; } = [];
+    public ItemList<SlotDayModel> Days { get; } = [];
 
     /// <summary>Prépare l'écran pour un praticien ; avec un seul acte, il est choisi d'office et ses créneaux sont chargés.</summary>
     /// <param name="professionalId">Praticien de la fiche.</param>
@@ -126,15 +133,32 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
 
     /// <summary>Recharge les créneaux de l'acte choisi sur la fenêtre courante (durée recalculée : le mode « données réduites » peut avoir changé ;
     /// une fenêtre passée revient à aujourd'hui).</summary>
-    public async Task LoadAsync()
+    public Task LoadAsync() => LoadAsync(keepDays: false);
+
+    /// <summary>
+    /// Relit les créneaux au retour sur la fiche : ceux affichés restent en place jusqu'à la réponse, et rien n'est redessiné s'ils n'ont pas changé
+    /// (ANO-17-011). Un échec les retire : un créneau périmé serait faux (D10).
+    /// </summary>
+    public Task RefreshAsync() => LoadAsync(keepDays: Days.Count > 0 && WindowStart >= Today && WindowDays == (_dataSaving.ReducedData ? ReducedDays : DefaultDays));
+
+    private async Task LoadAsync(bool keepDays)
     {
         if (SelectedAct is not { } act)
         {
             return;
         }
 
+        var generation = ++_generation;
         ClearMessages();
-        ResetResults();
+        if (keepDays)
+        {
+            SelectedSlot = null;
+        }
+        else
+        {
+            ResetResults();
+        }
+
         WindowDays = _dataSaving.ReducedData ? ReducedDays : DefaultDays;
         var today = Today;
         if (WindowStart < today)
@@ -145,12 +169,18 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
         CanGoBack = WindowStart > today;
         CanGoForward = WindowStart.AddDays(WindowDays) < today.AddDays(MaxHorizonDays);
         var from = AbidjanTime.StartOf(WindowStart);
-        IsLoading = true;
+        IsLoading = !keepDays;
         try
         {
             var result = await _api.ListSlotsAsync(_professionalId, act.Id, _siteId, from, from.AddDays(WindowDays));
+            if (generation != _generation)
+            {
+                return;
+            }
+
             if (!result.IsSuccess)
             {
+                Days.Clear();
                 if (result.Problem!.IsConnectivity())
                 {
                     IsOffline = true;
@@ -161,16 +191,16 @@ public sealed partial class SlotPickerViewModel : PatientScreenViewModel
                 return;
             }
 
-            foreach (var day in SlotDayModel.Group((result.Value ?? []).Where(s => _siteIds?.Contains(s.SiteId) != false)))
-            {
-                Days.Add(day);
-            }
+            Days.ReplaceWith(SlotDayModel.Group((result.Value ?? []).Where(s => _siteIds?.Contains(s.SiteId) != false)));
 
             HasNoSlots = Days.Count == 0;
         }
         finally
         {
-            IsLoading = false;
+            if (generation == _generation)
+            {
+                IsLoading = false;
+            }
         }
     }
 

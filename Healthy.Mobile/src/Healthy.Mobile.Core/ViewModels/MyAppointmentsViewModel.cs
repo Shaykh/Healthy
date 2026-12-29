@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+using System.Collections;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
@@ -7,8 +7,21 @@ using Healthy.Mobile.Core.Patients;
 
 namespace Healthy.Mobile.Core.ViewModels;
 
-/// <summary>Rendez-vous d'une personne, à venir ou passés.</summary>
-public sealed record AppointmentGroup(string SectionKey, string PersonName, IReadOnlyList<AppointmentCardModel> Cards);
+/// <summary>Rendez-vous d'une personne, à venir ou passés ; énumérable pour la liste groupée, égal à un groupe de même contenu (ANO-17-011).</summary>
+public sealed record AppointmentGroup(string SectionKey, string PersonName, IReadOnlyList<AppointmentCardModel> Cards) : IEnumerable<AppointmentCardModel>
+{
+    /// <summary>Même section, même personne et mêmes rendez-vous.</summary>
+    public bool Equals(AppointmentGroup? other) =>
+        other is not null && SectionKey == other.SectionKey && PersonName == other.PersonName && Cards.SequenceEqual(other.Cards);
+
+    /// <inheritdoc />
+    public override int GetHashCode() => HashCode.Combine(SectionKey, PersonName, Cards.Count);
+
+    /// <inheritdoc />
+    public IEnumerator<AppointmentCardModel> GetEnumerator() => Cards.GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
 
 /// <summary>
 /// Mes rendez-vous (US-034) : à venir puis passés, groupés par personne. Sans connexion, les rendez-vous à venir du cache local, datés. Le cache ne
@@ -27,6 +40,7 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
     private int _generation;
 
     [ObservableProperty] private bool _isSignedOut;
+    [ObservableProperty] private bool _isFirstLoad;
     [ObservableProperty] private bool _isOffline;
     [ObservableProperty] private bool _isFromCache;
     [ObservableProperty] private bool _isEmpty;
@@ -44,7 +58,7 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
     }
 
     /// <summary>Groupes à afficher, dans l'ordre.</summary>
-    public ObservableCollection<AppointmentGroup> Groups { get; } = [];
+    public ItemList<AppointmentGroup> Groups { get; } = [];
 
     /// <summary>(Re)charge la liste ; seul le dernier chargement demandé est affiché.</summary>
     public async Task LoadAsync()
@@ -52,6 +66,8 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
         var generation = ++_generation;
         ClearMessages();
         IsBusy = true;
+        // L'indicateur ne s'affiche que sur un écran vide : au-dessus d'une liste déjà affichée, il la décalerait à chaque retour (ANO-17-011).
+        IsFirstLoad = Groups.Count == 0;
 
         if (_session.AccessToken is null && _session.IsDeviceUnlocked)
         {
@@ -148,11 +164,7 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
             return;
         }
 
-        Groups.Clear();
-        foreach (var group in groups)
-        {
-            Groups.Add(group);
-        }
+        Groups.ReplaceWith(groups);
 
         IsSignedOut = signedOut;
         IsOffline = offline;
@@ -166,6 +178,7 @@ public sealed partial class MyAppointmentsViewModel : PatientScreenViewModel
         }
 
         IsEmpty = Groups.Count == 0 && !signedOut && problem is null && !IsOfflineWithoutCopy;
+        IsFirstLoad = false;
         IsBusy = false;
     }
 }

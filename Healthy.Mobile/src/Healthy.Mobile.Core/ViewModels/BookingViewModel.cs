@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
@@ -87,10 +86,10 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
     }
 
     /// <summary>Titulaire et proches (vide tant que le patient n'est pas connecté).</summary>
-    public ObservableCollection<PersonChoice> Persons { get; } = [];
+    public ItemList<PersonChoice> Persons { get; } = [];
 
     /// <summary>Créneaux proposés quand le créneau choisi vient d'être pris.</summary>
-    public ObservableCollection<SlotDayModel> AlternativeDays { get; } = [];
+    public ItemList<SlotDayModel> AlternativeDays { get; } = [];
 
     /// <summary>Vrai si le serveur a confirmé le rendez-vous.</summary>
     public bool IsConfirmed => Confirmed is not null;
@@ -224,10 +223,7 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
                 if (problem.Code == "appointment.slot_unavailable")
                 {
                     IsSlotTaken = true;
-                    foreach (var day in SlotDayModel.Group(outcome.Alternatives))
-                    {
-                        AlternativeDays.Add(day);
-                    }
+                    AlternativeDays.ReplaceWith(SlotDayModel.Group(outcome.Alternatives));
                 }
             }
         }
@@ -303,10 +299,7 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
             return;
         }
 
-        foreach (var person in persons.Value!)
-        {
-            Persons.Add(person);
-        }
+        Persons.ReplaceWith(persons.Value!);
 
         SelectedPerson = Persons.FirstOrDefault(p => p.RealId == preferred) ?? Persons[0];
     }

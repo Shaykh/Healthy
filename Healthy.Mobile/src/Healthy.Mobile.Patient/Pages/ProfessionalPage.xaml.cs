@@ -32,6 +32,7 @@ public partial class ProfessionalPage : ContentPage
                 RefreshSlots();
             }
         };
+        SiteMap.CreateWhenReached(Scroller);
         SiteMap.Configure(options);
         viewModel.PropertyChanged += (_, _) => Refresh();
     }
@@ -42,7 +43,12 @@ public partial class ProfessionalPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (Guid.TryParse(ProfileId, out var id))
+        if (Guid.TryParse(ProfileId, out var id) && _viewModel.Profile?.Id == id)
+        {
+            // Retour sur la fiche déjà affichée : seuls les créneaux et le favori peuvent avoir changé.
+            await Task.WhenAll(_slots.RefreshAsync(), _viewModel.RefreshAsync());
+        }
+        else if (id != Guid.Empty)
         {
             await _viewModel.LoadAsync(id);
             if (_viewModel.Profile is { } profile)

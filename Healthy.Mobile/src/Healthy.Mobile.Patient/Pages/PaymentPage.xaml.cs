@@ -9,7 +9,7 @@ namespace Healthy.Mobile.Patient.Pages;
 
 /// <summary>
 /// Paiement en ligne d'un rendez-vous (US-060, US-063), à l'adresse propre au rendez-vous (<c>payment?appointmentId=</c>) : rouvert, il relit l'état
-/// auprès du serveur. La page appelle l'écran chaque seconde tant qu'elle est affichée.
+/// auprès du serveur. La page appelle l'écran quatre fois par seconde tant qu'elle est affichée.
 /// </summary>
 [QueryProperty(nameof(AppointmentRef), "appointmentId")]
 public partial class PaymentPage : ContentPage
@@ -52,7 +52,8 @@ public partial class PaymentPage : ContentPage
     private IDispatcherTimer CreateTimer()
     {
         var timer = Dispatcher.CreateTimer();
-        timer.Interval = TimeSpan.FromSeconds(1);
+        // Un pas d'une seconde dérive et finit par sauter une valeur (ANO-17-012) ; l'écran n'est redessiné que si la seconde change.
+        timer.Interval = TimeSpan.FromMilliseconds(250);
         timer.Tick += async (_, _) => await _viewModel.TickAsync();
         return timer;
     }

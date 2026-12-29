@@ -99,7 +99,7 @@ public sealed class AgendaDayView : ContentView
         var icon = new Label { Text = style.Glyph, FontFamily = "MaterialSymbolsRounded", FontSize = 24, VerticalOptions = LayoutOptions.Center };
         ThemeColors.Bind(icon, Label.TextColorProperty, "HyTextPrimary");
         var time = new Label { Text = item.TimeRange };
-        var label = new Label { Text = Describe(item, word) };
+        var label = new Label { Text = Describe(item, word), LineBreakMode = LineBreakMode.WordWrap };
         if (ThemeColors.StyleOf("HyDataStrong") is { } dataStyle)
         {
             time.Style = dataStyle;
@@ -110,12 +110,20 @@ public sealed class AgendaDayView : ContentView
             label.Style = bodyStyle;
         }
 
+        // Grille et non rangée horizontale : la colonne du texte est bornée par l'écran, le libellé passe à la ligne (ANO-17-013).
+        var content = new Grid
+        {
+            ColumnDefinitions = [new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star)],
+            ColumnSpacing = ThemeColors.Space("HySpace12", 12),
+        };
+        content.Add(icon, 0);
+        content.Add(new VerticalStackLayout { Children = { time, label } }, 1);
         var border = new Border
         {
             Padding = new Thickness(12),
             StrokeShape = new RoundRectangle { CornerRadius = 8 },
             StrokeThickness = 2,
-            Content = new HorizontalStackLayout { Spacing = ThemeColors.Space("HySpace12", 12), Children = { icon, new VerticalStackLayout { Children = { time, label } } } },
+            Content = content,
         };
         if (style.Dashed)
         {

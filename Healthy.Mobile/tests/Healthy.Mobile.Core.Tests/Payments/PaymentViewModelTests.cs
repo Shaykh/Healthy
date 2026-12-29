@@ -399,6 +399,48 @@ public class PaymentViewModelTests
         model.State.ShouldBe(PaymentScreenState.Unknown);
     }
 
+    /// <summary>ANO-17-012 : le compte à rebours ne se fige pas pendant un échange avec le serveur.</summary>
+    [Fact]
+    public async Task Given_ARequestInProgress_When_Ticking_Then_TheCountdownKeepsMoving()
+    {
+        var model = await ReadyAsync();
+        int? during = null;
+        _payments.Initiate = _ =>
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            model.TickAsync().GetAwaiter().GetResult();
+            during = model.RemainingSeconds;
+            return ApiResult<PaymentModel>.Failure(Problem("payment.already_pending"));
+        };
+
+        await model.PayAsync();
+
+        during.ShouldBe(899);
+    }
+
+    /// <summary>ANO-17-012 : un petit écart (arrondi, trajet, horloge du serveur recalée) ne fait ni sauter ni reculer l'affichage, un écart réel est repris.</summary>
+    [Theory]
+    [InlineData(896, 897)]
+    [InlineData(898, 897)]
+    [InlineData(899, 897)]
+    [InlineData(902, 897)]
+    [InlineData(892, 897)]
+    [InlineData(891, 891)]
+    [InlineData(600, 600)]
+    public async Task Given_ACountdown_When_TheServerIsReadAgain_Then_OnlyARealDifferenceMovesIt(int server, int expected)
+    {
+        _payments.Payments = [Paid(PaymentStatuses.Pending)];
+        var model = Create();
+        await model.LoadAsync(Id);
+
+        Server(Pending(server));
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        await model.TickAsync();
+
+        _payments.ListedFor.Count.ShouldBe(2);
+        model.RemainingSeconds.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task Given_AnotherPatientsAppointment_When_Loading_Then_TheRefusalIsShown()
     {

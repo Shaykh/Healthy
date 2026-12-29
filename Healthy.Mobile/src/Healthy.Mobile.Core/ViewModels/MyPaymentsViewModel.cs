@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Healthy.Mobile.Core.Appointments;
@@ -45,7 +44,7 @@ public sealed partial class MyPaymentsViewModel : PatientScreenViewModel
     }
 
     /// <summary>Paiements, du plus récent au plus ancien.</summary>
-    public ObservableCollection<PaymentCardModel> Items { get; } = [];
+    public ItemList<PaymentCardModel> Items { get; } = [];
 
     /// <summary>(Re)charge la liste.</summary>
     public async Task LoadAsync()
@@ -82,10 +81,7 @@ public sealed partial class MyPaymentsViewModel : PatientScreenViewModel
             return;
         }
 
-        foreach (var payment in result.Value!.Items.OrderByDescending(p => p.CreatedAt))
-        {
-            Items.Add(new PaymentCardModel(payment));
-        }
+        Items.ReplaceWith(result.Value!.Items.OrderByDescending(p => p.CreatedAt).Select(p => new PaymentCardModel(p)));
 
         IsEmpty = Items.Count == 0;
     }

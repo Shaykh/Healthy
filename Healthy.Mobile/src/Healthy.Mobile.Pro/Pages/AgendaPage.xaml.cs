@@ -43,7 +43,10 @@ public partial class AgendaPage : ContentPage
         var day = _viewModel.View == AgendaView.Day;
         DayChoice.IsChosen = day;
         WeekChoice.IsChosen = !day;
-        BuildPractitioners();
+        foreach (var button in PractitionerChoices.Children.OfType<SelectionButton>())
+        {
+            button.IsChosen = button.BindingContext is AgendaPractitionerModel practitioner && practitioner.Id == _viewModel.SelectedPractitionerId;
+        }
     }
 
     private static string AbidjanDisplay(DateTimeOffset instant) =>
@@ -57,6 +60,7 @@ public partial class AgendaPage : ContentPage
             var button = new SelectionButton
             {
                 Text = practitioner.DisplayName,
+                BindingContext = practitioner,
                 IsChosen = practitioner.Id == _viewModel.SelectedPractitionerId,
                 AutomationId = $"Practitioner-{practitioner.DisplayName}",
             };

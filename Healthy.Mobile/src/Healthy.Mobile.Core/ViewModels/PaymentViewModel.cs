@@ -50,6 +50,12 @@ public sealed partial class PaymentViewModel : PatientScreenViewModel
     /// <summary>Nombre d'essais quand le service de paiement ne connaît pas encore le rendez-vous.</summary>
     public const int NotReadyAttempts = 5;
 
+    /// <summary>
+    /// Écart avec le serveur, en secondes, en deçà duquel le compte à rebours affiché n'est pas recalé : arrondi, trajet, ou horloge du serveur recalée
+    /// par à-coups, qui le feraient sauter ou reculer (ANO-17-012). L'échéance reste décidée par le serveur.
+    /// </summary>
+    private const int ToleratedDrift = 5;
+
     private static readonly TimeSpan NotReadyDelay = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan PollEvery = TimeSpan.FromSeconds(3);
 
@@ -161,17 +167,17 @@ public sealed partial class PaymentViewModel : PatientScreenViewModel
     }
 
     /// <summary>
-    /// Appelé chaque seconde par la page : avance le compte à rebours et relit l'état du serveur toutes les trois secondes tant qu'une réponse est
+    /// Appelé plusieurs fois par seconde par la page : avance le compte à rebours, même pendant un échange avec le serveur, et relit l'état du serveur toutes les trois secondes tant qu'une réponse est
     /// attendue ou que la connexion manque, et une fois à l'échéance.
     /// </summary>
     public async Task TickAsync()
     {
+        UpdateRemaining();
         if (_appointmentId == Guid.Empty || IsBusy || _reading)
         {
             return;
         }
 
-        UpdateRemaining();
         var deadline = RemainingSeconds == 0 && !_deadlineChecked;
         var waiting = State is PaymentScreenState.Waiting or PaymentScreenState.Received or PaymentScreenState.LatePaid || IsOffline
             || (State == PaymentScreenState.Expired && Payment?.IsOpen == true)
@@ -351,9 +357,13 @@ public sealed partial class PaymentViewModel : PatientScreenViewModel
         var received = payments.FirstOrDefault(p => p.Status == PaymentStatuses.Succeeded);
         Payment = open ?? received ?? latest;
         _redirectUrl = open?.RedirectUrl;
-        _holdSeconds = appointment.HoldRemainingSeconds;
-        _readAt = _clock.GetTimestamp();
         UpdateRemaining();
+        if (appointment.HoldRemainingSeconds is not { } seconds || RemainingSeconds is not { } shown || Math.Abs(seconds - shown) > ToleratedDrift)
+        {
+            _holdSeconds = appointment.HoldRemainingSeconds;
+            _readAt = _clock.GetTimestamp();
+            UpdateRemaining();
+        }
 
         State = appointment.Status switch
         {

@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
@@ -68,7 +67,7 @@ public sealed partial class RescheduleViewModel : BookingRefusalViewModel
     public SlotPickerViewModel Slots { get; }
 
     /// <summary>Créneaux proposés quand le créneau choisi vient d'être pris.</summary>
-    public ObservableCollection<SlotDayModel> AlternativeDays { get; } = [];
+    public ItemList<SlotDayModel> AlternativeDays { get; } = [];
 
     /// <summary>Vrai si le déplacement peut être demandé.</summary>
     public bool CanConfirm => ChosenSlot is not null && !IsSlotTaken && !IsDone && !IsBusy;
@@ -156,10 +155,7 @@ public sealed partial class RescheduleViewModel : BookingRefusalViewModel
             if (problem.Code == "appointment.slot_unavailable")
             {
                 IsSlotTaken = true;
-                foreach (var day in SlotDayModel.Group(outcome.Alternatives.Where(s => _sites.Contains(s.SiteId))))
-                {
-                    AlternativeDays.Add(day);
-                }
+                AlternativeDays.ReplaceWith(SlotDayModel.Group(outcome.Alternatives.Where(s => _sites.Contains(s.SiteId))));
             }
         }
         finally

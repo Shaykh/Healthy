@@ -48,7 +48,7 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
     public ObservableCollection<AgendaDayModel> Days { get; } = [];
 
     /// <summary>Praticiens que le secrétariat peut choisir (vide pour un praticien).</summary>
-    public ObservableCollection<AgendaPractitionerModel> Practitioners { get; } = [];
+    public ItemList<AgendaPractitionerModel> Practitioners { get; } = [];
 
     /// <summary>Premier chargement : liste des praticiens pour le secrétariat, puis agenda.</summary>
     public async Task InitializeAsync()
@@ -65,16 +65,13 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
             var resources = await _api.ListPractitionersAsync(own);
             if (resources.IsSuccess)
             {
-                foreach (var practitioner in resources.Value!)
+                if (CanChoosePractitioner)
                 {
-                    if (CanChoosePractitioner)
-                    {
-                        Practitioners.Add(practitioner);
-                    }
-                    else if (practitioner.Id == own)
-                    {
-                        ProfessionalName = practitioner.DisplayName;
-                    }
+                    Practitioners.ReplaceWith(resources.Value!);
+                }
+                else
+                {
+                    ProfessionalName = resources.Value!.LastOrDefault(p => p.Id == own)?.DisplayName ?? string.Empty;
                 }
             }
             else if (!resources.Problem!.IsConnectivity() && CanChoosePractitioner)
