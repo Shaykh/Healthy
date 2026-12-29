@@ -5,26 +5,13 @@ import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { PublicSite } from '@healthy/shared/api';
 import { MapComponent, MapMarker } from '@healthy/shared/map';
+import { openingHoursLines } from '@healthy/shared/ui';
 
 import { ActionFeedback } from '../../../core/action-feedback';
 import { ReducedData } from '../../../core/reduced-data';
 import { DIRECTORY_CONFIG } from '../directory-config';
 import { DirectoryReferentials } from '../directory-referentials';
 import { isMobileDevice, ItineraryAction, itineraryFor } from '../directory-links';
-
-/** Horaires d'un site : le texte libre saisi par l'établissement (`text`), sinon les valeurs de l'objet, séparées par des virgules. */
-function hoursText(hours: PublicSite['openingHours']): string {
-  if (!hours) {
-    return '';
-  }
-  const text = (hours as Record<string, unknown>)['text'];
-  if (typeof text === 'string') {
-    return text.trim();
-  }
-  return Object.values(hours)
-    .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
-    .join(', ');
-}
 
 /**
  * Lieu d'une fiche publique (US-023, US-024) : nom, établissement, commune, adresse, point de repère, horaires, itinéraire
@@ -59,7 +46,13 @@ function hoursText(hours: PublicSite['openingHours']): string {
         }
         <div>
           <dt>{{ 'directory.common.hours' | transloco }}</dt>
-          <dd class="site-card__hours">{{ hours() || ('directory.common.noHours' | transloco) }}</dd>
+          <dd class="site-card__hours">
+            @for (line of hours(); track line) {
+              <span class="site-card__hours-line">{{ line }}</span>
+            } @empty {
+              {{ 'directory.common.noHours' | transloco }}
+            }
+          </dd>
         </div>
       </dl>
       @if (itinerary(); as action) {
@@ -129,6 +122,10 @@ function hoursText(hours: PublicSite['openingHours']): string {
       margin: 0;
     }
 
+    .site-card__hours-line {
+      display: block;
+    }
+
     /* Pas de hauteur fixe : le canevas partagé a une hauteur minimale de 20rem ; une hauteur plus petite le ferait déborder de la fiche. */
     .site-card__map {
       display: block;
@@ -159,7 +156,10 @@ export class SiteCardComponent {
       .filter((part): part is string => !!part)
       .join(', ');
   });
-  protected readonly hours = computed(() => hoursText(this.site().openingHours));
+  /** Relu à chaque affichage : les jours suivent la langue active. */
+  protected hours(): string[] {
+    return openingHoursLines(this.site().openingHours, this.transloco.getActiveLang());
+  }
 
   protected readonly itinerary = computed<ItineraryAction>(() => {
     const site = this.site();

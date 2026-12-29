@@ -12,6 +12,7 @@ export * from './money';
 export * from './notice.component';
 export * from './notification-snack.component';
 export * from './notification.service';
+export * from './opening-hours';
 export * from './page-header.component';
 export * from './section-card.component';
 export * from './slot-picker.component';

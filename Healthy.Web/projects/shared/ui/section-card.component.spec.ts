@@ -33,6 +33,15 @@ describe('SectionCardComponent', () => {
     expect(el.querySelector('mat-card-content .body')?.textContent).toBe('Corps');
   });
 
+  it('Given_Title_When_Rendered_Then_ItIsTheFirstElementOfTheHeader', () => {
+    const fixture = TestBed.createComponent(SectionCardComponent);
+    fixture.componentRef.setInput('title', 'Section');
+    fixture.detectChanges();
+
+    // Un élément placé avant lui le décalerait vers le centre (ANO-17-009).
+    expect((fixture.nativeElement as HTMLElement).querySelector('.hy-section-card__header')?.firstElementChild?.tagName).toBe('H2');
+  });
+
   it('Given_Title_When_Rendered_Then_CardIsLabelledByTheTitle', () => {
     const fixture = TestBed.createComponent(SectionCardComponent);
     fixture.componentRef.setInput('title', 'Section');

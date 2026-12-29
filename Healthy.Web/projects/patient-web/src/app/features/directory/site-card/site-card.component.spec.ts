@@ -91,10 +91,11 @@ describe('SiteCardComponent (US-023, US-024, US-025, D11, D12)', () => {
     expect(text).toContain('Lun-Ven 8h-17h');
   });
 
-  it('Given_HoursWithoutTextKey_When_Rendered_Then_TheStringValuesAreJoined', async () => {
-    await create({ id: 's-1', name: 'Cabinet A', openingHours: { monday: '8h-12h', tuesday: ' ', closed: false } });
+  it('Given_HoursByDay_When_Rendered_Then_EachDayIsNamedOnItsLine', async () => {
+    await create({ id: 's-1', name: 'Cabinet A', openingHours: { tuesday: ['08:00-17:00'], monday: '8h-12h', wednesday: ' ', closed: false } });
 
-    expect(screen.text('.site-card__hours')).toBe('8h-12h');
+    const lines = Array.from(screen.el.querySelectorAll('.site-card__hours-line')).map((line) => line.textContent);
+    expect(lines).toEqual(['Monday : 8h-12h', 'Tuesday : 08:00 – 17:00']);
   });
 
   it('Given_ASiteWithoutHoursOrAddress_When_Rendered_Then_NeutralMentionsAreShown', async () => {
