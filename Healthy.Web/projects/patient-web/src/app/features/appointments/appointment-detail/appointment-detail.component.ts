@@ -61,7 +61,12 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
       <app-ui-notice severity="danger" class="detail__error">{{ message }}</app-ui-notice>
       <div class="actions"><button mat-stroked-button type="button" class="detail__retry" (click)="load()">{{ 'directory.common.retry' | transloco }}</button></div>
     } @else if (appointment(); as a) {
-      <app-ui-appointment-card [appointment]="a" />
+      <app-ui-appointment-card
+        [appointment]="a"
+        [siteName]="place()"
+        [practitionerLink]="a.professionalId ? ['/directory/professionals', a.professionalId] : undefined"
+        [siteLink]="a.establishmentId ? ['/directory/establishments', a.establishmentId] : undefined"
+      />
       @if (awaitingPayment()) {
         @if (countdown.remaining() > 0) {
           <p class="detail__countdown">{{ 'appointments.online.holdRemaining' | transloco: { time: countdown.text() } }}</p>
@@ -251,6 +256,12 @@ export class AppointmentDetailComponent implements OnInit {
     return !!limit && Date.parse(limit) < Date.now();
   });
   /** Adresse publiée du lieu, lue sur la fiche du praticien. */
+  /** Lieu et établissement publiés par la fiche ; sans fiche, le nom du site porté par le rendez-vous. */
+  protected readonly place = computed(() => {
+    const a = this.appointment();
+    const site = this.profile()?.practiceSites?.find((s) => s.id === a?.siteId);
+    return [site?.establishmentName, a?.siteName].filter((part) => !!part).join(', ') || undefined;
+  });
   protected readonly address = computed(() => {
     const site = this.profile()?.practiceSites?.find((s) => s.id === this.appointment()?.siteId);
     return [site?.addressLine, site?.landmark].filter((part) => !!part).join(', ');

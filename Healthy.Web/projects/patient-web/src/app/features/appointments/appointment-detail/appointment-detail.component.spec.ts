@@ -59,6 +59,16 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     expect(api.paramsOf(getAppointment)).toEqual([{ appointmentId: 'r-1' }]);
   });
 
+  it('Given_AnAppointment_When_Opened_Then_ThePractitionerAndTheEstablishmentLinkToTheirProfiles', async () => {
+    const { ui } = await open();
+
+    expect(ui.el.querySelector('.appointment-card__practitioner a')?.getAttribute('href')).toBe('/directory/professionals/p-1');
+    const site = ui.el.querySelector('.appointment-card__site a');
+    expect(site?.getAttribute('href')).toBe('/directory/establishments/e-1');
+    expect(site?.textContent).toContain('Clinique A');
+    expect(site?.textContent).toContain('Cabinet Plateau');
+  });
+
   it.each([
     ['cancelled', { status: 'cancelled' as const }],
     ['past', { start: inHours(-2), end: inHours(-1) }],

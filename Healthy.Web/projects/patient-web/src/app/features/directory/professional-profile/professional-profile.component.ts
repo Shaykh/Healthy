@@ -181,7 +181,7 @@ const todayKey = (): string => abidjanDayKey(new Date().toISOString());
         <section class="professional__sites">
           <h2>{{ 'directory.professional.sites' | transloco }}</h2>
           @for (site of p.practiceSites; track site.id) {
-            <hy-site-card [site]="site" />
+            <hy-site-card [site]="site" [establishmentLink]="true" />
           } @empty {
             <p>{{ 'directory.professional.sitesEmpty' | transloco }}</p>
           }

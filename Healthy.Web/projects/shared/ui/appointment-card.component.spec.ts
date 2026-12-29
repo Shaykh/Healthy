@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -31,7 +32,7 @@ class HostComponent {
 
 describe('AppointmentCardComponent (US-034, US-041)', () => {
   const render = async (inputs: Record<string, unknown>, lang: 'fr' | 'en' = 'en') => {
-    TestBed.configureTestingModule({ providers: [provideTestTransloco({ fr, en }, lang)] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTestTransloco({ fr, en }, lang)] });
     await firstValueFrom(TestBed.inject(TranslocoService).load(lang));
     const fixture = TestBed.createComponent(AppointmentCardComponent);
     for (const [name, value] of Object.entries(inputs)) {
@@ -73,6 +74,23 @@ describe('AppointmentCardComponent (US-034, US-041)', () => {
     expect(el.textContent).not.toContain('Dr Awa');
     expect(el.textContent).toContain('Clinique');
     expect(el.querySelector('.appointment-card__person')?.textContent).toContain('Patient');
+  });
+
+  it('Given_ProfileLinks_When_Rendered_Then_ThePractitionerAndTheSiteAreLinks', async () => {
+    const el = await render({ appointment: APPOINTMENT, practitionerLink: ['/professionals', 'p1'], siteLink: ['/establishments', 'e1'] });
+
+    const practitioner = el.querySelector('.appointment-card__practitioner a');
+    expect(practitioner?.textContent?.trim()).toBe('Dr Awa');
+    expect(practitioner?.getAttribute('href')).toBe('/professionals/p1');
+    const site = el.querySelector('.appointment-card__site a');
+    expect(site?.textContent?.trim()).toBe('Cabinet Plateau');
+    expect(site?.getAttribute('href')).toBe('/establishments/e1');
+  });
+
+  it('Given_NoProfileLink_When_Rendered_Then_TheNamesStayPlainText', async () => {
+    const el = await render({ appointment: APPOINTMENT });
+
+    expect(el.querySelector('a')).toBeNull();
   });
 
   it('Given_AnAppointmentWithoutDetails_When_Rendered_Then_NoEmptyLineIsShown', async () => {

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { PublicSite } from '@healthy/shared/api';
@@ -32,12 +33,18 @@ function hoursText(hours: PublicSite['openingHours']): string {
  */
 @Component({
   selector: 'hy-site-card',
-  imports: [MatButtonModule, TranslocoPipe, MapComponent],
+  imports: [RouterLink, MatButtonModule, TranslocoPipe, MapComponent],
   template: `
     <article class="site-card">
       <h3 class="site-card__name">{{ site().name }}</h3>
       @if (site().establishmentName; as establishment) {
-        <p class="site-card__establishment">{{ establishment }}</p>
+        <p class="site-card__establishment">
+          @if (establishmentLink() && site().establishmentId) {
+            <a class="site-card__establishment-link" [routerLink]="['/directory/establishments', site().establishmentId]">{{ establishment }}</a>
+          } @else {
+            {{ establishment }}
+          }
+        </p>
       }
       <dl class="site-card__details">
         <div>
@@ -101,6 +108,10 @@ function hoursText(hours: PublicSite['openingHours']): string {
       color: var(--hy-color-text-secondary);
     }
 
+    .site-card__establishment-link {
+      color: var(--hy-color-text-link);
+    }
+
     .site-card__details {
       display: grid;
       gap: var(--hy-space-8);
@@ -139,6 +150,8 @@ export class SiteCardComponent {
   protected readonly reduced = inject(ReducedData);
 
   readonly site = input.required<PublicSite>();
+  /** Le nom de l'établissement mène à sa fiche (fiche d'un praticien) ; faux sur la fiche de l'établissement lui-même. */
+  readonly establishmentLink = input(false);
 
   protected readonly address = computed(() => {
     const site = this.site();

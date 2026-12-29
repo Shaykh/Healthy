@@ -586,6 +586,8 @@ Validations de ce lot : `dotnet build healthy.slnx` 0 erreur (2 avertissements X
 - **Exploitation** : l'interrupteur se pose à la **même valeur** sur `appointment-api` et `directory-api` (compose, recette, RUNBOOKS), sinon la fiche et le créneau se contredisent.
 - **Contrat** : seules les descriptions de `acceptedPaymentMeans` changent ; clients régénérés.
 - **Tests existants modifiés** : `SearchDirectoryQueryTests` (nouveau paramètre d'options des gestionnaires) et la spec `professional-profile` (libellé « En ligne »). Nouveau : `PublicPaymentMeansTests` (7 cas, 3 rouges avec l'ancienne règle).
+- **ANO-17-002** : l'étape 5 du bloc 1 demandait une modification d'acte que le portail pro ne permet pas (liste et ajout seulement). Étape réécrite avec le pourcentage d'acompte de l'établissement ; écran de modification reporté à l'itération 18 (décision de l'utilisateur).
+- **ANO-17-003** (ergonomie, demande de l'utilisateur) : `AppointmentCard` accepte `practitionerLink` et `siteLink` ; le web patient les fournit, le portail pro garde du texte. La fiche du praticien mène à celle de l'établissement. Le détail affiche aussi le nom de l'établissement ; « Mes rendez-vous » n'a que le nom du site, seul porté par le contrat. Tests existants complétés : `appointment-card`, `appointment-detail`, `my-appointments`, `site-card`.
 - **RUNBOOKS** : `"AppliedAt"` ajouté aux droits de rattrapage de `PaymentTransactions` (oubli trouvé en préparant la pile).
 
 ## Limites restantes

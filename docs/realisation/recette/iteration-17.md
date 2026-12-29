@@ -80,10 +80,10 @@ Patients : connexion par code SMS. Professionnels : mot de passe `seed-pro-passw
 | --- | --- | --- |
 | **P1** | Patiente avec une fille (Emma) | `+2250700000001` (Aya Kouassi) ; un paiement réussi (Emma, 20 000 FCFA, établissement 1), un remboursé, un en attente (signalé « ancien » 30 minutes après le premier chargement) |
 | **P2** | Autre patient, sans lien | `+2250700000002` |
-| **A1** | Acte avec acompte | `seed.pro05` (Koffi Assi, établissement 5), « Consultation avec acompte (jeu de recette) », 15 000 FCFA, acompte 5 000 |
-| **A2** | Établissement à pourcentage d'acompte | établissement 2 (30 %), `seed.pro07`, « Consultation de pédiatrie » |
-| **A3** | Établissement **sans paiement sur place** | établissement 4, `seed.pro04`, « Consultation de gynécologie » |
-| **A0** | Acte sans acompte, établissement à 0 % | établissement 1, `seed.pro01`, « Consultation de pédiatrie longue (45 min) », 20 000 FCFA |
+| **A1** | Acte avec acompte | **Koffi Assi** (`seed.pro05`), Polyclinique de Marcory (établissement 5), « Consultation avec acompte (jeu de recette) », 15 000 FCFA, acompte 5 000 |
+| **A2** | Établissement à pourcentage d'acompte | **Awa Coulibaly** (`seed.pro07`), Clinique Les Palmiers (établissement 2, 30 %), « Consultation de pédiatrie » |
+| **A3** | Établissement **sans paiement sur place** | **Mariam Diallo** (`seed.pro04`), Centre médical Deux Plateaux (établissement 4), « Consultation de gynécologie » |
+| **A0** | Acte sans acompte, établissement à 0 % | **Aya Konaté** (`seed.pro01`), Cabinet de pédiatrie Niangon (établissement 1), « Consultation de pédiatrie longue (45 min) », 20 000 FCFA |
 | **F** | `establishment_billing` (établissement 1) | `seed.billing@recette.seneya.local` ; TOTP demandé à la première connexion au portail |
 | **X** | `platform_admin` | `platform-admin` |
 | **S** | `support` | `platform-support` |
@@ -156,13 +156,13 @@ Le déploiement continu n'est pas en place au 28/12/2026 (voir la [note](../impl
 | # | Action | Résultat attendu |
 | --- | --- | --- |
 | 1 | P1, `http://localhost:4201`, fiche d'A1 (recherche « Koffi Assi »), acte avec acompte, un créneau | Avant la réservation : tarif, montant à payer en ligne égal à l'acompte, « acompte retenu en cas d'annulation tardive », délai ; les deux modes, avec la précision que l'acompte ne concerne que le paiement en ligne |
-| 2 | Fiche d'A2, acte sans acompte | Montant = pourcentage du tarif, arrondi au franc supérieur |
+| 2 | Fiche d'A2 (recherche « Awa Coulibaly »), acte sans acompte | Montant = pourcentage du tarif, arrondi au franc supérieur |
 | 3 | A0 : acte sans acompte d'un établissement à 0 % | Montant = tarif entier ; « remboursé même hors délai » |
-| 4 | Fiche d'A3 | « En ligne » seul |
-| 5 | Réserver chez A1, faire modifier l'acompte de l'acte par son praticien (`seed.pro05` au portail `http://localhost:4202`, TOTP demandé : point d'attention 8), rouvrir le rendez-vous | Montant inchangé |
+| 4 | Fiche d'A3 (recherche « Mariam Diallo ») | « En ligne » seul |
+| 5 | Se connecter d'abord au portail `http://localhost:4202` avec `seed.pro02` (administrateur de l'établissement d'A2, TOTP demandé : point d'attention 8). P1 réserve chez A2 avec le paiement en ligne, sans payer (3 600 FCFA). Portail : **Mon établissement**, **Paramètres**, **Modifier les paramètres**, « Acompte (%) » de 30 à 50, **Enregistrer**. Dans les 15 minutes, P1 rouvre son rendez-vous, puis un autre créneau d'A2 | Rendez-vous déjà pris : 3 600 FCFA, inchangé ; nouveau créneau : 6 000 FCFA |
 | 5 bis | Sur A1, web puis application : confirmer **sans choisir** de mode | Message « Choisissez un mode de paiement avant de confirmer. », aucun rendez-vous créé ; sur A3 (mode unique), aucune question |
 | 6 | Désactiver l'interrupteur (point d'attention 1), rouvrir A1 et A3 | A1 : « Paiement sur place » seul, comme à l'itération 16 ; A3 : aucun créneau, message d'indisponibilité |
-| 7 | **Remise en état** : réactiver l'interrupteur, rétablir l'acompte, annuler le rendez-vous de l'étape 5 | Jeu inchangé |
+| 7 | **Remise en état** : réactiver l'interrupteur, remettre « Acompte (%) » à 30 chez A2 (`seed.pro02`), annuler le rendez-vous de l'étape 5 s'il n'a pas expiré | Jeu inchangé |
 
 ### Bloc 2. Paiement réussi et proche (CT-17-001, 002, 004, 010)
 
@@ -278,6 +278,8 @@ Numéros payeurs : point d'attention 2. P1 se connecte par SMS (bloc 0).
 | Anomalie | CT | Constat | Cause | Correction | Statut |
 | --- | --- | --- | --- | --- | --- |
 | ANO-17-001 | CT-17-009 (bloc 1, étape 1) | La fiche d'un praticien annonce « Sur place » seul dans « Moyens de paiement », alors que le créneau propose aussi le paiement en ligne ; un établissement sans paiement sur place n'annonce aucun moyen | Directory déduisait `online` du seul pourcentage d'acompte (règle de l'itération 14) | Même règle que les conditions de réservation, décidée à la lecture (`PublicPaymentMeans`, interrupteur partagé `Booking:OnlinePaymentEnabled`) ; libellé « En ligne » (web, application) ; `PublicPaymentMeansTests` rouge (3 cas) puis vert | Corrigée, à rejouer |
+| ANO-17-002 | CT-17-008 (bloc 1, étape 5) | Étape injouable : le portail pro liste et ajoute des actes, mais ne permet pas d'en modifier le tarif ou l'acompte | Le contrat porte `updateAct`, sans écran correspondant ; étape écrite sans être essayée | Étape réécrite avec le pourcentage d'acompte de l'établissement ; le changement de tarif d'un acte reste prouvé par `OnlinePaymentTests` ; écran de modification reporté à l'itération 18 (décision de l'utilisateur, 29/12/2026) | Cahier corrigé, étape rejouée **OK** (29/12/2026) |
+| ANO-17-003 | CT-17-008 (ergonomie, relevée au bloc 1, étape 5) | Le nom du praticien ou de l'établissement d'un rendez-vous n'est pas un lien vers sa fiche | Carte de rendez-vous en texte seul, sans route de fiche | Web patient : liens dans le détail du rendez-vous, « Mes rendez-vous », la liste d'attente, et de la fiche du praticien vers celle de l'établissement ; portail pro inchangé (texte) ; tests rouges puis verts | Corrigée, à rejouer |
 
 ## Synthèse
 
