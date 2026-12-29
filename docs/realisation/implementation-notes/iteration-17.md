@@ -603,6 +603,7 @@ Validations de ce lot : `dotnet build healthy.slnx` 0 erreur (2 avertissements X
 - La page de paiement par carte du simulateur vise `localhost` en développement (ni émulateur, ni autre poste).
 - Écrans : en-tête du web patient sur trois lignes à 390 pixels, bouton de fermeture du message flottant sous le texte ; rendu et parcours sur téléphone non constatés.
 - `Category=Seed` non exécutée d'un seul tenant après la correction du point d'arrêt 4 (limite de codes SMS).
+- **Reporté à l'itération 18** (décisions de l'utilisateur, 29/12/2026) : écran de modification d'un acte (ANO-17-002) ; « fil de la journée » de l'agenda, web et mobile (ANO-17-005) ; sur l'application Patient, liens vers les fiches du praticien et de l'établissement (ANO-17-003), compteur de notifications non lues, annonce des nouvelles et lues grisées (ANO-17-006).
 - Flux et branche `deploy/recette` non en place ; run `images` de la PR #77 non vérifié.
 - Supervision : l'alerte `success_not_applied` **ne détecte pas** une annulation restée en file morte côté Payment (`payment.appointment.cancelled.v2.dlq`) : le remboursement n'est jamais créé.
 - Fausse alerte possible : confirmation publiée avant la déclaration de la file `payment.appointment.booked` (première mise en service), paiement réussi entre la migration et le démarrage de la nouvelle version, ou message en file morte. La reprise tient pour appliqués les succès antérieurs, sans le vérifier.
