@@ -7,7 +7,7 @@
 #   COVERAGE_ASSEMBLY_PREFIX : surcharge du prefixe d'assemblies (defaut : Healthy.<nom>)
 #   COVERAGE_THRESHOLDS : fichier de seuils (defaut : .github/coverage-thresholds.json)
 #   COVERAGE_FILE_FILTERS : filtres de fichiers de ReportGenerator (defaut : -*Migrations*) ; le job mobile y ajoute le client Kiota genere
-#                           (-*Healthy.Mobile.Core*Api*Generated*), pour que le filtre ne touche pas les solutions back-end
+#                           (-*Healthy.Mobile.Core*Api*Generated*) et le code genere par .NET pour les expressions regulieres (-*RegexGenerator.g.cs), pour que le filtre ne touche pas les solutions back-end
 set -euo pipefail
 
 name="${1:?name}"

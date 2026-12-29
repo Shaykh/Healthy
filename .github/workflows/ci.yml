@@ -336,10 +336,10 @@ jobs:
           dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests
           --collect:"XPlat Code Coverage"
           --results-directory "${{ runner.temp }}/results"
-      # Blocking threshold on the line coverage of Healthy.Mobile.Core (D14); the generated client is excluded from the measure.
+      # Blocking threshold on the line coverage of Healthy.Mobile.Core (D14); the generated code (Kiota client, compiled regular expressions) is excluded from the measure.
       - name: Coverage threshold
         env:
-          COVERAGE_FILE_FILTERS: "-*Migrations*;-*Healthy.Mobile.Core*Api*Generated*"
+          COVERAGE_FILE_FILTERS: "-*Migrations*;-*Healthy.Mobile.Core*Api*Generated*;-*RegexGenerator.g.cs"
         run: bash .github/scripts/check-coverage.sh "Mobile.Core" "${{ runner.temp }}/results" "${{ runner.temp }}/coverage"
       - name: Architecture tests
         run: dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests

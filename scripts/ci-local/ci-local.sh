@@ -141,7 +141,7 @@ if [ "$MOBILE" = 1 ]; then
   rm -rf "$OUT/res-mobile"
   run mobile-core dotnet test Healthy.Mobile/tests/Healthy.Mobile.Core.Tests --collect:"XPlat Code Coverage" --results-directory "$OUT/res-mobile"
   dotnet reportgenerator "-reports:$OUT/res-mobile/**/coverage.cobertura.xml" "-targetdir:$OUT/cov-mobile" "-reporttypes:JsonSummary" \
-    "-assemblyfilters:+Healthy.Mobile.Core*;-*Tests*;-*.Testing" "-filefilters:-*Migrations*;-*Healthy.Mobile.Core*Api*Generated*" > /dev/null 2>&1
+    "-assemblyfilters:+Healthy.Mobile.Core*;-*Tests*;-*.Testing" "-filefilters:-*Migrations*;-*Healthy.Mobile.Core*Api*Generated*;-*RegexGenerator.g.cs" > /dev/null 2>&1
   run mobile-coverage python "$HERE/ci-local-checks.py" coverage .github/coverage-thresholds.json Mobile.Core "$OUT/cov-mobile/Summary.json"
   run mobile-architecture dotnet test Healthy.Mobile/tests/Healthy.Mobile.ArchitectureTests
   run mobile-format dotnet format Healthy.Mobile/Healthy.Mobile.slnx --verify-no-changes
