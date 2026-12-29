@@ -93,3 +93,17 @@
     text-decoration: underline;
   }
 }
+
+/* Téléphone (ANO-17-008) : la navigation prend sa propre ligne, alignée sur le logo, et passe à la ligne au lieu de déborder. */
+@media (max-width: 40rem) {
+  .shell__header {
+    gap: var(--hy-space-4) var(--hy-space-16);
+  }
+
+  .shell__nav {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0 var(--hy-space-16);
+    margin-inline-start: 0;
+  }
+}

@@ -153,7 +153,7 @@
   cursor: pointer;
 }
 
-@media (max-width: 72rem) {
+@media (max-width: 100rem) {
   /* Retour à la ligne entre les outils et la navigation. */
   .shell__header::after {
     content: '';
@@ -167,10 +167,27 @@
   }
 }
 
-/* Téléphone : outils sur une seule ligne, à droite, pour que le menu « Mon compte » s'ouvre dans l'écran ; le libellé reste lu par les lecteurs d'écran. */
+/*
+ * Téléphone (ANO-17-008) : deux lignes, logo et « Mon compte » puis « Menu » et langue, alignées sur les deux bords ; la seconde
+ * touche les liens que « Menu » déplie. Le libellé de la langue reste lu par les lecteurs d'écran.
+ */
 @media (max-width: 40rem) {
+  .shell__header {
+    gap: var(--hy-space-4) var(--hy-space-8);
+  }
+
   .shell__tools {
-    flex-wrap: nowrap;
+    display: contents;
+  }
+
+  hy-user-menu,
+  app-account-menu,
+  .shell__lang {
+    margin-inline-start: auto;
+  }
+
+  .shell__lang {
+    order: 2;
   }
 
   .shell__lang-label {
@@ -187,7 +204,7 @@
 @media (max-width: 40rem) {
   .shell__menu-button {
     display: inline-flex;
-    order: 1;
+    order: 2;
   }
 
   .shell__menu {
