@@ -7,6 +7,7 @@
        x:Class="Healthy.Mobile.Patient.AppShell"
        Shell.FlyoutBehavior="Disabled"
        Shell.BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+       Shell.ForegroundColor="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}"
        Shell.TitleColor="{AppThemeBinding Light={StaticResource HyTextPrimaryLight}, Dark={StaticResource HyTextPrimaryDark}}"
        Shell.TabBarBackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
        Shell.TabBarTitleColor="{AppThemeBinding Light={StaticResource HyPrimaryDefaultLight}, Dark={StaticResource HyPrimaryDefaultDark}}"
