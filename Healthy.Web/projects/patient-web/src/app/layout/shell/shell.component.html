@@ -14,6 +14,10 @@
     <button type="button" class="shell__menu-button" [attr.aria-expanded]="menuOpen()" aria-controls="hy-shell-menu" (click)="toggleMenu()">
       <span aria-hidden="true">☰</span>
       <span>{{ 'shell.menu' | transloco }}</span>
+      @if (unread() > 0) {
+        <span class="shell__badge" aria-hidden="true">{{ unreadBadge() }}</span>
+        <span class="shell__sr-only">{{ 'notifications.unreadCount' | transloco: { count: unread() } }}</span>
+      }
     </button>
     <div id="hy-shell-menu" class="shell__menu" [class.shell__menu--open]="menuOpen()">
       <nav class="shell__directory-nav" [attr.aria-label]="'shell.directoryNavigation' | transloco">
@@ -27,7 +31,13 @@
         <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
           <a routerLink="/rendez-vous" routerLinkActive="shell__link--active">{{ 'shell.nav.appointments' | transloco }}</a>
           <a routerLink="/paiements" routerLinkActive="shell__link--active">{{ 'shell.nav.payments' | transloco }}</a>
-          <a routerLink="/notifications" routerLinkActive="shell__link--active">{{ 'shell.nav.notifications' | transloco }}</a>
+          <a routerLink="/notifications" routerLinkActive="shell__link--active">
+            {{ 'shell.nav.notifications' | transloco }}
+            @if (unread() > 0) {
+              <span class="shell__badge" aria-hidden="true">{{ unreadBadge() }}</span>
+              <span class="shell__sr-only">{{ 'notifications.unreadCount' | transloco: { count: unread() } }}</span>
+            }
+          </a>
         </nav>
       }
     </div>

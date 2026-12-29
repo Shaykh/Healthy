@@ -176,6 +176,9 @@ internal sealed class Store :
         return Task.FromResult(((IReadOnlyList<AppNotification>)mine.Skip((page - 1) * pageSize).Take(pageSize).ToList(), mine.Count));
     }
 
+    public Task<int> CountUnreadAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Applications.Count(a => a.PatientId == patientId && a.ReadAt is null));
+
     public Task<AppNotification?> GetAsync(Guid id, Guid patientId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Applications.FirstOrDefault(a => a.Id == id && a.PatientId == patientId));
 

@@ -165,6 +165,7 @@ Le statut « en attente » (`pending`) du contrat est réservé à une confirmat
 **Couvre** : COM-001 (partiel, sans push), COM-010 · **Politique** : POL-102 · **Contrats** : `listMyNotifications`, `markNotificationRead`
 **Critères d'acceptation**
 - Étant donné un SMS de confirmation envoyé, quand j'ouvre l'application, alors la même information figure dans mes notifications.
+- Étant donné des notifications non lues, quand je suis connecté au web patient, alors leur nombre est affiché dans l'en-tête et une nouvelle notification est annoncée à l'écran ; les notifications lues sont grisées.
 
 ### US-047 à US-059 — Réservées
 

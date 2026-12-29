@@ -606,7 +606,10 @@
     "empty": "Aucune notification.",
     "previous": "Page précédente",
     "next": "Page suivante",
-    "openPayment": "Voir le paiement"
+    "openPayment": "Voir le paiement",
+    "arrivedOne": "Nouvelle notification : {{title}}",
+    "arrivedMany": "{{count}} nouvelles notifications",
+    "unreadCount": "Non lues : {{count}}"
   },
   "preferences": {
     "title": "Préférences de notification",

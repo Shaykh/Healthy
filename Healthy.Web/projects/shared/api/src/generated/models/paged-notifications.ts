@@ -7,4 +7,9 @@ export interface PagedNotifications {
   page: number;
   pageSize: number;
   totalCount: number;
+
+  /**
+   * Notifications non lues du patient, toutes pages confondues (pastille du menu)
+   */
+  unreadCount: number;
 }

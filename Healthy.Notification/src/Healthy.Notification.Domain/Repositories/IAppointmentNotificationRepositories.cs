@@ -69,6 +69,9 @@ public interface IAppNotificationRepository
     /// <summary>Notifications du patient, de la plus récente à la plus ancienne.</summary>
     Task<(IReadOnlyList<AppNotification> Items, int Total)> ListAsync(Guid patientId, int page, int pageSize, CancellationToken cancellationToken = default);
 
+    /// <summary>Nombre de notifications non lues du patient, toutes pages confondues.</summary>
+    Task<int> CountUnreadAsync(Guid patientId, CancellationToken cancellationToken = default);
+
     /// <summary>Lit une notification du patient ; <see langword="null"/> si elle est inconnue ou à un autre.</summary>
     Task<AppNotification?> GetAsync(Guid id, Guid patientId, CancellationToken cancellationToken = default);
 

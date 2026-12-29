@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+import { NotificationWatch } from '../../core/notification-watch';
 import { PatientSession } from '../../core/patient-session';
 import { ShellComponent } from './shell.component';
 
@@ -23,6 +24,7 @@ const EN = {
     deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
     consentsWithdrawn: { title: 'Consent withdrawn', text: 'Only searching is available.', link: 'Manage my consents' },
   },
+  notifications: { unreadCount: 'Unread: {{count}}' },
   breadcrumb: { navAria: 'Breadcrumb', home: 'Home' },
 };
 const FR = {
@@ -39,8 +41,10 @@ describe('ShellComponent', () => {
     complete?: boolean;
     cancelledAt?: string | null;
     withdrawn?: boolean;
+    unread?: number;
   }
 
+  let watch: { unread: ReturnType<typeof signal<number>>; start: ReturnType<typeof vi.fn> };
   let session: { consentsWithdrawn: ReturnType<typeof signal<boolean>>; complete: ReturnType<typeof signal<boolean>>; cancelledAt: ReturnType<typeof signal<string | null>>; ensureLoaded: ReturnType<typeof vi.fn>; dismissCancelled: ReturnType<typeof vi.fn> };
 
   const create = async (options: Options = {}): Promise<HTMLElement> => {
@@ -51,12 +55,14 @@ describe('ShellComponent', () => {
       ensureLoaded: vi.fn(() => Promise.resolve()),
       dismissCancelled: vi.fn(),
     };
+    watch = { unread: signal(options.unread ?? 0), start: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
         provideTestTransloco({ en: EN, fr: FR }),
         { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
         { provide: PatientSession, useValue: session },
+        { provide: NotificationWatch, useValue: watch },
       ],
     });
     TestBed.inject(AuthService).authenticated.set(options.authenticated ?? false);
@@ -153,6 +159,32 @@ describe('ShellComponent', () => {
       ['Preferences', '/preferences'],
       ['Delete my account', '/account-deletion'],
     ]);
+  });
+
+  it('Given_ACompleteRegistration_When_Rendered_Then_NotificationsAreWatched', async () => {
+    await create({ complete: true });
+    expect(watch.start).toHaveBeenCalled();
+  });
+
+  it('Given_NoCompleteRegistration_When_Rendered_Then_NotificationsAreNotWatched', async () => {
+    await create({ authenticated: true });
+    expect(watch.start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [3, '3'],
+    [120, '99+'],
+  ])('Given_UnreadNotifications_When_Rendered_Then_TheirNumberIsOnTheLinkAndTheMenuButton (%i)', async (unread, badge) => {
+    const el = await create({ complete: true, unread });
+
+    for (const selector of ['a[href="/notifications"]', 'button.shell__menu-button']) {
+      expect(el.querySelector(`${selector} .shell__badge`)?.textContent).toBe(badge);
+      expect(el.querySelector(`${selector} .shell__sr-only`)?.textContent).toBe(`Unread: ${unread}`);
+    }
+  });
+
+  it('Given_NothingUnread_When_Rendered_Then_NoBadge', async () => {
+    expect((await create({ complete: true })).querySelector('.shell__badge')).toBeNull();
   });
 
   it('Given_ASignedInPatient_When_Rendered_Then_TheAccountMenuReplacesTheSignInButton', async () => {

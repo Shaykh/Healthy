@@ -13,11 +13,12 @@ public sealed class ListMyNotificationsQueryHandler(ICurrentUser user, IAppNotif
     public async Task<Result<PagedAppNotificationsResponse>> HandleAsync(ListMyNotificationsQuery query, CancellationToken cancellationToken)
     {
         if (user.PatientId is not { } patientId)
-            return Result.Success(new PagedAppNotificationsResponse([], query.Page, query.PageSize, 0));
+            return Result.Success(new PagedAppNotificationsResponse([], query.Page, query.PageSize, 0, 0));
 
         var (items, total) = await notifications.ListAsync(patientId, query.Page, query.PageSize, cancellationToken);
+        var unread = await notifications.CountUnreadAsync(patientId, cancellationToken);
         return Result.Success(new PagedAppNotificationsResponse(
             [.. items.Select(n => new AppNotificationResponse(n.Id, n.Title, n.Body, n.Kind, n.AppointmentId, n.WaitlistOfferId, n.OccurredAt, n.ReadAt))],
-            query.Page, query.PageSize, total));
+            query.Page, query.PageSize, total, unread));
     }
 }

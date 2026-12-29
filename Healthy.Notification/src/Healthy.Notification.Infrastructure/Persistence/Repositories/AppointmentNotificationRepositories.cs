@@ -118,6 +118,9 @@ public sealed class AppNotificationRepository(NotificationDbContext context) : I
         return (items, total);
     }
 
+    public Task<int> CountUnreadAsync(Guid patientId, CancellationToken cancellationToken = default) =>
+        context.AppNotifications.CountAsync(n => n.PatientId == patientId && n.ReadAt == null, cancellationToken);
+
     public Task<AppNotification?> GetAsync(Guid id, Guid patientId, CancellationToken cancellationToken = default) =>
         context.AppNotifications.FirstOrDefaultAsync(n => n.Id == id && n.PatientId == patientId, cancellationToken);
 

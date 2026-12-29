@@ -28,6 +28,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public int? PageSize { get; set; }
         /// <summary>The totalCount property</summary>
         public int? TotalCount { get; set; }
+        /// <summary>Notifications non lues du patient, toutes pages confondues (pastille du menu)</summary>
+        public int? UnreadCount { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedNotifications"/> and sets the default values.
         /// </summary>
@@ -57,6 +59,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "page", n => { Page = n.GetIntValue(); } },
                 { "pageSize", n => { PageSize = n.GetIntValue(); } },
                 { "totalCount", n => { TotalCount = n.GetIntValue(); } },
+                { "unreadCount", n => { UnreadCount = n.GetIntValue(); } },
             };
         }
         /// <summary>
@@ -70,6 +73,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteIntValue("page", Page);
             writer.WriteIntValue("pageSize", PageSize);
             writer.WriteIntValue("totalCount", TotalCount);
+            writer.WriteIntValue("unreadCount", UnreadCount);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

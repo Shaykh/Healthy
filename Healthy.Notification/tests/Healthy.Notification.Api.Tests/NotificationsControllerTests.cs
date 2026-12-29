@@ -23,7 +23,7 @@ public sealed class NotificationsControllerTests
     [Fact]
     public async Task List_WhenSucceeding_ReturnsThePage()
     {
-        var page = new PagedAppNotificationsResponse([], 2, 5, 0);
+        var page = new PagedAppNotificationsResponse([], 2, 5, 0, 0);
         var handler = new Mock<IQueryHandler<ListMyNotificationsQuery, Result<PagedAppNotificationsResponse>>>();
         handler.Setup(h => h.HandleAsync(new ListMyNotificationsQuery(2, 5), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success(page));
 

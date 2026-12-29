@@ -111,6 +111,30 @@
   }
 }
 
+/* Nombre de notifications non lues (ANO-17-006) ; sur le bouton « Menu » aussi, où le lien est replié. */
+.shell__badge {
+  display: inline-block;
+  min-inline-size: 1.5rem;
+  margin-inline-start: var(--hy-space-8);
+  padding: 0 var(--hy-space-4);
+  border-radius: 0.75rem;
+  background: var(--hy-color-primary-default);
+  color: var(--hy-color-text-on-primary);
+  font-size: 0.8125rem;
+  font-weight: var(--hy-font-weight-bold);
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.shell__sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .shell__menu {
   display: contents;
 }

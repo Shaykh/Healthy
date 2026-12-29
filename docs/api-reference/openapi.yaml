@@ -5929,11 +5929,16 @@ components:
           type: integer
         totalCount:
           type: integer
+        unreadCount:
+          type: integer
+          minimum: 0
+          description: 'Notifications non lues du patient, toutes pages confondues (pastille du menu)'
       required:
       - items
       - page
       - pageSize
       - totalCount
+      - unreadCount
     NotificationPreferences:
       type: object
       description: 'Préférences non obligatoires (RG-049, D2) : les SMS de confirmation, d''annulation et de déplacement ne sont pas des préférences ; `push` est hors MVP (phase 2)'
