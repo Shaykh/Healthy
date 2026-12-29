@@ -9,6 +9,7 @@ public sealed class PaymentMetrics : IDisposable
 
     private readonly Meter _meter = new(MeterName);
     private int _stalePending;
+    private int _successNotApplied;
 
     public PaymentMetrics()
     {
@@ -21,6 +22,8 @@ public sealed class PaymentMetrics : IDisposable
         WebhookRejected = _meter.CreateCounter<long>("healthy.payment.webhook_rejected", description: "Notifications rejected.");
         VerificationMismatch = _meter.CreateCounter<long>("healthy.payment.verification_mismatch", description: "Provider answers not matching the payment.");
         _meter.CreateObservableGauge("healthy.payment.pending_stale", () => Volatile.Read(ref _stalePending), description: "Payments open for more than 30 minutes.");
+        _meter.CreateObservableGauge(
+            "healthy.payment.success_not_applied", () => Volatile.Read(ref _successNotApplied), description: "Collected payments neither applied nor fully refunded.");
     }
 
     public Meter Meter => _meter;
@@ -42,6 +45,8 @@ public sealed class PaymentMetrics : IDisposable
     public Counter<long> VerificationMismatch { get; }
 
     public void SetStalePending(int count) => Volatile.Write(ref _stalePending, count);
+
+    public void SetSuccessNotApplied(int count) => Volatile.Write(ref _successNotApplied, count);
 
     public void Dispose() => _meter.Dispose();
 }

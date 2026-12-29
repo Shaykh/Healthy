@@ -9,6 +9,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddSharedApiDefaults("Payment API");
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration, builder.Environment);
+builder.Services.AddPaymentIdempotencyFingerprintKey();
 builder.Services.AddApiHealthChecks(builder.Configuration);
 
 var app = builder.Build();

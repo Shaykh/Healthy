@@ -118,6 +118,56 @@ public sealed class IdempotencyFilterTests
         return new Host { App = app, Client = new HttpClient { BaseAddress = new Uri(address) }, State = state, Time = time };
     }
 
+    /// <summary>Magasin qui retient les empreintes présentées, sans rien mémoriser d'autre.</summary>
+    private sealed class FingerprintRecorder : IIdempotencyStore
+    {
+        public List<string> Fingerprints { get; } = [];
+
+        public Task<IdempotencyReservation> TryReserveAsync(string key, string fingerprint, TimeSpan reservationTtl, CancellationToken cancellationToken = default)
+        {
+            Fingerprints.Add(fingerprint);
+            return Task.FromResult(new IdempotencyReservation(IdempotencyOutcome.Reserved, "token"));
+        }
+
+        public Task CompleteAsync(string key, string token, IdempotentResponse response, TimeSpan retention, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task ReleaseAsync(string key, string token, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private static async Task<string> FingerprintWithAsync(byte[]? fingerprintKey)
+    {
+        var recorder = new FingerprintRecorder();
+        await using var host = await StartAsync(configureServices: services =>
+        {
+            services.AddSingleton<IIdempotencyStore>(recorder);
+            services.PostConfigure<IdempotencyOptions>(options => options.FingerprintKey = fingerprintKey);
+        });
+        await host.Client.SendAsync(Post(NewKey(), new OrderRequest("ok", "+2250700000000")));
+        return recorder.Fingerprints.ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task Given_AFingerprintKey_When_TheSameBodyIsSent_Then_TheFingerprintDependsOnTheKey()
+    {
+        var first = await FingerprintWithAsync("first-secret"u8.ToArray());
+        var again = await FingerprintWithAsync("first-secret"u8.ToArray());
+        var other = await FingerprintWithAsync("other-secret"u8.ToArray());
+        var unkeyed = await FingerprintWithAsync(null);
+
+        again.ShouldBe(first);
+        other.ShouldNotBe(first);
+        unkeyed.ShouldNotBe(first);
+    }
+
+    [Fact]
+    public async Task Given_NoFingerprintKey_When_ABodyIsSent_Then_TheFingerprintIsItsSha256()
+    {
+        var body = JsonSerializer.Serialize(new OrderRequest("ok", "+2250700000000"));
+
+        (await FingerprintWithAsync(null)).ShouldBe(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(body))));
+    }
+
     private static HttpRequestMessage Post(string? key, object body, string user = "alice", string route = Route, Guid? establishmentId = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, route)

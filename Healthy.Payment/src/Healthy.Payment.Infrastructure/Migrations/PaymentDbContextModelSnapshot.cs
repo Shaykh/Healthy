@@ -112,6 +112,9 @@ namespace Healthy.Payment.Infrastructure.Migrations
                     b.Property<int>("AmountXof")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("AppliedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("AppointmentCode")
                         .IsRequired()
                         .HasMaxLength(32)

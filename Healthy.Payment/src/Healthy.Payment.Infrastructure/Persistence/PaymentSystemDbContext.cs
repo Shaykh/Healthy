@@ -23,6 +23,7 @@ public sealed class PlatformPaymentRow
     public DateTime CreatedAt { get; init; }
     public DateTime? CompletedAt { get; init; }
     public DateTime? UnappliedAt { get; init; }
+    public DateTime? AppliedAt { get; init; }
 }
 
 /// <summary>Ligne de la vue <c>platform_refunds</c> : sans le motif saisi.</summary>

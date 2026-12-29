@@ -45,7 +45,7 @@ public sealed class PaymentHoldExpiryService(
                     await recalculator.TryRecomputeAsync(professionalId, cancellationToken);
                 }
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 // Le rendez-vous reste en attente : la passe suivante le reprend.
                 logger.LogError(exception, "Payment hold of appointment {AppointmentId} could not be expired", hold.AppointmentId);

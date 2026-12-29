@@ -11,7 +11,9 @@ namespace Healthy.Payment.Application.Services;
 public interface IPaymentSettlement
 {
     /// <summary>Vérifie une transaction auprès de l'agrégateur (hors transaction de base) et applique le résultat sous verrou.</summary>
-    Task CheckAsync(PaymentKey key, TransitionSource source, string? notificationHash, CancellationToken cancellationToken = default);
+    /// <param name="notifiedReference">Référence d'agrégateur d'une notification signée, utilisée seulement quand la transaction n'en a pas.</param>
+    Task CheckAsync(
+        PaymentKey key, TransitionSource source, string? notificationHash, string? notifiedReference = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -30,7 +32,8 @@ public sealed class PaymentSettlement(
     TimeProvider clock,
     ILogger<PaymentSettlement> logger) : IPaymentSettlement
 {
-    public async Task CheckAsync(PaymentKey key, TransitionSource source, string? notificationHash, CancellationToken cancellationToken = default)
+    public async Task CheckAsync(
+        PaymentKey key, TransitionSource source, string? notificationHash, string? notifiedReference = null, CancellationToken cancellationToken = default)
     {
         using var scope = context.Use(key.EstablishmentId);
 
@@ -38,10 +41,15 @@ public sealed class PaymentSettlement(
         if (snapshot is null || snapshot.Status is PaymentStatus.Succeeded or PaymentStatus.Refunded || snapshot.Status == PaymentStatus.Failed && snapshot.UnappliedAt is not null)
             return;
 
+        var usesNotifiedReference = snapshot.ProviderReference is null && notifiedReference is not null;
         ProviderPaymentStatus status;
         try
         {
-            status = await provider.GetStatusAsync(new ProviderPaymentLookup(snapshot.Id, snapshot.ProviderReference), cancellationToken);
+            status = await provider.GetStatusAsync(
+                new ProviderPaymentLookup(snapshot.Id, snapshot.ProviderReference ?? notifiedReference), cancellationToken);
+            // Une référence reçue d'une notification n'est ni rattachée ni prise pour un échec sans la référence marchande de cette transaction.
+            if (usesNotifiedReference && status.State is ProviderState.Pending or ProviderState.Failed && status.MerchantReference != snapshot.Id)
+                status = new ProviderPaymentStatus(ProviderState.Pending);
         }
         catch (ProviderUnavailableException ex)
         {

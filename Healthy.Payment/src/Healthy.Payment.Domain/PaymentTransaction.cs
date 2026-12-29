@@ -60,6 +60,9 @@ public sealed class PaymentTransaction : IEstablishmentScoped, IPatientScoped
     /// <summary>Succès que le rendez-vous n'a pas pu appliquer (paiement tardif, rendez-vous annulé) : signalé tant que son remboursement n'a pas abouti.</summary>
     public DateTime? UnappliedAt { get; private set; }
 
+    /// <summary>Instant où le rendez-vous a été confirmé par ce paiement (<c>appointment.booked</c>) ; un succès resté sans lui est signalé en supervision.</summary>
+    public DateTime? AppliedAt { get; private set; }
+
     public IReadOnlyCollection<PaymentEvent> Events => _events;
 
     public bool IsOpen => Status is PaymentStatus.Initiated or PaymentStatus.Pending;
@@ -147,6 +150,14 @@ public sealed class PaymentTransaction : IEstablishmentScoped, IPatientScoped
         UnappliedAt ??= now;
     }
 
+    /// <summary>Le rendez-vous a été confirmé par ce paiement ; un rejeu garde le premier instant.</summary>
+    public void MarkApplied(DateTime now)
+    {
+        if (!WasCollected)
+            throw new InvalidOperationException($"A payment in status {Status} cannot be applied to its appointment.");
+        AppliedAt ??= now;
+    }
+
     /// <summary>
     /// Remboursement abouti : cumulé ; <c>refunded</c> seulement quand le total est atteint (A2). Une transaction échouée au succès tardif reste <c>failed</c>.
     /// </summary>
@@ -159,8 +170,12 @@ public sealed class PaymentTransaction : IEstablishmentScoped, IPatientScoped
             throw new InvalidOperationException("The refunded amount cannot exceed the paid amount.");
 
         RefundedAmountXof += amountXof;
-        if (Status != PaymentStatus.Succeeded)
+        if (Status == PaymentStatus.Failed)
+        {
+            // Succès tardif remboursé (RG-069) : journalisé, le statut reste failed.
+            Record(PaymentEventKind.Transition, PaymentStatus.Failed, PaymentStatus.Failed, source, now, null);
             return;
+        }
 
         if (RefundedAmountXof == AmountXof)
             Move(PaymentStatus.Refunded, source, now, null);

@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentReconciliation, PaymentReconciliation>();
         services.AddScoped<IRefundFollowUp, RefundFollowUp>();
 
+        services.AddScoped<IIntegrationEventHandler<AppointmentBookedIntegrationEvent>, AppointmentBookedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentPaymentRequestedIntegrationEvent>, AppointmentPaymentRequestedIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentCancelledV2IntegrationEvent>, AppointmentCancelledIntegrationEventHandler>();
         services.AddScoped<IIntegrationEventHandler<AppointmentPaymentUnappliedIntegrationEvent>, AppointmentPaymentUnappliedIntegrationEventHandler>();

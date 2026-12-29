@@ -57,6 +57,40 @@ public sealed class PaymentHoldExpiryHostedServiceTests
     }
 
     [Fact]
+    public async Task Given_ATimeoutOnOneHold_When_RunningOnce_Then_TheNextOnesAreStillExpired()
+    {
+        var appointments = new Mock<IAppointmentRepository>();
+        appointments.Setup(a => a.ListExpiredHoldsAsync(Now.UtcDateTime, PaymentHoldExpiryService.BatchSize, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([(Guid.NewGuid(), Guid.NewGuid()), (Guid.NewGuid(), Guid.NewGuid())]);
+        var gate = new Mock<IPaymentHoldGate>();
+        gate.SetupSequence(g => g.RunAsync(It.IsAny<Func<CancellationToken, Task<Guid?>>>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TaskCanceledException("HTTP timeout"))
+            .ReturnsAsync(Guid.NewGuid());
+        var service = new PaymentHoldExpiryHostedService(Build(appointments, gate.Object).GetRequiredService<IServiceScopeFactory>(), NullLogger<PaymentHoldExpiryHostedService>.Instance);
+
+        (await service.RunOnceAsync(CancellationToken.None)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Given_APassCancelledWithoutHostShutdown_When_Started_Then_TheFailureIsLoggedAndTheServiceKeepsRunning()
+    {
+        var appointments = new Mock<IAppointmentRepository>();
+        appointments.Setup(a => a.ListExpiredHoldsAsync(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TaskCanceledException("HTTP timeout"));
+        var logged = new TaskCompletionSource();
+        var logger = new Mock<ILogger<PaymentHoldExpiryHostedService>>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        logger.Setup(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<TaskCanceledException>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()))
+            .Callback(() => logged.TrySetResult());
+        var service = new PaymentHoldExpiryHostedService(Build(appointments, Mock.Of<IPaymentHoldGate>()).GetRequiredService<IServiceScopeFactory>(), logger.Object);
+
+        await service.StartAsync(CancellationToken.None);
+        await logged.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        service.ExecuteTask!.IsCompleted.ShouldBeFalse();
+        await service.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
     public async Task Given_APassThatFails_When_Started_Then_TheFailureIsLoggedAndTheServiceStopsCleanly()
     {
         var appointments = new Mock<IAppointmentRepository>();

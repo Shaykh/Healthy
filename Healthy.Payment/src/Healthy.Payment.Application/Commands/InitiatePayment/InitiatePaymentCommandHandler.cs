@@ -33,6 +33,9 @@ public sealed class InitiatePaymentCommandHandler(
     TimeProvider clock,
     ILogger<InitiatePaymentCommandHandler> logger) : ICommandHandler<InitiatePaymentCommand, Result<PaymentResponse>>
 {
+    /// <summary>Délai de chacune des deux étapes de la soumission (réponse de l'agrégateur, puis son enregistrement), indépendant de la requête.</summary>
+    private static readonly TimeSpan SubmissionTimeout = TimeSpan.FromSeconds(30);
+
     public async Task<Result<PaymentResponse>> HandleAsync(InitiatePaymentCommand command, CancellationToken cancellationToken)
     {
         if (user.PatientId is null)
@@ -81,28 +84,37 @@ public sealed class InitiatePaymentCommandHandler(
             return Fail(created.Error);
 
         metrics.Initiated.Add(1);
-        await SubmitAsync(created.Value, command.AppointmentId, phone, cancellationToken);
+        await SubmitAsync(created.Value, command.AppointmentId, phone);
 
         var result = await payments.GetAsync(created.Value, cancellationToken);
         var related = await refunds.ListByPaymentsAsync([created.Value], cancellationToken);
         return Result.Success(result!.ToResponse(related, PaymentAudience.Patient));
     }
 
-    private async Task SubmitAsync(Guid paymentId, Guid appointmentId, string? phone, CancellationToken cancellationToken)
+    /// <summary>
+    /// Une fois la transaction <c>initiated</c> validée, la soumission ne dépend plus de la requête : un client déconnecté ne doit pas faire perdre la référence
+    /// d'un paiement accepté. Sans réponse dans le délai, la transaction reste <c>initiated</c> et le rattrapage la vérifie.
+    /// </summary>
+    private async Task SubmitAsync(Guid paymentId, Guid appointmentId, string? phone)
     {
-        var snapshot = (await payments.GetAsync(paymentId, cancellationToken))!;
         ProviderInitiation initiation;
-        try
+        using (var call = new CancellationTokenSource(SubmissionTimeout, clock))
         {
-            initiation = await provider.InitiateAsync(
-                new ProviderInitiationRequest(snapshot.Id, snapshot.AmountXof, snapshot.Channel, phone, snapshot.CreatedAt), cancellationToken);
-        }
-        catch (ProviderUnavailableException ex)
-        {
-            logger.LogWarning(ex, "The payment provider is unavailable; payment {PaymentId} stays initiated.", paymentId);
-            return;
+            try
+            {
+                var snapshot = (await payments.GetAsync(paymentId, call.Token))!;
+                initiation = await provider.InitiateAsync(
+                    new ProviderInitiationRequest(snapshot.Id, snapshot.AmountXof, snapshot.Channel, phone, snapshot.CreatedAt), call.Token);
+            }
+            catch (Exception ex) when (ex is ProviderUnavailableException or OperationCanceledException)
+            {
+                logger.LogWarning(ex, "The payment provider is unavailable; payment {PaymentId} stays initiated.", paymentId);
+                return;
+            }
         }
 
+        // Délai propre : une réponse arrivée au bout du premier doit encore pouvoir être enregistrée.
+        using var recording = new CancellationTokenSource(SubmissionTimeout, clock);
         await runner.RunAsync(appointmentId, async ct =>
         {
             var payment = await payments.GetAsync(paymentId, ct);
@@ -133,7 +145,7 @@ public sealed class InitiatePaymentCommandHandler(
             metrics.Failed.Add(1);
             await outbox.EnqueueAsync("payment.failed", PaymentSettlement.FailedEvent(payment), ct);
             return true;
-        }, cancellationToken);
+        }, recording.Token);
     }
 
     private bool IsAllowedRedirect(string url) =>

@@ -61,6 +61,24 @@ public class PaymentTransactionTests
     }
 
     [Fact]
+    public void Given_LateSuccess_When_ItsRefundSucceeds_Then_AJournalEntryIsWrittenAndTheStatusStaysFailed()
+    {
+        var payment = NewPayment();
+        payment.Fail(PaymentFailureReason.ProviderError, TransitionSource.Polling, Now);
+        payment.RecordLateSuccess("ref", TransitionSource.Webhook, Now.AddMinutes(1));
+
+        payment.ApplyRefund(10_000, TransitionSource.Event, Now.AddMinutes(2));
+
+        payment.Status.ShouldBe(PaymentStatus.Failed);
+        var entry = payment.Events.Last();
+        entry.Kind.ShouldBe(PaymentEventKind.Transition);
+        entry.FromStatus.ShouldBe(PaymentStatus.Failed);
+        entry.ToStatus.ShouldBe(PaymentStatus.Failed);
+        entry.Source.ShouldBe(TransitionSource.Event);
+        entry.OccurredAt.ShouldBe(Now.AddMinutes(2));
+    }
+
+    [Fact]
     public void Given_SucceededPayment_When_RefundedPartlyThenFully_Then_RefundedOnlyAtTheTotal()
     {
         var payment = Succeeded();

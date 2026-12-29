@@ -47,7 +47,7 @@ public sealed class RefundFollowUp(
             {
                 await ProcessAsync(key, cancellationToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "Follow-up of refund {RefundId} failed; it will be retried.", key.RefundId);
             }

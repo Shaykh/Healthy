@@ -18,6 +18,12 @@ public sealed class IdempotencyOptions
     /// <summary>Durée de conservation de la réponse d'une requête terminée (heures). Défaut : 24.</summary>
     public int ResponseRetentionHours { get; set; } = 24;
 
+    /// <summary>
+    /// Clé facultative de l'empreinte du corps. Absente : SHA-256 du corps. Présente : HMAC-SHA256, pour qu'une empreinte conservée ne permette pas de
+    /// retrouver par essais une valeur du corps (un numéro de téléphone). Posée par le service à partir d'un secret, jamais journalisée.
+    /// </summary>
+    public byte[]? FingerprintKey { get; set; }
+
     /// <summary>Durée de réservation sous forme de <see cref="TimeSpan"/>.</summary>
     public TimeSpan ReservationTtl => TimeSpan.FromSeconds(ReservationTtlSeconds);
 

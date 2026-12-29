@@ -24,7 +24,7 @@ public sealed class PaymentHoldExpiryHostedService(IServiceScopeFactory scopeFac
             {
                 await RunOnceAsync(stoppingToken);
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
             {
                 logger.LogWarning(exception, "The payment hold expiry task failed; it will run again at the next period.");
             }

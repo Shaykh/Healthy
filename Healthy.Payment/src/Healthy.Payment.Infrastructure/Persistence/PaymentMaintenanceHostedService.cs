@@ -17,24 +17,33 @@ public sealed class PaymentMaintenanceHostedService(
             while (await timer.WaitForNextTickAsync(stoppingToken))
                 await RunOnceAsync(stoppingToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // Arrêt de l'hôte.
         }
     }
 
+    /// <summary>Une passe : les deux traitements sont isolés, l'échec de l'un (délai HTTP dépassé compris) n'empêche pas l'autre ; seul l'arrêt de l'hôte interrompt.</summary>
     public async Task RunOnceAsync(CancellationToken cancellationToken)
     {
         try
         {
-            await using (var scope = scopes.CreateAsyncScope())
-                await scope.ServiceProvider.GetRequiredService<IPaymentReconciliation>().RunAsync(cancellationToken);
-            await using (var scope = scopes.CreateAsyncScope())
-                await scope.ServiceProvider.GetRequiredService<IRefundFollowUp>().RunAsync(cancellationToken);
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IPaymentReconciliation>().RunAsync(cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            logger.LogError(ex, "The payment maintenance run failed; it will run again.");
+            logger.LogError(ex, "The payment reconciliation run failed; it will run again.");
+        }
+
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IRefundFollowUp>().RunAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(ex, "The refund follow-up run failed; it will run again.");
         }
     }
 }

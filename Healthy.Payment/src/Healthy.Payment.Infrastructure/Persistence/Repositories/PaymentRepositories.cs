@@ -30,6 +30,10 @@ internal sealed class PaymentRepository(PaymentDbContext context) : IPaymentRepo
             .Where(p => (p.PatientId == patientId || p.BookedByPatientId == patientId) && (p.PayerPhoneMasked != null || p.RedirectUrl != null))
             .Select(p => new PaymentKey(p.Id, p.EstablishmentId, p.AppointmentId)).ToListAsync(cancellationToken);
 
+    public Task<int> CountSuccessNotAppliedAsync(DateTime succeededBefore, CancellationToken cancellationToken = default) =>
+        Payments.CountAsync(p => p.RefundedAmountXof < p.AmountXof
+            && (p.UnappliedAt != null || p.Status == PaymentStatus.Succeeded && p.AppliedAt == null && p.CompletedAt < succeededBefore), cancellationToken);
+
     public Task<int> CountOpenOlderThanAsync(DateTime limit, CancellationToken cancellationToken = default) =>
         Payments.CountAsync(p => Open.Contains(p.Status) && p.CreatedAt < limit, cancellationToken);
 

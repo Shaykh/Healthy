@@ -178,6 +178,19 @@ public sealed class PaymentHost : IAsyncDisposable
         return appointment;
     }
 
+    /// <summary>Annonce la confirmation d'un rendez-vous, comme Appointment après <c>payment.succeeded</c>.</summary>
+    public Task BookedAsync(Guid establishment, Guid appointment, Guid patient, string paymentMode = "online") =>
+        ConsumeAsync(new AppointmentBookedIntegrationEvent
+        {
+            EstablishmentId = establishment,
+            AppointmentId = appointment,
+            Code = "RDV-BOOKED",
+            PatientId = patient,
+            BookedByPatientId = patient,
+            PaymentMode = paymentMode,
+            AmountXof = 10_000
+        });
+
     public Task CancelAsync(Guid establishment, Guid appointment, Guid patient, bool refundEligible = true) =>
         ConsumeAsync(new AppointmentCancelledV2IntegrationEvent
         {

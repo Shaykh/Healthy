@@ -40,11 +40,13 @@ public sealed class PaymentApiTests(PostgreSqlFixture postgres) : IAsyncLifetime
 
     private Task<JsonElement> GetAsync(Caller caller, Guid id) => _host.ReadAsync(caller, $"/api/v1/payments/{id}");
 
+    /// <summary>Paiement réussi et rendez-vous confirmé, comme dans la chaîne réelle.</summary>
     private async Task<JsonElement> SucceededPaymentAsync()
     {
-        var (_, payment) = await InitiateAsync();
+        var (appointment, payment) = await InitiateAsync();
         _host.Clock.Advance(TimeSpan.FromSeconds(10));
         (await _host.NotifyAsync(Reference(payment))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await _host.BookedAsync(_establishment, appointment, _patient);
         return await GetAsync(Caller.PatientOf(_patient), IdOf(payment));
     }
 

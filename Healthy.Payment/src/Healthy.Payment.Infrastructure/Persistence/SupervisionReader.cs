@@ -31,6 +31,7 @@ internal sealed class SupervisionReader(PaymentSystemDbContext context) : ISuper
 
         var stale = now - RetrySchedule.StaleAfter;
         var staleRefund = now - RetrySchedule.RefundStaleAfter;
+        var notAppliedBefore = now - RetrySchedule.SuccessNotAppliedAfter;
         query = filter.Alert switch
         {
             PaymentAlert.PendingTooLong => query.Where(p => (p.Status == "initiated" || p.Status == "pending") && p.CreatedAt < stale),
@@ -39,7 +40,8 @@ internal sealed class SupervisionReader(PaymentSystemDbContext context) : ISuper
                 && (context.Refunds.Where(s => s.PaymentId == p.Id && s.Status == "succeeded" && s.CreatedAt >= f.CompletedAt).Sum(s => (int?)s.AmountXof) ?? 0) < f.AmountXof)),
             PaymentAlert.RefundPendingTooLong => query.Where(p => context.Refunds.Any(r => r.PaymentId == p.Id
                 && (r.Status == "requested" || r.Status == "pending") && r.CreatedAt <= staleRefund)),
-            PaymentAlert.SuccessNotApplied => query.Where(p => p.UnappliedAt != null && p.RefundedAmountXof < p.AmountXof),
+            PaymentAlert.SuccessNotApplied => query.Where(p => p.RefundedAmountXof < p.AmountXof
+                && (p.UnappliedAt != null || p.Status == "succeeded" && p.AppliedAt == null && p.CompletedAt < notAppliedBefore)),
             _ => query
         };
 
@@ -85,7 +87,8 @@ internal sealed class SupervisionReader(PaymentSystemDbContext context) : ISuper
             var owed = row.RefundedAmountXof < row.AmountXof;
             if (owed && own.Any(f => f.Status == RefundStatus.Failed && IsUnresolved(f, own)))
                 alerts.Add(PaymentAlert.RefundFailed);
-            if (owed && row.UnappliedAt is not null)
+            var neverApplied = status == PaymentStatus.Succeeded && row.AppliedAt is null && row.CompletedAt < now - RetrySchedule.SuccessNotAppliedAfter;
+            if (owed && (row.UnappliedAt is not null || neverApplied))
                 alerts.Add(PaymentAlert.SuccessNotApplied);
             if (own.Any(r => r.Status is RefundStatus.Requested or RefundStatus.Pending && r.CreatedAt <= now - RetrySchedule.RefundStaleAfter))
                 alerts.Add(PaymentAlert.RefundPendingTooLong);

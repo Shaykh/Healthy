@@ -30,6 +30,9 @@ public interface IPaymentRepository
     /// <summary>Transactions qui portent une donnée directe d'un patient supprimé (lecture sous portée système).</summary>
     Task<IReadOnlyList<PaymentKey>> ListByPayerAsync(Guid patientId, CancellationToken cancellationToken = default);
 
+    /// <summary>Paiements encaissés non appliqués et pas entièrement remboursés : annoncés non appliqués, ou réussis avant <paramref name="succeededBefore"/> sans confirmation du rendez-vous.</summary>
+    Task<int> CountSuccessNotAppliedAsync(DateTime succeededBefore, CancellationToken cancellationToken = default);
+
     Task<int> CountOpenOlderThanAsync(DateTime limit, CancellationToken cancellationToken = default);
 
     Task<(IReadOnlyList<PaymentTransaction> Items, int Total)> ListAsync(PaymentFilter filter, int page, int pageSize, CancellationToken cancellationToken = default);

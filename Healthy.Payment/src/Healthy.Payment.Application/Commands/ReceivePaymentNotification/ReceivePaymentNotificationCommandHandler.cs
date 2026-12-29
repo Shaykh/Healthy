@@ -36,7 +36,8 @@ public sealed class ReceivePaymentNotificationCommandHandler(
             key = await payments.FindKeyAsync(verification.ProviderReference!, verification.MerchantReference, cancellationToken);
 
         if (key is not null)
-            await settlement.CheckAsync(key, TransitionSource.Webhook, Convert.ToHexStringLower(SHA256.HashData(command.Body)), cancellationToken);
+            await settlement.CheckAsync(
+                key, TransitionSource.Webhook, Convert.ToHexStringLower(SHA256.HashData(command.Body)), verification.ProviderReference, cancellationToken);
 
         return Result.Success();
     }

@@ -847,7 +847,7 @@ paths:
       operationId: listPlatformPayments
       summary: Superviser les paiements de la plateforme (statuts, alertes)
       description: |-
-        Paiements de toute la plateforme avec leurs alertes, lus par des vues en lecture seule **sans nom de patient** (US-069, D15). Alertes : `pending_too_long` (en attente depuis plus de 30 minutes, RG-070), `refund_failed` (remboursement en échec après trois essais, tant que sa part n'est pas remboursée par une demande ultérieure aboutie), `success_not_applied` (paiement encaissé que le rendez-vous n'a pas pu appliquer, tant qu'il n'est pas remboursé en totalité), `refund_pending_too_long` (remboursement encore `requested` ou `pending` 24 heures après sa création). Les transitions se lisent au détail (`getPlatformPayment`). Ni `redirectUrl` ni motif de remboursement. Refus `400` `payment.invalid_query`.
+        Paiements de toute la plateforme avec leurs alertes, lus par des vues en lecture seule **sans nom de patient** (US-069, D15). Alertes : `pending_too_long` (en attente depuis plus de 30 minutes, RG-070), `refund_failed` (remboursement en échec après trois essais, tant que sa part n'est pas remboursée par une demande ultérieure aboutie), `success_not_applied` (paiement encaissé que le rendez-vous n'a pas pu appliquer, ou réussi depuis plus de 15 minutes sans confirmation du rendez-vous, tant qu'il n'est pas remboursé en totalité), `refund_pending_too_long` (remboursement encore `requested` ou `pending` 24 heures après sa création). Les transitions se lisent au détail (`getPlatformPayment`). Ni `redirectUrl` ni motif de remboursement. Refus `400` `payment.invalid_query`.
       tags:
       - Administration
       x-service: Payment

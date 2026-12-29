@@ -81,6 +81,7 @@ public static class DependencyInjection
 
         services.AddIntegrationEventConsumer(config => config
             .AddSubscription<AppointmentPaymentRequestedIntegrationEvent>("payment.appointment.payment-requested", "appointment.payment-requested")
+            .AddSubscription<AppointmentBookedIntegrationEvent>("payment.appointment.booked", "appointment.booked")
             .AddSubscription<AppointmentCancelledV2IntegrationEvent>("payment.appointment.cancelled.v2", "appointment.cancelled.v2")
             .AddSubscription<AppointmentPaymentUnappliedIntegrationEvent>("payment.appointment.payment-unapplied", "appointment.payment-unapplied")
             .AddSubscription<PatientAccountDeletedIntegrationEvent>("payment.patient.account-deleted", "patient.account-deleted")
