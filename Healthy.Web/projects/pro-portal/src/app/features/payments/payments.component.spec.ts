@@ -306,8 +306,10 @@ describe('PaymentsComponent (US-068, RG-072, D11)', () => {
 
     await ui.click('.payment-panel__refresh');
     expect(api.paramsOf(getPayment)).toHaveLength(2);
+    const focus = vi.spyOn(ui.el.querySelector('.payments__open') as HTMLElement, 'focus');
     await ui.click('.payment-panel__close');
     expect(ui.el.querySelector('.payment-panel')).toBeNull();
+    expect(focus).toHaveBeenCalled();
   });
 
   it('Given_APanelClosedDuringARefresh_When_TheAnswerArrives_Then_ItStaysClosed', async () => {
@@ -332,6 +334,8 @@ describe('PaymentsComponent (US-068, RG-072, D11)', () => {
     });
     await ui.click('.payment-panel__refresh');
     expect(ui.text('.payments__error')).toContain(ERR.payment.not_found);
+    // Un premier appui referme le détail ouvert, le second le demande de nouveau.
+    await ui.click('.payments__open');
     await ui.click('.payments__open');
     expect(ui.el.querySelector('.payment-panel')).toBeNull();
     expect(ui.text('.payments__error')).toContain(ERR.payment.not_found);
@@ -341,6 +345,54 @@ describe('PaymentsComponent (US-068, RG-072, D11)', () => {
     await ui.submit('.payments__filters');
     expect(ui.el.querySelector('.payments__item')).toBeNull();
     expect(ui.el.querySelector('.payments__error')).not.toBeNull();
+  });
+
+  // ANO-17-007 : le détail s'ouvre sous son paiement, pas au-dessus de la liste.
+  it('Given_SeveralPayments_When_OneIsOpened_Then_ItsDetailIsInItsOwnRowOnly', async () => {
+    listed = [payment({ id: 'pay0', appointmentCode: 'RV-000' }), payment(), payment({ id: 'pay2', appointmentCode: 'RV-222' })];
+    await open();
+    const rows = Array.from(ui.el.querySelectorAll<HTMLElement>('.payments__item'));
+    const buttons = Array.from(ui.el.querySelectorAll<HTMLButtonElement>('.payments__open'));
+
+    buttons[1].click();
+    await ui.settle();
+
+    expect(ui.el.querySelectorAll('.payment-panel')).toHaveLength(1);
+    expect(rows[1].querySelector('.payment-panel')).not.toBeNull();
+    expect(buttons.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false']);
+
+    buttons[1].click();
+    await ui.settle();
+    expect(ui.el.querySelector('.payment-panel')).toBeNull();
+    expect(buttons[1].getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('Given_ARefundThatTakesThePaymentOutOfTheFilteredList_When_ReadAgain_Then_TheDetailStaysAboveTheList', async () => {
+    await openDetail();
+    api.on(refundPayment, () => {
+      listed = [payment({ id: 'pay2', appointmentCode: 'RV-222' })];
+      detail = payment({ status: 'refunded', refundedAmountXof: 15000 });
+      return { id: 'r1', paymentId: 'pay1', amountXof: 15000, cause: 'manual', status: 'requested', createdAt: '2026-03-11T08:00:00Z' };
+    });
+
+    await refund('15000', 'geste commercial');
+    await ui.settle();
+
+    expect(ui.text('.payment-panel')).toContain('RV-7K2');
+    expect(ui.el.querySelector('.payments__item .payment-panel')).toBeNull();
+    await ui.click('.payment-panel__close');
+    expect(ui.el.querySelector('.payment-panel')).toBeNull();
+  });
+
+  it('Given_AnOpenDetail_When_TheFilterOrThePageChanges_Then_ItIsClosed', async () => {
+    api.on(listEstablishmentPayments, () => ({ items: listed, page: 1, pageSize: 20, totalCount: 41 }));
+    await openDetail();
+    await ui.click('.payments__next');
+    expect(ui.el.querySelector('.payment-panel')).toBeNull();
+
+    await ui.click('.payments__open');
+    await ui.submit('.payments__filters');
+    expect(ui.el.querySelector('.payment-panel')).toBeNull();
   });
 
   it('Given_AnotherEstablishment_When_Chosen_Then_TheListIsReadAgainAndThePanelClosed', async () => {

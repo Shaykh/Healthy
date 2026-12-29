@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -19,6 +19,7 @@ import {
   StatusBadgeComponent,
 } from '@healthy/shared/ui';
 
+import { focusAfterRender } from '../../core/focus';
 import { formatXof, paymentSeverity } from './payment-format';
 import { PaymentPanelComponent } from './payment-panel.component';
 
@@ -89,8 +90,9 @@ interface Filters {
         <p class="payments__loading" role="status">{{ 'payments.loading' | transloco }}</p>
       }
 
-      @for (item of selected(); track item.id) {
-        <hy-payment-panel [payment]="item" (closed)="selected.set([])" (changed)="refresh(item.id)" />
+      <!-- Paiement ouvert sorti de la liste relue (remboursé alors que la liste est filtrée) : son détail reste affiché. -->
+      @for (item of detached(); track item.id) {
+        <hy-payment-panel class="payments__detached" [payment]="item" (closed)="close()" (changed)="refresh(item.id)" />
       }
 
       @if (payments(); as list) {
@@ -99,7 +101,7 @@ interface Filters {
         } @else {
           <ul class="payments__list">
             @for (payment of list; track payment.id) {
-              <li class="payments__item">
+              <li class="payments__item" [class.payments__item--open]="isOpen(payment.id)">
                 <div class="payments__main">
                   <span class="payments__amount">{{ money(payment.amountXof) }}</span>
                   <app-ui-status-badge [label]="'ui.paymentStatus.' + payment.status | transloco" [severity]="severity(payment.status)" />
@@ -115,11 +117,16 @@ interface Filters {
                     <span>{{ 'payments.refunded' | transloco: { amount: money(payment.refundedAmountXof) } }}</span>
                   }
                 </div>
-                <button mat-stroked-button type="button" class="payments__open"
+                <button mat-stroked-button type="button" class="payments__open" [id]="'payment-open-' + payment.id" [attr.aria-expanded]="isOpen(payment.id)"
                   [attr.aria-label]="'payments.openLabel' | transloco: { code: payment.appointmentCode ?? '', amount: money(payment.amountXof) }"
-                  (click)="open(payment.id)">
+                  (click)="toggle(payment.id)">
                   {{ 'payments.open' | transloco }}
                 </button>
+                @for (item of selected(); track item.id) {
+                  @if (item.id === payment.id) {
+                    <hy-payment-panel class="payments__detail" [payment]="item" (closed)="close(item.id)" (changed)="refresh(item.id)" />
+                  }
+                }
               </li>
             }
           </ul>
@@ -173,6 +180,21 @@ interface Filters {
       color: var(--hy-color-text-primary);
     }
 
+    /* Paiement ouvert : son détail est dans le même cadre, sous sa ligne (ANO-17-007). */
+    .payments__item--open {
+      border-color: var(--hy-color-primary-default);
+    }
+
+    .payments__detached {
+      display: block;
+      margin-block-end: var(--hy-space-16);
+    }
+
+    .payments__detail {
+      flex: 1 0 100%;
+      min-inline-size: 0;
+    }
+
     .payments__main,
     .payments__facts,
     .payments__pages {
@@ -211,6 +233,8 @@ export class PaymentsComponent {
   private readonly api = inject(Api);
   private readonly transloco = inject(TranslocoService);
   private readonly active = inject(ActiveEstablishmentService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   protected readonly statuses = STATUSES;
   protected readonly severity = paymentSeverity;
@@ -223,6 +247,8 @@ export class PaymentsComponent {
   protected readonly detailError = signal<string | null>(null);
   /** Paiement ouvert (liste d'un élément au plus) : un autre paiement ouvert recrée le panneau. */
   protected readonly selected = signal<Payment[]>([]);
+  /** Paiement ouvert absent de la liste affichée. */
+  protected readonly detached = computed(() => this.selected().filter((item) => !this.payments()?.some((p) => p.id === item.id)));
   private readonly filters = signal<Filters>({});
   private readonly version = signal(0);
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
@@ -247,6 +273,7 @@ export class PaymentsComponent {
       return;
     }
     const appointmentCode = code.trim();
+    this.selected.set([]);
     this.page.set(1);
     this.filters.set({
       ...(status ? { status: status as PaymentStatus } : {}),
@@ -258,10 +285,31 @@ export class PaymentsComponent {
   }
 
   protected go(step: 1 | -1): void {
+    this.selected.set([]);
     this.page.update((page) => page + step);
   }
 
-  protected async open(paymentId: string): Promise<void> {
+  protected isOpen(paymentId: string): boolean {
+    return this.selected().some((item) => item.id === paymentId);
+  }
+
+  protected async toggle(paymentId: string): Promise<void> {
+    if (this.isOpen(paymentId)) {
+      this.selected.set([]);
+      return;
+    }
+    await this.open(paymentId);
+  }
+
+  /** Ferme le détail ; le focus revient au bouton de la ligne, quand elle est affichée. */
+  protected close(paymentId?: string): void {
+    this.selected.set([]);
+    if (paymentId) {
+      focusAfterRender(this.injector, this.host, `#payment-open-${paymentId}`);
+    }
+  }
+
+  private async open(paymentId: string): Promise<void> {
     this.detailError.set(null);
     this.selected.set([]);
     try {

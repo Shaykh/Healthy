@@ -93,7 +93,6 @@ function unknownOutcome(err: unknown): boolean {
     .payment-panel {
       display: grid;
       gap: var(--hy-space-8);
-      margin-block-end: var(--hy-space-16);
       padding: var(--hy-space-16);
       border: 1px solid var(--hy-color-border-default);
       border-radius: var(--hy-radius-md);
