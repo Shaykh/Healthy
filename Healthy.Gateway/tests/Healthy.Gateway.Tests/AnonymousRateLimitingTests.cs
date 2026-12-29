@@ -40,4 +40,25 @@ public class AnonymousRateLimitingTests
         statuses.Take(3).ShouldAllBe(status => status != HttpStatusCode.TooManyRequests && status != HttpStatusCode.Unauthorized, path);
         statuses.Skip(3).ShouldAllBe(status => status == HttpStatusCode.TooManyRequests, path);
     }
+
+    [Fact]
+    public async Task Given_PaymentWebhookRoute_When_CallsExceedTheLimit_Then_GatewayAnswers429()
+    {
+        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("RateLimiting:Disabled", "false");
+            builder.UseSetting("RateLimiting:Default:PermitLimit", "3");
+            builder.UseSetting("RateLimiting:Default:WindowSeconds", "60");
+            builder.UseSetting("Authentication:Realms:Professionals:Authority", string.Empty);
+        });
+        using var client = factory.CreateClient();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 5; i++)
+            statuses.Add((await client.PostAsync("/api/v1/payments/webhooks/simulator", new StringContent("{}"))).StatusCode);
+
+        statuses.Take(3).ShouldAllBe(status => status != HttpStatusCode.TooManyRequests && status != HttpStatusCode.Unauthorized);
+        statuses.Skip(3).ShouldAllBe(status => status == HttpStatusCode.TooManyRequests);
+    }
 }

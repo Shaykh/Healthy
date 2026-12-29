@@ -241,4 +241,63 @@ public class MyAppointmentsViewModelTests
         model.Groups.SelectMany(g => g.Cards).Count().ShouldBe(3);
         model.IsBusy.ShouldBeFalse();
     }
+
+    /// <summary>ANO-17-011 : au retour sur l'écran, une liste inchangée n'est ni annoncée ni redessinée, et l'indicateur ne la décale pas.</summary>
+    [Fact]
+    public async Task Given_AnUnchangedList_When_ComingBack_Then_NothingIsRedrawn()
+    {
+        var mine = new AppointmentListing([Appointment("U1", 6), Appointment("C1", 7, patient: Child)], 2);
+        _api.Mine = upcoming => ApiResult<AppointmentListing>.Success(upcoming ? mine with { Items = [.. mine.Items.Select(a => a with { })] } : new AppointmentListing([], 0));
+        var (session, _) = await SignedInAsync();
+        var model = Create(session);
+        var announced = 0;
+        var firstLoads = new List<bool>();
+        model.Groups.CollectionChanged += (_, _) => announced++;
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(model.IsFirstLoad))
+            {
+                firstLoads.Add(model.IsFirstLoad);
+            }
+        };
+
+        await model.LoadAsync();
+        await model.LoadAsync();
+
+        announced.ShouldBe(1);
+        firstLoads.ShouldBe([true, false]);
+    }
+
+    [Fact]
+    public async Task Given_ACancelledAppointment_When_ComingBack_Then_TheListIsAnnouncedOnceMore()
+    {
+        var first = Appointment("U1", 6);
+        _api.Mine = upcoming => ApiResult<AppointmentListing>.Success(upcoming ? new AppointmentListing([first], 1) : new AppointmentListing([], 0));
+        var (session, _) = await SignedInAsync();
+        var model = Create(session);
+        await model.LoadAsync();
+        var announced = 0;
+        model.Groups.CollectionChanged += (_, _) => announced++;
+        first = first with { Status = AppointmentStatuses.Cancelled };
+
+        await model.LoadAsync();
+
+        announced.ShouldBe(1);
+        model.Groups.Single().Cards.Single().Appointment.Status.ShouldBe(AppointmentStatuses.Cancelled);
+    }
+
+    [Fact]
+    public void Given_Groups_When_ComparedOrEnumerated_Then_TheirCardsCount()
+    {
+        var card = new AppointmentCardModel(Appointment("U1"), "Aya");
+        var group = new AppointmentGroup("s", "Aya", [card]);
+        var same = new AppointmentGroup("s", "Aya", [card with { }]);
+
+        group.Equals(same).ShouldBeTrue();
+        group.GetHashCode().ShouldBe(same.GetHashCode());
+        group.Equals(new AppointmentGroup("s", "Aya", [])).ShouldBeFalse();
+        group.Equals(null).ShouldBeFalse();
+        group.ToList().ShouldBe([card]);
+        ((System.Collections.IEnumerable)group).Cast<object>().Count().ShouldBe(1);
+    }
 }

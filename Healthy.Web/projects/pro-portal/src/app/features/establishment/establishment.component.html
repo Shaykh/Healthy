@@ -170,9 +170,15 @@
                 <dt>{{ 'establishment.sites.position' | transloco }}</dt>
                 <dd>{{ location.latitude }}, {{ location.longitude }}</dd>
               }
-              @if (openingHoursText(site.openingHours); as hours) {
-                <dt>{{ 'establishment.sites.openingHours' | transloco }}</dt>
-                <dd>{{ hours }}</dd>
+              @if (hoursOf(site); as hours) {
+                @if (hours.length > 0) {
+                  <dt>{{ 'establishment.sites.openingHours' | transloco }}</dt>
+                  <dd>
+                    @for (line of hours; track line) {
+                      <span class="establishment__site-hours">{{ line }}</span>
+                    }
+                  </dd>
+                }
               }
             </dl>
             @if (!site.complete) {

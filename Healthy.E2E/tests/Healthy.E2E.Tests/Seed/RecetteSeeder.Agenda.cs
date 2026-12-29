@@ -60,40 +60,43 @@ public sealed partial class RecetteSeeder
 
     private async Task EnsureStaffAccountsAsync()
     {
+        foreach (var account in RecetteDataSet.StaffAccounts)
+            await EnsureStaffAccountAsync(account);
+    }
+
+    /// <summary>Compte non praticien de l'établissement 1 : créé, invité puis accepté au premier passage ; le compte n'est plus connecté ensuite.</summary>
+    private async Task EnsureStaffAccountAsync(SeedStaffAccount account)
+    {
         const int establishmentIndex = 1;
         var establishmentId = _establishmentIds[establishmentIndex];
         var adminToken = await AdminTokenAsync(establishmentIndex);
+        // Le compte Keycloak d'abord (un compte déjà présent est conservé), puis l'appartenance : invitation lue dans Mailpit puis acceptée par le compte.
+        await EnsureKeycloakStaffUserAsync(account);
 
-        foreach (var account in RecetteDataSet.StaffAccounts)
+        var members = (await ReadAsync(await SendAsync(adminToken, HttpMethod.Get, "/api/v1/memberships", establishment: establishmentId))).EnumerateArray().ToList();
+        var membership = members.FirstOrDefault(m =>
+            string.Equals(m.GetProperty("professionalEmail").GetString(), account.Email, StringComparison.OrdinalIgnoreCase)
+            && m.GetProperty("status").GetString() is "active" or "invited");
+        if (membership.ValueKind == JsonValueKind.Undefined)
         {
-            // Le compte Keycloak d'abord (un compte déjà présent est conservé), puis l'appartenance : invitation lue dans Mailpit puis acceptée par le compte.
-            await EnsureKeycloakStaffUserAsync(account);
-
-            var members = (await ReadAsync(await SendAsync(adminToken, HttpMethod.Get, "/api/v1/memberships", establishment: establishmentId))).EnumerateArray().ToList();
-            var membership = members.FirstOrDefault(m =>
-                string.Equals(m.GetProperty("professionalEmail").GetString(), account.Email, StringComparison.OrdinalIgnoreCase)
-                && m.GetProperty("status").GetString() is "active" or "invited");
-            if (membership.ValueKind == JsonValueKind.Undefined)
-            {
-                var invited = await SendAsync(adminToken, HttpMethod.Post, "/api/v1/memberships",
-                    new { professionalEmail = account.Email, roles = new[] { account.Role } }, idempotent: true, establishment: establishmentId);
-                invited.StatusCode.ShouldBe(HttpStatusCode.Created, await invited.Content.ReadAsStringAsync());
-                membership = await ReadAsync(invited);
-            }
-
-            if (membership.GetProperty("status").GetString() != "invited")
-                continue;
-
-            var invitationToken = string.Empty;
-            await EventuallyAsync($"invitation e-mail of the account '{account.Key}'", async () =>
-            {
-                invitationToken = await ReadInvitationTokenAsync(account.Email, establishmentId) ?? string.Empty;
-                return invitationToken.Length > 0;
-            });
-            var invitee = await _fixture.RequestProfessionalTokenAsync(account.Email, ProPassword);
-            var accepted = await SendAsync(invitee, HttpMethod.Post, $"/api/v1/invitations/{invitationToken}/accept", idempotent: true);
-            accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync());
+            var invited = await SendAsync(adminToken, HttpMethod.Post, "/api/v1/memberships",
+                new { professionalEmail = account.Email, roles = new[] { account.Role } }, idempotent: true, establishment: establishmentId);
+            invited.StatusCode.ShouldBe(HttpStatusCode.Created, await invited.Content.ReadAsStringAsync());
+            membership = await ReadAsync(invited);
         }
+
+        if (membership.GetProperty("status").GetString() != "invited")
+            return;
+
+        var invitationToken = string.Empty;
+        await EventuallyAsync($"invitation e-mail of the account '{account.Key}'", async () =>
+        {
+            invitationToken = await ReadInvitationTokenAsync(account.Email, establishmentId) ?? string.Empty;
+            return invitationToken.Length > 0;
+        });
+        var invitee = await _fixture.RequestProfessionalTokenAsync(account.Email, ProPassword);
+        var accepted = await SendAsync(invitee, HttpMethod.Post, $"/api/v1/invitations/{invitationToken}/accept", idempotent: true);
+        accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync());
     }
 
     private static async Task EnsureKeycloakStaffUserAsync(SeedStaffAccount account)

@@ -21,7 +21,8 @@
     "navSuspensions": "Suspensions",
     "navReferentials": "Referentials",
     "navCoverage": "CMU catalogue",
-    "navSupport": "Support"
+    "navSupport": "Support",
+    "navPayments": "Payments"
   },
   "breadcrumb": {
     "navAria": "Breadcrumb",
@@ -36,7 +37,9 @@
     "suspensions": "Suspensions",
     "referentials": "Referentials",
     "coverage": "CMU catalogue",
-    "support": "Support"
+    "support": "Support",
+    "payments": "Payments",
+    "paymentDetail": "Details"
   },
   "accessDenied": {
     "title": "Access denied",
@@ -410,7 +413,6 @@
       }
     }
   },
-
   "support": {
     "title": "Support",
     "emailLabel": "E-mail",
@@ -477,5 +479,78 @@
       "success": "The phone number was changed and the account sessions were closed.",
       "errorTitle": "Phone number change failed"
     }
+  },
+  "platformPayments": {
+    "title": "Payments",
+    "intro": "Monitoring of the platform’s online payments, without patient names.",
+    "loading": "Loading payments…",
+    "empty": "No payment.",
+    "filters": {
+      "alert": "Alert",
+      "allAlerts": "All payments",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "from": "From",
+      "to": "To",
+      "apply": "Filter",
+      "invalidPeriod": "The end date must be on or after the start date."
+    },
+    "alerts": {
+      "pending_too_long": "Pending for more than 30 minutes",
+      "refund_failed": "Failed refund",
+      "success_not_applied": "Collected, not applied to the appointment",
+      "refund_pending_too_long": "Refund not completed after 24 hours"
+    },
+    "source": {
+      "request": "Patient request",
+      "webhook": "Verified notification",
+      "polling": "Catch-up",
+      "back_office": "Manual refund",
+      "event": "Automatic refund"
+    },
+    "appointmentCode": "Appointment {{code}}",
+    "open": "Details",
+    "openLabel": "Details of the {{amount}} payment, appointment {{code}}",
+    "pages": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {{page}} of {{pages}}"
+    },
+    "detail": {
+      "title": "Payment of appointment {{code}}",
+      "back": "Back to payments",
+      "establishment": "Establishment",
+      "createdAt": "Created on",
+      "completedAt": "Completed on",
+      "channel": "Operator",
+      "payer": "Payer number",
+      "failure": "Failure cause",
+      "provider": "Aggregator",
+      "reference": "Aggregator reference",
+      "providerFee": "Aggregator fee",
+      "commission": "Platform commission",
+      "refunded": "Refunded amount",
+      "refunds": "Refunds",
+      "noRefund": "No refund.",
+      "transitions": "Transition log",
+      "lateSuccess": "Success received after the failure"
+    }
+  },
+  "supportAppointments": {
+    "title": "Appointments",
+    "show": "Show appointments",
+    "journal": "This consultation is logged.",
+    "empty": "No known appointment for this account.",
+    "columns": {
+      "date": "Date",
+      "practitioner": "Practitioner",
+      "site": "Location",
+      "status": "Status",
+      "code": "Code"
+    },
+    "previous": "Previous",
+    "next": "Next",
+    "position": "Page {{page}} of {{pages}}"
   }
 }

@@ -7,7 +7,9 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PagedPayments } from '../../models/paged-payments';
+import { PagedPlatformPayments } from '../../models/paged-platform-payments';
+import { PaymentAlert } from '../../models/payment-alert';
+import { PaymentStatus } from '../../models/payment-status';
 
 export interface ListPlatformPayments$Params {
   page?: number;
@@ -17,11 +19,15 @@ export interface ListPlatformPayments$Params {
  * Champs à renvoyer, séparés par des virgules (sobriété réseau)
  */
   fields?: string;
-  status?: string;
+  status?: PaymentStatus;
   olderThanMinutes?: number;
+  alert?: PaymentAlert;
+  establishmentId?: string;
+  from?: string;
+  to?: string;
 }
 
-export function listPlatformPayments(http: HttpClient, rootUrl: string, params?: ListPlatformPayments$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedPayments>> {
+export function listPlatformPayments(http: HttpClient, rootUrl: string, params?: ListPlatformPayments$Params, context?: HttpContext): Observable<StrictHttpResponse<PagedPlatformPayments>> {
   const rb = new RequestBuilder(rootUrl, listPlatformPayments.PATH, 'get');
   if (params) {
     rb.query('page', params.page, {});
@@ -29,6 +35,10 @@ export function listPlatformPayments(http: HttpClient, rootUrl: string, params?:
     rb.query('fields', params.fields, {});
     rb.query('status', params.status, {});
     rb.query('olderThanMinutes', params.olderThanMinutes, {});
+    rb.query('alert', params.alert, {});
+    rb.query('establishmentId', params.establishmentId, {});
+    rb.query('from', params.from, {});
+    rb.query('to', params.to, {});
   }
 
   return http.request(
@@ -36,7 +46,7 @@ export function listPlatformPayments(http: HttpClient, rootUrl: string, params?:
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<PagedPayments>;
+      return r as StrictHttpResponse<PagedPlatformPayments>;
     })
   );
 }

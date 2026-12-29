@@ -124,7 +124,7 @@ public sealed partial class WaitlistJoinViewModel : BookingRefusalViewModel
     }
 
     /// <summary>Titulaire et proches.</summary>
-    public ObservableCollection<PersonChoice> Persons { get; } = [];
+    public ItemList<PersonChoice> Persons { get; } = [];
 
     /// <summary>Vrai si l'inscription peut être demandée.</summary>
     public bool CanJoin => SelectedPerson is not null && !IsJoined;
@@ -153,10 +153,7 @@ public sealed partial class WaitlistJoinViewModel : BookingRefusalViewModel
             return;
         }
 
-        foreach (var person in persons.Value!)
-        {
-            Persons.Add(person);
-        }
+        Persons.ReplaceWith(persons.Value!);
 
         SelectedPerson = Persons.FirstOrDefault(p => previous is not null && p.RealId == previous) ?? Persons[0];
     }

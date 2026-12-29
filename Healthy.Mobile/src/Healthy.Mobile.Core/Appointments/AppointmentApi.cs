@@ -12,7 +12,7 @@ public interface IAppointmentApi
     /// <summary><c>getBookingConditions</c> (anonyme).</summary>
     Task<ApiResult<BookingConditionsModel>> GetConditionsAsync(Guid professionalId, Guid siteId, Guid actId, CancellationToken cancellationToken = default);
 
-    /// <summary><c>bookAppointment</c>, paiement sur place, avec la clé d'idempotence de l'intention.</summary>
+    /// <summary><c>bookAppointment</c>, avec le mode de paiement de la demande et la clé d'idempotence de l'intention.</summary>
     Task<BookingOutcome> BookAsync(BookingDraft draft, Guid idempotencyKey, CancellationToken cancellationToken = default);
 
     /// <summary><c>listMyAppointments</c> ; <paramref name="upcoming"/> : à venir, sinon passés.</summary>
@@ -68,7 +68,11 @@ public sealed class AppointmentApi : IAppointmentApi
                 conditions.DurationMinutes ?? 0,
                 conditions.FeeXof ?? 0,
                 conditions.FreeCancellationHours ?? 0,
-                conditions.PaymentModes?.Contains(BookingConditions_paymentModes.On_site) ?? false);
+                conditions.PaymentModes?.Contains(BookingConditions_paymentModes.On_site) ?? false,
+                conditions.PaymentModes?.Contains(BookingConditions_paymentModes.Online) ?? false,
+                conditions.OnlineAmountXof,
+                KindName(conditions.OnlineAmountKind),
+                conditions.LateCancellationRefund == BookingConditions_lateCancellationRefund.Retained);
         });
 
     /// <inheritdoc />
@@ -83,7 +87,7 @@ public sealed class AppointmentApi : IAppointmentApi
                 SlotId = draft.Slot.SlotId,
                 PatientId = draft.PatientId,
                 WaitlistOfferId = draft.WaitlistOfferId,
-                PaymentMode = BookingInput_paymentMode.On_site,
+                PaymentMode = draft.PaymentMode == PaymentModes.Online ? BookingInput_paymentMode.Online : BookingInput_paymentMode.On_site,
             },
             ApiCalls.WithKey(idempotencyKey),
             cancellationToken));
@@ -196,7 +200,18 @@ public sealed class AppointmentApi : IAppointmentApi
         SiteName = appointment.SiteName ?? string.Empty,
         CancellableFreeUntil = appointment.CancellableFreeUntil,
         AmountXof = appointment.AmountXof,
+        PaymentMode = appointment.PaymentMode,
+        OnlineAmountXof = appointment.OnlineAmountXof,
+        OnlineAmountKind = KindName(appointment.OnlineAmountKind),
+        HoldRemainingSeconds = appointment.HoldRemainingSeconds,
         CancellationReason = appointment.CancellationReason,
+    };
+
+    private static string? KindName(OnlineAmountKind? kind) => kind switch
+    {
+        OnlineAmountKind.Deposit => OnlineAmountKinds.Deposit,
+        OnlineAmountKind.Full_fee => OnlineAmountKinds.FullFee,
+        _ => null,
     };
 
     /// <summary>Valeur du contrat d'un statut généré (<c>No_show</c> donne <c>no_show</c>).</summary>

@@ -3,10 +3,12 @@ import {
   getAppointment,
   getProfessionalPublicProfile,
   listAvailableSlots,
+  listMyPayments,
   rescheduleAppointment,
 } from '@healthy/shared/api';
 import { abidjanDateLong, abidjanDayKey, addDays, dayStartIso } from '@healthy/shared/ui';
 
+import { FakeTicker, provideFakeTicker } from '../../../testing/ticker';
 import { appointment, inHours, openScreen, patientApi, PROFILE, Screen, slot } from '../../../testing/appointments';
 import { FakeApi } from '../../../testing/fake-api';
 import { problem } from '../../../testing/problem';
@@ -18,6 +20,12 @@ const ROUTES = [{ path: 'rendez-vous/:id', component: AppointmentDetailComponent
 const TOMORROW = addDays(abidjanDayKey(new Date().toISOString()), 1);
 const FREE = `${TOMORROW}T10:00:00.000Z`;
 
+/** Paiement réussi du rendez-vous et ses remboursements (montant, statut). */
+const paymentsOf = (amountXof: number, ...refunds: [number, string][]) => ({
+  items: [{ id: 'p-1', appointmentId: 'r-1', status: 'succeeded', amountXof, refunds: refunds.map(([part, status], i) => ({ id: `f-${i}`, amountXof: part, status })) }],
+  totalCount: 1,
+});
+
 describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
   let api: FakeApi;
 
@@ -27,7 +35,8 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
       .on(getProfessionalPublicProfile, () => PROFILE)
       .on(listAvailableSlots, () => [slot('s-new', FREE)])
       .on(cancelAppointment, () => appointment({ ...over, status: 'cancelled', cancelledBy: 'patient' }))
-      .on(rescheduleAppointment, () => appointment({ start: FREE, end: FREE }));
+      .on(rescheduleAppointment, () => appointment({ start: FREE, end: FREE }))
+      .on(listMyPayments, () => paymentsOf(5000));
 
   const open = async (fake: FakeApi = api0()): Promise<Screen> => {
     api = fake;
@@ -40,7 +49,7 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     const { ui } = await open();
 
     expect(ui.el.querySelector('app-ui-appointment-card')).not.toBeNull();
-    expect(ui.text('.detail__fee')).toContain('15000');
+    expect(ui.text('.detail__fee')).toContain('15,000\u00a0FCFA');
     expect(ui.text('.detail__payment')).toContain(T.appointments.onSite);
     expect(ui.text('.detail__conditions')).not.toBe('');
     expect(ui.text('.detail__address')).toContain('Rue 12');
@@ -48,6 +57,29 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
       expect(ui.el.querySelector(`.detail__${action}`)).not.toBeNull();
     }
     expect(api.paramsOf(getAppointment)).toEqual([{ appointmentId: 'r-1' }]);
+  });
+
+  it('Given_AnAppointment_When_Opened_Then_ThePractitionerAndTheEstablishmentLinkToTheirProfiles', async () => {
+    const { ui } = await open();
+
+    expect(ui.el.querySelector('.appointment-card__practitioner a')?.getAttribute('href')).toBe('/directory/professionals/p-1');
+    const site = ui.el.querySelector('.appointment-card__site a');
+    expect(site?.getAttribute('href')).toBe('/directory/establishments/e-1');
+    expect(site?.textContent).toContain('Clinique A');
+    expect(site?.textContent).toContain('Cabinet Plateau');
+  });
+
+  it.each([
+    ['site known', {}, 'Cabinet Plateau'],
+    ['site unknown', { siteName: undefined }, undefined],
+  ])('Given_NoReadableProfile_When_Opened_Then_TheSiteOfTheAppointmentIsShownOrNoLine (%s)', async (_label, over, expected) => {
+    const { ui } = await open(
+      api0(over).on(getProfessionalPublicProfile, () => {
+        throw problem(404, 'directory.not_found');
+      }),
+    );
+
+    expect(ui.el.querySelector('.appointment-card__site')?.textContent?.trim()).toBe(expected);
   });
 
   it.each([
@@ -258,6 +290,25 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     expect(calls[1]['Idempotency-Key']).not.toBe(calls[0]['Idempotency-Key']);
   });
 
+  it.each(['cancel', 'move'])('Given_TheDetail_When_The%sPanelOpens_Then_ItsTitleTakesTheFocusSoItIsOnScreen', async (panel) => {
+    const { ui } = await open(api0().on(getAppointment, () => appointment()));
+
+    const scrolled: [Element, unknown][] = [];
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      scrolled.push([this, options]);
+    };
+    try {
+      await ui.click(`.detail__${panel}`);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+
+    expect(document.activeElement).toBe(ui.el.querySelector(`.detail__${panel}-panel h2`));
+    // Le panneau est amené en haut de l'écran : le sort de la somme se lit sans défiler.
+    expect(scrolled).toEqual([[ui.el.querySelector(`.detail__${panel}-panel`), { block: 'start' }]]);
+  });
+
   it('Given_ThePanelClosedWhileSlotsReload_When_TheSlotWasTaken_Then_NoMessageIsShownAfterwards', async () => {
     let release: (slots: unknown[]) => void = () => undefined;
     let reads = 0;
@@ -377,5 +428,150 @@ describe('AppointmentDetailComponent (US-035, US-036, US-038)', () => {
     const calls = api.paramsOf(rescheduleAppointment) as { 'Idempotency-Key': string }[];
     expect(calls).toHaveLength(2);
     expect(calls[1]['Idempotency-Key']).not.toBe(calls[0]['Idempotency-Key']);
+  });
+
+  describe('paiement en ligne (US-035, US-036, D10)', () => {
+    const paid = { paymentMode: 'online', onlineAmountXof: 5000, onlineAmountKind: 'deposit' as const };
+    const awaiting = { ...paid, status: 'pending_payment' as const, holdRemainingSeconds: 600 };
+
+    it('Given_APendingPayment_When_Opened_Then_PayIsOfferedAndCancelButNotMove', async () => {
+      const { ui } = await open(api0(awaiting));
+
+      expect(ui.el.querySelector('.detail__pay')?.getAttribute('href')).toBe('/rendez-vous/r-1/paiement');
+      expect(ui.text('.detail__online')).toContain('5,000\u00a0FCFA');
+      expect(ui.el.querySelector('.detail__cancel')).not.toBeNull();
+      expect(ui.el.querySelector('.detail__move')).toBeNull();
+      expect(ui.el.querySelector('.detail__calendar')).toBeNull();
+
+      await ui.click('.detail__cancel');
+      expect(ui.text('.detail__fate')).toContain(T.appointments.online.cancelPending);
+    });
+
+    it.each([
+      ['in time, deposit', {}, 'You will be fully refunded (5,000\u00a0FCFA).'],
+      ['late, deposit', { cancellableFreeUntil: inHours(-1) }, '5,000\u00a0FCFA deposit will not be refunded'],
+      ['late, full fee', { cancellableFreeUntil: inHours(-1), onlineAmountKind: 'full_fee' as const }, 'even after the free cancellation window'],
+    ])('Given_APaidAppointment_When_Cancelling_Then_TheExactFateIsAnnounced (%s)', async (_label, over, expected) => {
+      const { ui } = await open(api0({ ...paid, ...over }));
+
+      await ui.click('.detail__cancel');
+
+      expect(ui.text('.detail__fate')).toContain(expected);
+      expect(ui.el.querySelector('.detail__cancel-panel .detail__late-warning')).toBeNull();
+    });
+
+    it.each([
+      ['in time, part refunded', {}, [[5000, 'succeeded']], 'You will be refunded the remaining 10,000\u00a0FCFA.'],
+      ['in time, refund in progress', {}, [[5000, 'pending']], 'You will be refunded the remaining 10,000\u00a0FCFA.'],
+      ['late, full fee', { cancellableFreeUntil: inHours(-1), onlineAmountKind: 'full_fee' as const }, [[5000, 'succeeded']], 'You will be refunded the remaining 10,000\u00a0FCFA.'],
+      ['late, deposit', { cancellableFreeUntil: inHours(-1) }, [[5000, 'succeeded']], 'the 10,000\u00a0FCFA of the deposit not yet refunded will be kept'],
+      ['all refunded', {}, [[5000, 'succeeded'], [10000, 'requested']], 'no further refund'],
+    ])('Given_AnEarlierRefund_When_Cancelling_Then_OnlyTheRestIsAnnounced (%s)', async (_label, over, refunds, expected) => {
+      const { ui } = await open(api0({ ...paid, onlineAmountXof: 15000, ...over }).on(listMyPayments, () => paymentsOf(15000, ...(refunds as [number, string][]))));
+
+      await ui.click('.detail__cancel');
+
+      expect(ui.text('.detail__fate')).toContain(expected);
+      expect(ui.text('.detail__fate')).not.toContain('15,000');
+    });
+
+    it('Given_AFailedRefund_When_Cancelling_Then_TheWholeAmountIsStillAnnounced', async () => {
+      const { ui } = await open(api0(paid).on(listMyPayments, () => paymentsOf(5000, [5000, 'failed'])));
+
+      await ui.click('.detail__cancel');
+
+      expect(ui.text('.detail__fate')).toContain('You will be fully refunded (5,000\u00a0FCFA).');
+    });
+
+    it.each([
+      ['refunded payment', [{ id: 'p-1', status: 'refunded', amountXof: 5000, refunds: [{ id: 'f-1', amountXof: 5000, status: 'succeeded' }] }], 'no further refund'],
+      ['no collected payment', [{ id: 'p-1', status: 'failed', amountXof: 5000, refunds: [] }], 'not yet refunded will be refunded'],
+    ])('Given_ThePaymentStatus_When_Cancelling_Then_TheFateFollowsIt (%s)', async (_label, items, expected) => {
+      const { ui } = await open(api0(paid).on(listMyPayments, () => ({ items, totalCount: items.length })));
+
+      await ui.click('.detail__cancel');
+
+      expect(ui.text('.detail__fate')).toContain(expected);
+    });
+
+    it.each([
+      ['in time', {}, 'not yet refunded will be refunded'],
+      ['late, deposit', { cancellableFreeUntil: inHours(-1) }, 'your deposit will not be refunded'],
+    ])('Given_UnreadablePayments_When_Cancelling_Then_NoAmountIsAnnounced (%s)', async (_label, over, expected) => {
+      const { ui } = await open(
+        api0({ ...paid, ...over }).on(listMyPayments, () => {
+          throw problem(503, 'gateway.upstream_unavailable');
+        }),
+      );
+
+      await ui.click('.detail__cancel');
+
+      expect(ui.text('.detail__fate')).toContain(expected);
+      expect(ui.text('.detail__fate')).not.toContain('5,000');
+    });
+
+    it.each([
+      ['deposit', T.appointments.online.lateMoveDeposit],
+      ['full_fee', T.appointments.online.lateMoveFull],
+    ] as const)('Given_ALatePaidAppointment_When_Moving_Then_ThePaymentIsDeferredAndTheWindowStaysClosed (%s)', async (kind, message) => {
+      const { ui } = await open(api0({ ...paid, onlineAmountKind: kind, cancellableFreeUntil: inHours(-1) }));
+
+      await ui.click('.detail__move');
+
+      expect(ui.text('.detail__move-panel')).toContain(T.appointments.online.moveDeferred);
+      expect(ui.text('.detail__fate')).toContain(message.replace('{{amount}}', '5,000\u00a0FCFA'));
+    });
+
+    it('Given_AnExpiredAppointment_When_Opened_Then_ItSaysSoAndLinksToThePayment', async () => {
+      const { ui } = await open(api0({ ...paid, status: 'expired' }));
+
+      expect(ui.text('.detail__expired')).toContain(T.appointments.online.holdExpired);
+      expect(ui.el.querySelector('.detail__see-payment')).not.toBeNull();
+      expect(ui.el.querySelector('.detail__cancel')).toBeNull();
+    });
+  });
+
+  describe('retenue en cours (D4, D17)', () => {
+    const awaiting = { status: 'pending_payment' as const, paymentMode: 'online', onlineAmountXof: 5000, holdRemainingSeconds: 2 };
+    let ticker: FakeTicker;
+    const openHeld = async (fake: FakeApi): Promise<Screen> => {
+      api = fake;
+      ticker = new FakeTicker();
+      return openScreen(api, ROUTES, '/rendez-vous/r-1', [
+        { provide: DIRECTORY_CONFIG, useValue: { directionsUrl: '', publicBaseUrl: 'https://web.test' } },
+        provideFakeTicker(ticker),
+      ]);
+    };
+
+    it('Given_AHold_When_ItRunsOut_Then_TheAppointmentIsReadAgain', async () => {
+      const screen = await openHeld(api0(awaiting));
+      expect(screen.ui.text('.detail__countdown')).toContain('0:02');
+
+      api.on(getAppointment, () => appointment({ ...awaiting, status: 'expired', holdRemainingSeconds: undefined }));
+      await ticker.advance(2000, () => screen.ui.settle());
+
+      expect(screen.ui.el.querySelector('.detail__expired')).not.toBeNull();
+      expect(screen.ui.el.querySelector('.detail__countdown')).toBeNull();
+    });
+
+    it('Given_AHoldAndALostConnection_When_ItRunsOut_Then_TheStateShownIsKept', async () => {
+      const screen = await openHeld(api0(awaiting));
+      api.on(getAppointment, () => {
+        throw problem(503, 'common.internal');
+      });
+
+      await ticker.advance(2000, () => screen.ui.settle());
+
+      expect(screen.ui.el.querySelector('.detail__pay')).not.toBeNull();
+    });
+
+    it('Given_AHold_When_TheScreenIsLeft_Then_TheCountdownStops', async () => {
+      const screen = await openHeld(api0(awaiting));
+
+      await screen.harness.navigateByUrl('/elsewhere');
+      await screen.ui.settle();
+
+      expect(ticker.size).toBe(0);
+    });
   });
 });

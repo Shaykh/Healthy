@@ -4,6 +4,10 @@
 import { PublicAct } from '../models/public-act';
 import { PublicSite } from '../models/public-site';
 export interface ProfessionalPublicProfile {
+
+  /**
+   * Moyens de paiement annoncés, selon la même règle que les conditions de réservation (D6) : `on_site` si l'établissement l'autorise, `online` si le paiement en ligne est activé et qu'un acte payant est proposé, avec ou sans acompte
+   */
   acceptedPaymentMeans?: Array<string>;
 
   /**

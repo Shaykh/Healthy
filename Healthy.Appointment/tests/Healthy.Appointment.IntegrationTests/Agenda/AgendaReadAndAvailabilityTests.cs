@@ -50,6 +50,14 @@ public sealed class AgendaReadAndAvailabilityTests(PostgreSqlFixture postgres) :
         return DateTime.UtcNow.Date.AddDays(days == 0 ? 7 : days);
     }
 
+    /// <summary>
+    /// Jour des plages dont la prochaine disponibilité est vérifiée : dans 3 jours, donc jamais aujourd'hui (le calcul part de l'instant courant et le résultat dépendrait de l'heure).
+    /// </summary>
+    private static DateTime TargetDay() => DateTime.UtcNow.Date.AddDays(3);
+
+    /// <summary>Jour ISO, 1 (lundi) à 7 (dimanche).</summary>
+    private static int IsoWeekday(DateTime day) => day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek;
+
     private static string Iso(DateTime value) => Uri.EscapeDataString(value.ToString("O"));
 
     private static object Rule(SeededAgendaEstablishment e, int weekday, string start, string end, Guid? professional = null) => new
@@ -217,40 +225,40 @@ public sealed class AgendaReadAndAvailabilityTests(PostgreSqlFixture postgres) :
         var professional = Guid.NewGuid();
         var e = await _database.SeedEstablishmentAsync(professional);
         var me = AgendaIdentity.Practitioner(professional, e.EstablishmentId);
-        var monday = NextMonday();
+        var day = TargetDay();
 
         (await SlotsChangedAsync(professional)).ShouldBeEmpty();
 
-        var mondayRule = await CreateRuleAsync(e, Rule(e, 1, "08:00", "12:00"));
-        mondayRule.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var morningRule = await CreateRuleAsync(e, Rule(e, IsoWeekday(day), "08:00", "12:00"));
+        morningRule.StatusCode.ShouldBe(HttpStatusCode.Created);
         var events = await SlotsChangedAsync(professional);
         events.Count.ShouldBe(1);
-        events[0].NextAvailableAt.ShouldBe(monday.AddHours(8));
+        events[0].NextAvailableAt.ShouldBe(day.AddHours(8));
         events[0].SiteId.ShouldBe(e.SiteId);
         events[0].EstablishmentId.ShouldBe(e.EstablishmentId);
 
         // Une plage plus tardive le même jour ne change pas la première disponibilité : aucun nouvel événement.
-        var afternoonRule = await CreateRuleAsync(e, Rule(e, 1, "14:00", "17:00"));
+        var afternoonRule = await CreateRuleAsync(e, Rule(e, IsoWeekday(day), "14:00", "17:00"));
         afternoonRule.StatusCode.ShouldBe(HttpStatusCode.Created);
         (await SlotsChangedAsync(professional)).Count.ShouldBe(1);
 
-        var block = await _client.SendAsAsync(me, HttpMethod.Post, "/api/v1/slots/block", new { professionalId = professional, from = monday.AddHours(8), to = monday.AddHours(10) }, idempotent: true);
+        var block = await _client.SendAsAsync(me, HttpMethod.Post, "/api/v1/slots/block", new { professionalId = professional, from = day.AddHours(8), to = day.AddHours(10) }, idempotent: true);
         block.StatusCode.ShouldBe(HttpStatusCode.Created);
         var afterBlock = await SlotsChangedAsync(professional);
         afterBlock.Count.ShouldBe(2);
-        afterBlock[1].NextAvailableAt.ShouldBe(monday.AddHours(10));
+        afterBlock[1].NextAvailableAt.ShouldBe(day.AddHours(10));
 
         var blockId = (await block.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         (await _client.SendAsAsync(me, HttpMethod.Delete, $"/api/v1/slots/block/{blockId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var afterUnblock = await SlotsChangedAsync(professional);
         afterUnblock.Count.ShouldBe(3);
-        afterUnblock[2].NextAvailableAt.ShouldBe(monday.AddHours(8));
+        afterUnblock[2].NextAvailableAt.ShouldBe(day.AddHours(8));
 
         var afternoonId = (await afternoonRule.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        var mondayId = (await mondayRule.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var morningId = (await morningRule.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         (await _client.SendAsAsync(me, HttpMethod.Delete, $"/api/v1/availability-rules/{afternoonId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await SlotsChangedAsync(professional)).Count.ShouldBe(3);
-        (await _client.SendAsAsync(me, HttpMethod.Delete, $"/api/v1/availability-rules/{mondayId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _client.SendAsAsync(me, HttpMethod.Delete, $"/api/v1/availability-rules/{morningId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var last = await SlotsChangedAsync(professional);
         last.Count.ShouldBe(4);
         last[3].NextAvailableAt.ShouldBeNull();
@@ -284,8 +292,8 @@ public sealed class AgendaReadAndAvailabilityTests(PostgreSqlFixture postgres) :
     {
         var professional = Guid.NewGuid();
         var e = await _database.SeedEstablishmentAsync(professional);
-        var monday = NextMonday();
-        (await CreateRuleAsync(e, Rule(e, 1, "08:00", "12:00"))).StatusCode.ShouldBe(HttpStatusCode.Created);
+        var day = TargetDay();
+        (await CreateRuleAsync(e, Rule(e, IsoWeekday(day), "08:00", "12:00"))).StatusCode.ShouldBe(HttpStatusCode.Created);
         (await SlotsChangedAsync(professional)).Count.ShouldBe(1);
         var runner = NewRunner();
 
@@ -315,7 +323,7 @@ public sealed class AgendaReadAndAvailabilityTests(PostgreSqlFixture postgres) :
         (await runner.RunOnceAsync(CancellationToken.None)).ShouldBe(1);
         var events = await SlotsChangedAsync(professional);
         events.Count.ShouldBe(2);
-        events[1].NextAvailableAt.ShouldBe(monday.AddHours(8));
+        events[1].NextAvailableAt.ShouldBe(day.AddHours(8));
         (await runner.RunOnceAsync(CancellationToken.None)).ShouldBe(1);
         (await SlotsChangedAsync(professional)).Count.ShouldBe(2);
     }
@@ -325,19 +333,20 @@ public sealed class AgendaReadAndAvailabilityTests(PostgreSqlFixture postgres) :
     {
         var professional = Guid.NewGuid();
         var e = await _database.SeedEstablishmentAsync(professional);
+        var day = TargetDay();
         var accessor = new EstablishmentContext();
         await using (var context = _database.NewAppContext(accessor))
         using (accessor.Use(e.EstablishmentId))
         {
             // Plage posée hors API (aucun événement) : la tâche horaire est le filet de sécurité.
-            context.AvailabilityRules.Add(AvailabilityRule.Create(e.EstablishmentId, professional, e.SiteId, 1, new TimeOnly(8, 0), new TimeOnly(12, 0), [e.Act30Id], true, null, null).Value);
+            context.AvailabilityRules.Add(AvailabilityRule.Create(e.EstablishmentId, professional, e.SiteId, IsoWeekday(day), new TimeOnly(8, 0), new TimeOnly(12, 0), [e.Act30Id], true, null, null).Value);
             await context.SaveChangesAsync();
         }
 
         (await NewRunner().RunOnceAsync(CancellationToken.None)).ShouldBe(1);
 
         var events = await SlotsChangedAsync(professional);
-        events.Single().NextAvailableAt.ShouldBe(NextMonday().AddHours(8));
+        events.Single().NextAvailableAt.ShouldBe(day.AddHours(8));
     }
 
     // REV-15-003 : la dernière plage a disparu et le recalcul n'a pas eu lieu (valeur non nulle restée stockée) : la tâche horaire reprend le praticien et publie une valeur nulle.

@@ -42,6 +42,20 @@ public sealed class MyNotificationsTests
     }
 
     [Fact]
+    public async Task Given_ReadAndUnreadOnSeveralPages_When_Listing_Then_UnreadCountCoversEveryPage()
+    {
+        Add(Me, _clock.Now.AddHours(-3), "non lue 1");
+        Add(Me, _clock.Now.AddHours(-2), "non lue 2");
+        Add(Me, _clock.Now.AddHours(-1), "lue").MarkRead(_clock.Now);
+        Add(Guid.NewGuid(), _clock.Now, "autre patient");
+
+        var result = await new ListMyNotificationsQueryHandler(new FakeUser(Me), _store).HandleAsync(new ListMyNotificationsQuery(1, 1), default);
+
+        result.Value.TotalCount.ShouldBe(3);
+        result.Value.UnreadCount.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Given_AccountWithoutPatient_When_Listing_Then_Empty()
     {
         Add(Me, _clock.Now, "x");
@@ -49,6 +63,7 @@ public sealed class MyNotificationsTests
         var result = await new ListMyNotificationsQueryHandler(new FakeUser(null), _store).HandleAsync(new ListMyNotificationsQuery(1, 20), default);
 
         result.Value.TotalCount.ShouldBe(0);
+        result.Value.UnreadCount.ShouldBe(0);
         result.Value.Items.ShouldBeEmpty();
     }
 

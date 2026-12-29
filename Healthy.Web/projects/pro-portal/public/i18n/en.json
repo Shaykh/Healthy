@@ -15,7 +15,8 @@
     "nav": {
       "profile": "My profile",
       "establishment": "My establishment",
-      "agenda": "Agenda"
+      "agenda": "Agenda",
+      "payments": "Payments"
     }
   },
   "breadcrumb": {
@@ -29,7 +30,8 @@
     "invitation": "Invitation",
     "notFound": "Page not found",
     "agenda": "Agenda",
-    "availability": "Availability"
+    "availability": "Availability",
+    "payments": "Payments"
   },
   "home": {
     "title": "Seneya professional portal",
@@ -269,8 +271,8 @@
       "professional": "Practitioner",
       "professionalPlaceholder": "Choose a practitioner",
       "duration": "Duration (minutes)",
-      "fee": "Fee (XOF)",
-      "deposit": "Deposit (XOF)",
+      "fee": "Fee (FCFA)",
+      "deposit": "Deposit (FCFA)",
       "cmu": "Covered by CMU",
       "onlineBooking": "Bookable online"
     },
@@ -449,6 +451,50 @@
       "confirmHeader": "Cancel the appointment",
       "confirmMessage": "The patient will be informed by SMS and the time will be offered again. Do not enter any medical information in the reason. Confirm the cancellation?",
       "cancelled": "Appointment cancelled."
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "intro": "Online payments for the establishment’s appointments.",
+    "loading": "Loading payments…",
+    "empty": "No payment.",
+    "filters": {
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "code": "Appointment code",
+      "from": "From",
+      "to": "To",
+      "apply": "Filter",
+      "invalidPeriod": "The end date must be on or after the start date."
+    },
+    "appointmentCode": "Appointment {{code}}",
+    "refunded": "Refunded: {{amount}}",
+    "open": "Details",
+    "openLabel": "Details of the {{amount}} payment, appointment {{code}}",
+    "pages": {
+      "label": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "position": "Page {{page}} of {{pages}}"
+    },
+    "detail": {
+      "title": "Payment of appointment {{code}}",
+      "refresh": "Refresh",
+      "close": "Close",
+      "refunds": "Refunds",
+      "reason": "Reason: {{reason}}"
+    },
+    "refund": {
+      "title": "Refund",
+      "remaining": "Refundable balance: {{amount}}",
+      "amount": "Amount (FCFA)",
+      "reason": "Reason (required)",
+      "reasonHint": "Do not enter any health data. The appointment is not cancelled.",
+      "submit": "Refund",
+      "done": "Refund requested. It takes effect once the operator has processed it.",
+      "amountRequired": "Enter a whole amount above 0.",
+      "unknownOutcome": "The request may have been processed: check the refunds listed before trying again.",
+      "reasonRequired": "The reason is required."
     }
   }
 }

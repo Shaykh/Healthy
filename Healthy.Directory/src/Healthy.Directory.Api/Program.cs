@@ -1,4 +1,5 @@
 using Healthy.Directory.Application;
+using Healthy.Directory.Application.Commands.PublishSettings;
 using Healthy.Directory.Application.Commands.PublishSites;
 using Healthy.Directory.Application.Commands.RebuildSearch;
 using Healthy.Directory.Infrastructure;
@@ -47,6 +48,23 @@ if (args.Contains("publish-sites", StringComparer.Ordinal))
     }
 
     Console.WriteLine($"publish-sites: {published.Value} site event(s) written to the outbox.");
+    return 0;
+}
+
+// Commande de rattrapage (itération 17, D5) : `dotnet Healthy.Directory.Api.dll publish-settings` écrit dans l'outbox un `directory.establishment-settings-changed` par établissement (version en
+// vigueur, pour le pourcentage d'acompte d'Appointment), puis s'arrête ; les événements partent au prochain démarrage du service. Idempotente.
+if (args.Contains("publish-settings", StringComparer.Ordinal))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<PublishSettingsCommand, Result<int>>>();
+    var published = await handler.HandleAsync(new PublishSettingsCommand(), CancellationToken.None);
+    if (published.IsFailure)
+    {
+        Console.Error.WriteLine($"publish-settings failed: {published.Error.Code}");
+        return 1;
+    }
+
+    Console.WriteLine($"publish-settings: {published.Value} settings event(s) written to the outbox.");
     return 0;
 }
 

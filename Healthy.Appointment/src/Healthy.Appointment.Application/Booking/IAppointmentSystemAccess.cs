@@ -16,7 +16,15 @@ public enum AppointmentSystemReason
     /// Suppression définitive d'un compte patient (REV-16-009) : retrouve les rendez-vous du compte dans tous les établissements et ferme ses inscriptions et offres. L'événement ne porte
     /// ni établissement ni patient connecté : aucune autre portée ne permet de les lire.
     /// </summary>
-    AccountDeletion
+    AccountDeletion,
+
+    /// <summary>Expiration des retenues de paiement (itération 17, D4) : retrouve les rendez-vous échus de tous les établissements et sert la liste d'attente.</summary>
+    PaymentHoldExpiry,
+
+    /// <summary>
+    /// Résultat d'un paiement (itération 17, D9) : l'événement n'a aucun patient connecté ; la limite de 3 rendez-vous et le chevauchement d'un patient (RG-035) se relisent tous établissements confondus.
+    /// </summary>
+    PaymentResult
 }
 
 /// <summary>

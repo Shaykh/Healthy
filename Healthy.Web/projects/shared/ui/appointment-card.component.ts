@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Appointment } from '@healthy/shared/api';
@@ -10,11 +11,12 @@ import { appointmentStatusPresentation } from './appointment-status';
 /**
  * Carte d'un rendez-vous (« AppointmentCard », spécifications § 5) : statut en couleur, icône **et** mot, date et heures d'Abidjan
  * (RG-048), praticien, lieu, acte, code et, au besoin, la personne concernée. Les actions (lien, boutons) sont projetées.
+ * Le praticien et le lieu sont des liens vers leur fiche quand l'appelant fournit la route (web patient) ; sinon du texte (portail pro).
  * Aucune donnée de santé ni nom de patient ajouté par le composant : l'appelant fournit les noms.
  */
 @Component({
   selector: 'app-ui-appointment-card',
-  imports: [MatIconModule, TranslocoPipe],
+  imports: [MatIconModule, RouterLink, TranslocoPipe],
   template: `
     <article class="appointment-card" [attr.data-severity]="presentation().severity">
       <p class="appointment-card__status" [attr.data-severity]="presentation().severity">
@@ -28,10 +30,22 @@ import { appointmentStatusPresentation } from './appointment-status';
         <p class="appointment-card__person">{{ 'ui.appointmentCard.person' | transloco: { name: personName() } }}</p>
       }
       @if (practitionerName() ?? appointment().professionalDisplayName; as name) {
-        <p class="appointment-card__practitioner">{{ name }}</p>
+        <p class="appointment-card__practitioner">
+          @if (practitionerLink(); as link) {
+            <a class="appointment-card__link" [routerLink]="link">{{ name }}</a>
+          } @else {
+            {{ name }}
+          }
+        </p>
       }
       @if (siteName() ?? appointment().siteName; as site) {
-        <p class="appointment-card__site">{{ site }}</p>
+        <p class="appointment-card__site">
+          @if (siteLink(); as link) {
+            <a class="appointment-card__link" [routerLink]="link">{{ site }}</a>
+          } @else {
+            {{ site }}
+          }
+        </p>
       }
       @if (appointment().actLabel; as act) {
         <p class="appointment-card__act">{{ act }}</p>
@@ -123,6 +137,10 @@ import { appointmentStatusPresentation } from './appointment-status';
       color: var(--hy-color-text-secondary);
     }
 
+    .appointment-card__link {
+      color: var(--hy-color-text-link);
+    }
+
     .appointment-card__actions {
       display: flex;
       flex-wrap: wrap;
@@ -144,6 +162,10 @@ export class AppointmentCardComponent {
   readonly practitionerName = input<string>();
   /** Nom du lieu ; par défaut celui du rendez-vous. */
   readonly siteName = input<string>();
+  /** Route de la fiche du praticien ; absente, le nom reste du texte. */
+  readonly practitionerLink = input<readonly string[]>();
+  /** Route de la fiche de l'établissement ; absente, le lieu reste du texte. */
+  readonly siteLink = input<readonly string[]>();
   /** Personne concernée (déjà prête à afficher) ; absente, aucune ligne. */
   readonly personName = input<string>();
 

@@ -54,6 +54,7 @@ export const appointment = (over: Partial<Appointment> = {}): Appointment => ({
   status: 'confirmed',
   professionalId: 'p-1',
   professionalDisplayName: 'Dr Awa Kouassi',
+  establishmentId: 'e-1',
   siteId: 's-1',
   siteName: 'Cabinet Plateau',
   actId: 'a-1',

@@ -11,6 +11,16 @@ import { ProviderWebhook } from '../../models/provider-webhook';
 
 export interface ReceivePaymentWebhook$Params {
   provider: string;
+
+/**
+ * HMAC-SHA256 hexadécimal de `<horodatage>.<corps brut>`
+ */
+  'X-Payment-Signature': string;
+
+/**
+ * Instant d'émission en secondes Unix (fenêtre de 5 minutes)
+ */
+  'X-Payment-Timestamp': number;
       body: ProviderWebhook
 }
 
@@ -18,6 +28,8 @@ export function receivePaymentWebhook(http: HttpClient, rootUrl: string, params:
   const rb = new RequestBuilder(rootUrl, receivePaymentWebhook.PATH, 'post');
   if (params) {
     rb.path('provider', params.provider, {});
+    rb.header('X-Payment-Signature', params['X-Payment-Signature'], {});
+    rb.header('X-Payment-Timestamp', params['X-Payment-Timestamp'], {});
     rb.body(params.body, 'application/json');
   }
 

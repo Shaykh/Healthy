@@ -11,19 +11,36 @@
         />
       </picture>
     </a>
-    <nav class="shell__directory-nav" [attr.aria-label]="'shell.directoryNavigation' | transloco">
-      <a routerLink="/search" routerLinkActive="shell__link--active">{{ 'shell.nav.search' | transloco }}</a>
-      <a routerLink="/coverage" routerLinkActive="shell__link--active">{{ 'shell.nav.coverage' | transloco }}</a>
-      @if (auth.authenticated()) {
-        <a routerLink="/favorites" routerLinkActive="shell__link--active">{{ 'shell.nav.favorites' | transloco }}</a>
+    <button type="button" class="shell__menu-button" [attr.aria-expanded]="menuOpen()" aria-controls="hy-shell-menu" (click)="toggleMenu()">
+      <span aria-hidden="true">☰</span>
+      <span>{{ 'shell.menu' | transloco }}</span>
+      @if (unread() > 0) {
+        <span class="shell__badge" aria-hidden="true">{{ unreadBadge() }}</span>
+        <span class="shell__sr-only">{{ 'notifications.unreadCount' | transloco: { count: unread() } }}</span>
       }
-    </nav>
-    @if (session.complete()) {
-      <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
-        <a routerLink="/rendez-vous" routerLinkActive="shell__link--active">{{ 'shell.nav.appointments' | transloco }}</a>
-        <a routerLink="/notifications" routerLinkActive="shell__link--active">{{ 'shell.nav.notifications' | transloco }}</a>
+    </button>
+    <div id="hy-shell-menu" class="shell__menu" [class.shell__menu--open]="menuOpen()">
+      <nav class="shell__directory-nav" [attr.aria-label]="'shell.directoryNavigation' | transloco">
+        <a routerLink="/search" routerLinkActive="shell__link--active">{{ 'shell.nav.search' | transloco }}</a>
+        <a routerLink="/coverage" routerLinkActive="shell__link--active">{{ 'shell.nav.coverage' | transloco }}</a>
+        @if (auth.authenticated()) {
+          <a routerLink="/favorites" routerLinkActive="shell__link--active">{{ 'shell.nav.favorites' | transloco }}</a>
+        }
       </nav>
-    }
+      @if (session.complete()) {
+        <nav class="shell__nav" [attr.aria-label]="'shell.navigation' | transloco">
+          <a routerLink="/rendez-vous" routerLinkActive="shell__link--active">{{ 'shell.nav.appointments' | transloco }}</a>
+          <a routerLink="/paiements" routerLinkActive="shell__link--active">{{ 'shell.nav.payments' | transloco }}</a>
+          <a routerLink="/notifications" routerLinkActive="shell__link--active">
+            {{ 'shell.nav.notifications' | transloco }}
+            @if (unread() > 0) {
+              <span class="shell__badge" aria-hidden="true">{{ unreadBadge() }}</span>
+              <span class="shell__sr-only">{{ 'notifications.unreadCount' | transloco: { count: unread() } }}</span>
+            }
+          </a>
+        </nav>
+      }
+    </div>
     <div class="shell__tools">
       <label class="shell__lang">
         <span class="shell__lang-label">{{ 'shell.language' | transloco }}</span>

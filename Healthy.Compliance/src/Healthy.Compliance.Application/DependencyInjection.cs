@@ -5,6 +5,7 @@ using Healthy.Shared.Application.Common;
 using Healthy.Shared.Application.Cqrs;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Payment;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<IIntegrationEventHandler<DirectoryAdminActionRecordedIntegrationEvent>, DirectoryAdminActionRecordedIntegrationEventHandler>();
 
         services.AddScoped<IIntegrationEventHandler<PatientAdminActionRecordedIntegrationEvent>, PatientAdminActionRecordedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<PaymentAdminActionRecordedIntegrationEvent>, PaymentAdminActionRecordedIntegrationEventHandler>();
+        services.AddScoped<IIntegrationEventHandler<Healthy.Shared.IntegrationEvents.Appointment.AppointmentAdminActionRecordedIntegrationEvent>, AppointmentAdminActionRecordedIntegrationEventHandler>();
 
         return services;
     }

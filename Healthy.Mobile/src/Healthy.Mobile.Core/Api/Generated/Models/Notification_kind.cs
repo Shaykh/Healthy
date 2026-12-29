@@ -27,5 +27,17 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         #pragma warning disable CS1591
         Waitlist_offer,
         #pragma warning restore CS1591
+        [EnumMember(Value = "appointment_expired")]
+        #pragma warning disable CS1591
+        Appointment_expired,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "payment_failed")]
+        #pragma warning disable CS1591
+        Payment_failed,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "payment_refunded")]
+        #pragma warning disable CS1591
+        Payment_refunded,
+        #pragma warning restore CS1591
     }
 }

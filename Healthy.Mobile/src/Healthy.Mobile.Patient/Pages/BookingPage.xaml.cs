@@ -22,7 +22,15 @@ public partial class BookingPage : ContentPage, IQueryAttributable
         _account = account;
         _gate = gate;
         BindingContext = viewModel;
-        viewModel.PropertyChanged += (_, _) => Refresh();
+        viewModel.PropertyChanged += async (_, e) =>
+        {
+            Refresh();
+            // Créneau retenu : l'écran de paiement remplace le récapitulatif, à l'adresse propre au rendez-vous.
+            if (e.PropertyName == nameof(BookingViewModel.PendingPayment) && viewModel.PendingPayment is { } held)
+            {
+                await Shell.Current.GoToAsync($"../payment?appointmentId={held.Id}");
+            }
+        };
         viewModel.Persons.CollectionChanged += (_, _) => PersonButtons.Build(PersonChoices, viewModel.Persons, viewModel.SelectPerson);
         viewModel.AlternativeDays.CollectionChanged += (_, _) => Alternatives.Days = viewModel.AlternativeDays.ToList();
     }
@@ -59,6 +67,20 @@ public partial class BookingPage : ContentPage, IQueryAttributable
         CancellationLabel.Text = _viewModel.FreeCancellationHours is { } hours
             ? string.Format(culture, UiLocalizer.Current.Get("booking.cancellation_rule"), hours)
             : string.Empty;
+        var offersOnline = _viewModel.OnlineAllowed;
+        var deposit = _viewModel.OnlineAmountKind == OnlineAmountKinds.Deposit;
+        PayOnSiteLabel.IsVisible = !offersOnline;
+        OnlineAmountLabel.Text = offersOnline && _viewModel.OnlineAmountXof is { } amount
+            ? string.Format(culture, UiLocalizer.Current.Get(deposit ? "booking.online_deposit" : "booking.online_full"), amount)
+            : string.Empty;
+        LateRuleLabel.Text = offersOnline && _viewModel.OnlineAmountXof is { } paid
+            ? string.Format(culture, UiLocalizer.Current.Get(_viewModel.DepositRetainedWhenLate ? "booking.late_retained" : "booking.late_refunded"), paid)
+            : string.Empty;
+        DepositOnlineLabel.IsVisible = offersOnline && deposit && _viewModel.OnSiteAllowed;
+        PaymentModeChoices.IsVisible = offersOnline && _viewModel.OnSiteAllowed && _viewModel.IsSignedIn;
+        OnlineChoice.IsChosen = _viewModel.IsOnline;
+        OnSiteChoice.IsChosen = _viewModel.PaymentMode == PaymentModes.OnSite;
+        ConfirmAction.Text = UiLocalizer.Current.Get(_viewModel.IsOnline ? "booking.confirm_online" : "booking.confirm");
         PersonButtons.Mark(PersonChoices, _viewModel.SelectedPerson);
     }
 
@@ -73,6 +95,10 @@ public partial class BookingPage : ContentPage, IQueryAttributable
     }
 
     private void OnAlternativeSelected(object? sender, SlotModel slot) => _viewModel.ChooseAlternative(slot);
+
+    private void OnOnlineClicked(object? sender, EventArgs e) => _viewModel.SelectPaymentMode(PaymentModes.Online);
+
+    private void OnOnSiteClicked(object? sender, EventArgs e) => _viewModel.SelectPaymentMode(PaymentModes.OnSite);
 
     private async void OnConfirmClicked(object? sender, EventArgs e) => await _viewModel.ConfirmAsync();
 

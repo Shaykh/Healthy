@@ -137,7 +137,7 @@ public sealed class AppointmentLifecycleTests
     [InlineData(AppointmentStatus.Confirmed, AppointmentStatus.Completed, false)]
     [InlineData(AppointmentStatus.Cancelled, AppointmentStatus.Confirmed, false)]
     [InlineData(AppointmentStatus.Completed, AppointmentStatus.Cancelled, false)]
-    [InlineData(AppointmentStatus.Expired, AppointmentStatus.Confirmed, false)]
+    [InlineData(AppointmentStatus.Expired, AppointmentStatus.Confirmed, true)] // paiement tardif, créneau libre (RG-063, itération 17)
     [InlineData(AppointmentStatus.NoShow, AppointmentStatus.Confirmed, false)]
     public void Given_TheStatusDiagram_When_CheckingATransition_Then_OnlyTheDrawnOnesAreAllowed(AppointmentStatus from, AppointmentStatus to, bool allowed)
     {

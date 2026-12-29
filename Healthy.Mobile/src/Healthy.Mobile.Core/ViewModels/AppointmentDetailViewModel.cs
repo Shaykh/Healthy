@@ -3,6 +3,7 @@ using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Directory;
 using Healthy.Mobile.Core.Patients;
+using Healthy.Mobile.Core.Payments;
 
 namespace Healthy.Mobile.Core.ViewModels;
 
@@ -23,16 +24,24 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
     private readonly ICalendarPublisher _calendar;
     private readonly INativeActions _actions;
     private readonly DirectoryOptions _options;
+    private readonly IPaymentApi _payments;
+    // Paiement encaissé du rendez-vous confirmé ; absent tant qu'il n'a pas pu être lu.
+    private PaymentModel? _collected;
     private readonly TimeProvider _clock;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChange))]
+    [NotifyPropertyChangedFor(nameof(CanCancel))]
+    [NotifyPropertyChangedFor(nameof(CanPay))]
+    [NotifyPropertyChangedFor(nameof(CancellationNoticeKey))]
+    [NotifyPropertyChangedFor(nameof(CancellationNoticeAmount))]
     [NotifyPropertyChangedFor(nameof(IsLate))]
     [NotifyPropertyChangedFor(nameof(CanShare))]
     [NotifyPropertyChangedFor(nameof(CancellationReason))]
     private AppointmentCardModel? _card;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanShare))]
+    [NotifyPropertyChangedFor(nameof(CanPay))]
     private bool _isOffline;
     [ObservableProperty] private DateTimeOffset? _cachedAt;
     [ObservableProperty] private bool _isConfirmingCancel;
@@ -47,6 +56,7 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
         ICalendarPublisher calendar,
         INativeActions actions,
         DirectoryOptions options,
+        IPaymentApi payments,
         TimeProvider? clock = null)
     {
         _api = api;
@@ -56,13 +66,52 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
         _calendar = calendar;
         _actions = actions;
         _options = options;
+        _payments = payments;
         _clock = clock ?? TimeProvider.System;
     }
 
     private string? Owner => _tokens.CacheOwner();
 
-    /// <summary>Vrai si le rendez-vous est confirmé et à venir.</summary>
+    /// <summary>Vrai si le rendez-vous est confirmé et à venir : il peut être déplacé.</summary>
     public bool CanChange => Card is { } card && card.Appointment.Status == AppointmentStatuses.Confirmed && card.Appointment.Start > _clock.GetUtcNow();
+
+    /// <summary>Vrai si le rendez-vous peut être annulé : confirmé ou en attente de paiement, et à venir.</summary>
+    public bool CanCancel => CanChange
+        || (Card?.Appointment is { Status: AppointmentStatuses.PendingPayment } pending && pending.Start > _clock.GetUtcNow());
+
+    /// <summary>Vrai si l'écran de paiement peut être ouvert (jamais hors connexion).</summary>
+    public bool CanPay => !IsOffline && Card?.Appointment.Status == AppointmentStatuses.PendingPayment;
+
+    /// <summary>Clé du sort de l'argent affiché avant la confirmation d'une annulation (RG-036).</summary>
+    public string CancellationNoticeKey => Card?.Appointment switch
+    {
+        { Status: AppointmentStatuses.PendingPayment } => "appointments.cancel_pending",
+        { PaymentMode: PaymentModes.Online, OnlineAmountXof: not null } paid => OnlineNoticeKey(!IsLate || paid.OnlineAmountKind == OnlineAmountKinds.FullFee),
+        _ when IsLate => "appointments.late",
+        _ => string.Empty,
+    };
+
+    /// <summary>Montant cité par le message d'annulation : ce qui reste à rembourser (ou à retenir) ; aucun quand le paiement n'est pas connu.</summary>
+    public int? CancellationNoticeAmount => Card?.Appointment switch
+    {
+        { Status: AppointmentStatuses.Confirmed, PaymentMode: PaymentModes.Online } when _collected is null || Rest(_collected) == 0 => null,
+        { Status: AppointmentStatuses.Confirmed, PaymentMode: PaymentModes.Online } when Rest(_collected!) < _collected!.AmountXof => Rest(_collected),
+        var appointment => appointment?.OnlineAmountXof,
+    };
+
+    private static int Rest(PaymentModel payment) => Math.Max(0, payment.AmountXof - payment.ReservedRefundXof);
+
+    private string OnlineNoticeKey(bool refundable)
+    {
+        var suffix = _collected switch
+        {
+            null => "_unknown",
+            _ when Rest(_collected) == 0 => null,
+            _ when Rest(_collected) < _collected.AmountXof => "_remaining",
+            _ => string.Empty,
+        };
+        return suffix is null ? "appointments.cancel_nothing_left" : (refundable ? "appointments.cancel_refunded" : "appointments.cancel_retained") + suffix;
+    }
 
     /// <summary>Vrai si le délai d'annulation gratuite est passé (avertissement seulement : le paiement se fait sur place).</summary>
     public bool IsLate => Card?.Appointment.CancellableFreeUntil is { } until && _clock.GetUtcNow() > until;
@@ -82,6 +131,7 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
         Reason = string.Empty;
         IsOffline = false;
         CachedAt = null;
+        _collected = null;
         IsBusy = true;
         try
         {
@@ -90,6 +140,7 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
             {
                 var persons = await PersonChoices.LoadAsync(_patients);
                 var name = persons.IsSuccess ? persons.Value!.NameOf(result.Value!.PatientId) : string.Empty;
+                _collected = await ReadCollectedAsync(result.Value!);
                 Card = new AppointmentCardModel(result.Value!, name);
                 return;
             }
@@ -113,6 +164,20 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
         }
     }
 
+    // Lecture au mieux : le serveur reste seul juge du montant remboursé.
+    private async Task<PaymentModel?> ReadCollectedAsync(AppointmentModel appointment)
+    {
+        if (appointment is not { Status: AppointmentStatuses.Confirmed, PaymentMode: PaymentModes.Online })
+        {
+            return null;
+        }
+
+        var listing = await _payments.ListMineAsync(appointment.Id);
+        return listing.IsSuccess
+            ? listing.Value!.Items.FirstOrDefault(p => p.Status is PaymentStatuses.Succeeded or PaymentStatuses.Refunded)
+            : null;
+    }
+
     /// <summary>Premier temps de l'annulation : affiche la demande de confirmation.</summary>
     public void AskCancel()
     {
@@ -123,7 +188,7 @@ public sealed partial class AppointmentDetailViewModel : PatientScreenViewModel
             return;
         }
 
-        IsConfirmingCancel = CanChange;
+        IsConfirmingCancel = CanCancel;
     }
 
     /// <summary>Renonce à l'annulation.</summary>

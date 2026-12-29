@@ -49,6 +49,9 @@ public class PlatformRoutingTests
     [InlineData("/api/v1/agenda", "appointment-api")]
     [InlineData("/api/v1/agenda/resources", "appointment-api")]
     [InlineData("/api/v1/availability-rules/{**catch-all}", "appointment-api")]
+    [InlineData("/api/v1/payments/{**catch-all}", "payment-api")]
+    [InlineData("/api/v1/payments/webhooks/{provider}", "payment-api")]
+    [InlineData("/api/v1/admin/payments/{**catch-all}", "payment-api")]
     public void Given_PlatformPath_When_ReadingProxyConfiguration_Then_RouteTargetsTheOwningService(string path, string clusterId)
     {
         var config = LoadConfig();
@@ -69,6 +72,19 @@ public class PlatformRoutingTests
 
         var adminRoute = config.Routes.Single(route => route.Match.Path == "/api/v1/admin/coverage/{**catch-all}");
         adminRoute.AuthorizationPolicy.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Given_PaymentWebhookRoute_When_ReadingProxyConfiguration_Then_ItIsAnonymousPostOnlyWithABodyLimit()
+    {
+        var config = LoadConfig();
+
+        var webhook = config.Routes.Single(route => route.RouteId == "payments-webhook-v1");
+        webhook.AuthorizationPolicy.ShouldBe("anonymous");
+        webhook.Match.Methods.ShouldBe(new[] { "POST" });
+        webhook.MaxRequestBodySize.ShouldBe(16 * 1024);
+        config.Routes.Single(route => route.RouteId == "payments-v1").AuthorizationPolicy.ShouldBeNull();
+        config.Routes.Single(route => route.RouteId == "admin-payments-v1").AuthorizationPolicy.ShouldBeNull();
     }
 
     [Fact]

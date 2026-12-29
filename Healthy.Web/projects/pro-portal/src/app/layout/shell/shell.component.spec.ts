@@ -5,6 +5,7 @@ import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
+import { ActiveEstablishmentService } from '@healthy/shared/establishment';
 import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
 import { ShellComponent } from './shell.component';
 
@@ -81,6 +82,31 @@ describe('ShellComponent', () => {
     expect(el.querySelector('header hy-user-menu')).not.toBeNull();
     expect(el.querySelector('header app-establishment-selector')).not.toBeNull();
     expect(el.querySelector('main hy-route-breadcrumb')).not.toBeNull();
+  });
+
+  // POL-162 : « Paiements » est réservé à la facturation et à l'administration de l'établissement actif.
+  it.each([
+    [['establishment_billing'], true],
+    [['establishment_admin'], true],
+    [['secretary', 'practitioner'], false],
+  ])('Given_TheRoles_When_Rendered_Then_ThePaymentsLinkFollowsThem (%s)', async (roles, visible) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', component: BlankComponent }]),
+        provideTestTransloco({ en: EN, fr: FR }),
+        { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
+      ],
+    });
+    const auth = TestBed.inject(AuthService);
+    vi.spyOn(auth, 'isKeycloakEnabled').mockReturnValue(true);
+    vi.spyOn(auth, 'establishments').mockReturnValue([{ id: 'e1', roles }] as never);
+    TestBed.inject(ActiveEstablishmentService).set('e1');
+    await firstValueFrom(TestBed.inject(TranslocoService).load('en'));
+    const rendered = TestBed.createComponent(ShellComponent);
+    await rendered.whenStable();
+
+    expect(!!(rendered.nativeElement as HTMLElement).querySelector('a[href="/payments"]')).toBe(visible);
+    sessionStorage.clear();
   });
 
   it('Given_AnOpenSession_When_Rendered_Then_NoSessionClosedNotice', async () => {

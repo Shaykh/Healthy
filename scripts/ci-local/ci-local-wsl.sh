@@ -56,6 +56,9 @@ STATIC1=$!
 STATIC2=$!
 
 # --- intégration : deux couloirs ---
+# Healthy.Shared compilé avant les deux couloirs : sinon ils écrivent en même temps dans ses obj/bin (faux échecs).
+dotnet build Healthy.Shared/Healthy.Shared.slnx > "$OUT/build-shared.log" 2>&1
+log "build-shared exit=$?"
 integ() {
   local p="$1" n
   n=$(basename "$p")
@@ -75,7 +78,8 @@ LANE1=$!
            Healthy.Appointment/tests/Healthy.Appointment.IntegrationTests \
            Healthy.MedicalRecords/tests/Healthy.MedicalRecords.IntegrationTests \
            Healthy.Compliance/tests/Healthy.Compliance.IntegrationTests \
-           Healthy.Directory/tests/Healthy.Directory.IntegrationTests; do integ "$p"; done
+           Healthy.Directory/tests/Healthy.Directory.IntegrationTests \
+           Healthy.Payment/tests/Healthy.Payment.IntegrationTests; do integ "$p"; done
 ) &
 LANE2=$!
 wait $LANE1 $LANE2
@@ -99,6 +103,9 @@ REDIS_PORT=6379
 ss -ltn | grep -q ':6379 ' && REDIS_PORT=6390
 # Les tests de résilience E2E lancent eux-mêmes `docker compose stop/start` sans -p : le nom du projet passe par l'environnement.
 export REDIS_PORT COMPOSE_PROJECT_NAME=hy-ci
+# Mêmes valeurs que le job e2e de ci.yml : retenue courte et succès tardif, pour le parcours de paiement tardif. Exportées pour aussi valoir
+# aux `docker compose` lancés par les tests de résilience.
+export HEALTHY_PAYMENT_HOLD_MINUTES=2 HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS=210
 C="docker compose -p hy-ci -f docker-compose.yml -f docker-compose.full.yml -f $OUT/override.yml"
 $C down -v --remove-orphans > /dev/null 2>&1
 # Construction limitée à deux images à la fois : la machine virtuelle WSL du poste (7 Go) gèle si toutes les images

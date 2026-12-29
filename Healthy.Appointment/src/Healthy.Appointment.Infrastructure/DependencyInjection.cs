@@ -15,6 +15,7 @@ using Healthy.Shared.Infrastructure.Resilience;
 using Healthy.Shared.IntegrationEvents.Compliance;
 using Healthy.Shared.IntegrationEvents.Directory;
 using Healthy.Shared.IntegrationEvents.Patient;
+using Healthy.Shared.IntegrationEvents.Payment;
 using Healthy.Shared.IntegrationEvents.Staff;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -64,11 +65,13 @@ public static class DependencyInjection
                 configuration.GetConnectionString(SystemConnectionStringName),
                 npgsqlOptions => npgsqlOptions.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(30), errorCodesToAdd: null)));
         services.Configure<AgendaOptions>(configuration.GetSection("Agenda"));
+        services.Configure<BookingOptions>(configuration.GetSection(BookingOptions.SectionName));
 
         services.AddScoped<IUnitOfWork, AppointmentUnitOfWork>();
         services.AddScoped<IProcessedMessageStoreDbContext>(sp => sp.GetRequiredService<AppointmentDbContext>());
         services.AddScoped<IAgendaRepository, AgendaRepository>();
         services.AddScoped<IProfessionalWindowsReader, ProfessionalWindowsReader>();
+        services.AddScoped<ISupportAppointmentsReader, SupportAppointmentsReader>();
         services.AddScoped<IProfessionalLock, ProfessionalLock>();
         services.AddScoped<INextAvailabilityGate, NextAvailabilityGate>();
         services.AddScoped<IHasOutbox>(sp => sp.GetRequiredService<AppointmentDbContext>());
@@ -80,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IGuardianshipDirectory, GuardianshipDirectory>();
         services.AddScoped<IPatientLock, PatientLock>();
         services.AddScoped<IWaitlistOfferGate, WaitlistOfferGate>();
+        services.AddScoped<IPaymentHoldGate, PaymentHoldGate>();
         services.AddGuardianshipProjection<AppointmentDbContext>();
         // Après la projection générique : ces deux gestionnaires la remplacent et alimentent aussi le profil de la personne à charge (US-003 c1).
         services.AddScoped<IIntegrationEventHandler<DependentAddedIntegrationEvent>, BookingDependentAddedIntegrationEventHandler>();
@@ -104,6 +108,8 @@ public static class DependencyInjection
             .AddSubscription<ConsentRevokedIntegrationEvent>("appointment.compliance.consent-revoked", "compliance.consent-revoked")
             .AddSubscription<PatientRegisteredIntegrationEvent>("appointment.patient.registered", "patient.registered")
             .AddSubscription<PatientProfileUpdatedIntegrationEvent>("appointment.patient.profile-updated", "patient.profile-updated")
+            .AddSubscription<PaymentSucceededIntegrationEvent>("appointment.payment.succeeded", "payment.succeeded")
+            .AddSubscription<PaymentFailedIntegrationEvent>("appointment.payment.failed", "payment.failed")
             .AddGuardianshipSubscriptions("appointment"));
 
         // Recalcul horaire des prochaines disponibilités (D8) : désactivable par Agenda:NextAvailability:Enabled=false (tests, instance de maintenance).
@@ -117,6 +123,10 @@ public static class DependencyInjection
         // Offres de liste d'attente (D12) : désactivable par Agenda:WaitlistOffers:Enabled=false (tests, instance de maintenance).
         if (configuration.GetValue("Agenda:WaitlistOffers:Enabled", true))
             services.AddHostedService<WaitlistOfferHostedService>();
+
+        // Expiration des retenues de paiement (D4) : désactivable par Booking:PaymentExpiry:Enabled=false (tests, instance de maintenance). Elle tourne même interrupteur désactivé.
+        if (configuration.GetValue("Booking:PaymentExpiry:Enabled", true))
+            services.AddHostedService<PaymentHoldExpiryHostedService>();
 
         return services;
     }

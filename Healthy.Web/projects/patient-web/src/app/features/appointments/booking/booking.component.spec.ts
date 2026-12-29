@@ -62,7 +62,7 @@ describe('BookingComponent : récapitulatif et confirmation (US-031, US-032)', (
     expect(ui.text('.booking__place')).toContain('Cabinet Plateau');
     expect(ui.text('.booking__place')).toContain('Rue 12');
     expect(ui.text('.booking__when')).toContain(abidjanDateLong(START, 'en'));
-    expect(ui.text('.booking__fee')).toContain('15000');
+    expect(ui.text('.booking__fee')).toContain('15,000\u00a0FCFA');
     expect(ui.text('.booking__payment')).toContain(T.appointments.onSite);
     expect(ui.text('.booking__cancellation')).toContain('24');
     const options = Array.from(ui.el.querySelectorAll('.booking__patient option')).map((o) => o.textContent?.trim());
@@ -371,5 +371,94 @@ describe('BookingComponent : récapitulatif et confirmation (US-031, US-032)', (
       expect(ui.text('.refusal')).toContain(T.appointments.refusal.carer);
       expect(ui.text('a.refusal__dependent')).toContain(T.appointments.refusal.dependentView);
     });
+  });
+
+  describe('paiement en ligne (US-031 c2, D6, D17)', () => {
+    const online = (over: Partial<typeof CONDITIONS> = {}) => ({
+      ...CONDITIONS,
+      paymentModes: ['online', 'on_site'] as ('online' | 'on_site')[],
+      onlineAmountXof: 5000,
+      onlineAmountKind: 'deposit' as const,
+      lateCancellationRefund: 'retained' as const,
+      ...over,
+    });
+    const openOnline = (conditions = online()) =>
+      open(URL, api0().on(getBookingConditions, () => conditions).on(bookAppointment, () => appointment({ status: 'pending_payment', paymentMode: 'online' })));
+
+    it('Given_BothModes_When_Opened_Then_NoneIsPreselectedAndTheAmountAndItsFateAreAnnouncedForOnline', async () => {
+      const { ui } = await openOnline();
+
+      expect(ui.el.querySelectorAll('input[type="radio"]:checked')).toHaveLength(0);
+      expect(ui.text('.booking__amount')).toContain('5,000\u00a0FCFA');
+      expect(ui.text('.booking__deposit-note')).toContain(T.appointments.online.depositNote);
+
+      await ui.check('input[value="online"]', true);
+
+      expect(ui.text('.booking__cancellation')).toContain('5,000\u00a0FCFA');
+      expect(ui.text('.booking__cancellation')).toContain('deposit is kept');
+      expect(ui.text('.booking__confirm')).toContain(T.appointments.online.confirm);
+    });
+
+    it('Given_OnlineChosen_When_Confirmed_Then_BookedOnlineAndThePaymentScreenIsOpened', async () => {
+      const { ui, router } = await openOnline();
+
+      await ui.check('input[value="online"]', true);
+      await ui.click('.booking__confirm');
+
+      expect(bodies()[0].body.paymentMode).toBe('online');
+      expect(router.url).toBe('/rendez-vous/r-1/paiement');
+    });
+
+    it('Given_OnlineOnlyWithAFullFee_When_Opened_Then_NoChoiceAndTheFullRefundIsAnnounced', async () => {
+      const { ui } = await openOnline(
+        online({ paymentModes: ['online'], onlineAmountXof: 15000, onlineAmountKind: 'full_fee', lateCancellationRefund: 'refunded' }),
+      );
+
+      expect(ui.el.querySelector('input[type="radio"]')).toBeNull();
+      expect(ui.text('.booking__payment')).toContain(T.appointments.online.onlineOnly);
+      expect(ui.el.querySelector('.booking__deposit-note')).toBeNull();
+      expect(ui.text('.booking__cancellation')).toContain('fully refunded');
+
+      await ui.click('.booking__confirm');
+
+      expect(bodies()[0].body.paymentMode).toBe('online');
+    });
+
+    it('Given_BothModesAndNoChoice_When_Confirmed_Then_AChoiceIsAskedAndNothingIsSent', async () => {
+      const { ui } = await openOnline();
+
+      await ui.click('.booking__confirm');
+
+      expect(ui.text('.booking__action-error')).toContain(T.appointments.online.chooseMode);
+      expect(ui.el.querySelector('.booking__action-error [role="alert"]')).not.toBeNull();
+      expect(bodies()).toHaveLength(0);
+
+      await ui.check('input[value="online"]', true);
+      expect(ui.el.querySelector('.booking__action-error')).toBeNull();
+    });
+
+    it('Given_OnSiteChosen_When_Confirmed_Then_BookedOnSite', async () => {
+      const { ui } = await open(URL, api0().on(getBookingConditions, () => online()));
+
+      await ui.check('input[value="on_site"]', true);
+      await ui.click('.booking__confirm');
+
+      expect(bodies()[0].body.paymentMode).toBe('on_site');
+    });
+  });
+
+  it('Given_ABookingLeftUnfinished_When_TheScreenIsLeft_Then_TheStoredIntentIsErased', async () => {
+    const screen = await open(
+      URL,
+      api0().on(bookAppointment, () => {
+        throw problem(503, 'common.internal');
+      }),
+    );
+    await screen.ui.click('.booking__confirm');
+    expect(sessionStorage.getItem('hy.patient.intent.book')).not.toBeNull();
+
+    await screen.harness.navigateByUrl('/elsewhere');
+
+    expect(sessionStorage.getItem('hy.patient.intent.book')).toBeNull();
   });
 });

@@ -90,6 +90,10 @@ public sealed class AppointmentNotificationPersistenceTests
             var (items, total) = await repository.ListAsync(me, 1, 1);
             total.ShouldBe(2);
             items.ShouldHaveSingleItem().Id.ShouldBe(recent.Id);
+            (await repository.CountUnreadAsync(me)).ShouldBe(2);
+            recent.MarkRead(Now);
+            await context.SaveChangesAsync();
+            (await repository.CountUnreadAsync(me)).ShouldBe(1);
             (await repository.GetAsync(recent.Id, me)).ShouldNotBeNull();
             (await repository.GetAsync(other.Id, me)).ShouldBeNull();
             (await repository.ExistsAsync(old.ScheduledNotificationId)).ShouldBeTrue();

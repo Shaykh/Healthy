@@ -125,6 +125,18 @@ public abstract partial class DirectoryProfileViewModel : PatientScreenViewModel
         }
     }
 
+    /// <summary>
+    /// Au retour sur la fiche déjà chargée : relit seulement le favori et le droit d'afficher la carte (connexion ou mode « données réduites » changés
+    /// entre-temps). Relire la fiche entière la redessinait et figeait l'écran (ANO-17-011).
+    /// </summary>
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        ClearMessages();
+        SignInRequired = SignInRequired && _tokens.AccessToken is null;
+        OnPropertyChanged(nameof(MapAllowed));
+        await RefreshFavoriteAsync(cancellationToken);
+    }
+
     /// <summary>Remplit les sites et relit l'état du favori ; à appeler une fois la fiche reçue.</summary>
     protected async Task OnLoadedAsync(IEnumerable<SiteModel> sites, CancellationToken cancellationToken)
     {
@@ -141,20 +153,11 @@ public abstract partial class DirectoryProfileViewModel : PatientScreenViewModel
 
     private async Task RefreshFavoriteAsync(CancellationToken cancellationToken = default)
     {
-        IsFavorite = false;
-        _favoriteId = null;
-        if (_tokens.AccessToken is null)
-        {
-            return;
-        }
-
-        var favorites = await _api.ListFavoritesAsync(cancellationToken);
-        var match = favorites.Value?.FirstOrDefault(f => f.TargetKind == TargetKind && f.TargetId == TargetId);
-        if (match is not null)
-        {
-            IsFavorite = true;
-            _favoriteId = match.Id;
-        }
+        // État posé une seule fois, après la réponse : le bouton ne clignote pas.
+        var favorites = _tokens.AccessToken is null ? null : await _api.ListFavoritesAsync(cancellationToken);
+        var match = favorites?.Value?.FirstOrDefault(f => f.TargetKind == TargetKind && f.TargetId == TargetId);
+        _favoriteId = match?.Id;
+        IsFavorite = match is not null;
     }
 }
 

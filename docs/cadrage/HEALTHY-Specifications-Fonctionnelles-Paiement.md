@@ -13,11 +13,11 @@
 
 | ID | Règle |
 | --- | --- |
-| RG-060 | Le montant payé en ligne est le tarif de l'acte, ou l'acompte s'il en est défini un ; il est affiché avant la confirmation de la réservation. |
+| RG-060 | Montant payé en ligne : l'**acompte de l'acte** s'il est positif ; sinon le **pourcentage d'acompte de l'établissement** appliqué au tarif, arrondi au franc supérieur ; sinon le tarif entier ; **jamais plus que le tarif**. Un montant en ligne **égal au tarif** est de nature « tarif entier » (`full_fee`) quelle qu'en soit l'origine (acompte de l'acte, pourcentage de 100 %, plafonnement). Montant et nature (acompte ou tarif) sont figés sur le rendez-vous et affichés avant la confirmation de la réservation (D5). Modes proposés : en ligne si le paiement en ligne est activé et le montant positif ; sur place si l'établissement l'autorise, même avec un acompte (D6). |
 | RG-061 | Un paiement n'est **réussi** qu'après une notification signée de l'agrégateur **et** la confirmation de son statut par un appel serveur ; le retour de l'application ou d'une page de redirection ne suffit jamais. |
 | RG-062 | Un rendez-vous a au plus un paiement en ligne réussi ; après un échec, le patient peut réessayer tant que le créneau est retenu. |
 | RG-063 | Un paiement réussi après l'expiration du créneau confirme le rendez-vous si le créneau est encore libre ; sinon il est remboursé intégralement et automatiquement, et le patient est prévenu. |
-| RG-064 | Remboursements : intégral si l'établissement annule, si la plateforme suspend avec annulation, ou si le patient annule dans le délai gratuit ; acompte retenu si le patient annule hors délai ; aucun remboursement automatique en cas d'absence. |
+| RG-064 | Remboursements : **intégral** (reste dû) si l'établissement annule, si la plateforme suspend avec annulation, si le patient annule dans le délai gratuit, ou si le patient annule hors délai un **tarif entier** (tout montant égal au tarif, RG-060) ; **l'acompte seul est retenu** si le patient annule hors délai un rendez-vous payé par acompte (la suppression du compte suit la règle du patient) ; aucun remboursement automatique en cas d'absence. Automatique et asynchrone (D10). |
 | RG-065 | Une facture est créée à la confirmation d'un rendez-vous payé en ligne (soldée par le paiement) ou à l'arrivée d'un patient qui paie sur place ; numérotation annuelle par établissement (existante). |
 | RG-066 | Encaissement sur place : espèces, Mobile Money au guichet ou carte ; partiel autorisé ; la facture est soldée quand le cumul atteint le montant ; un encaissement n'est jamais modifié, il est annulé par une écriture inverse motivée. |
 | RG-067 | Le patient télécharge un reçu (PDF) pour toute facture soldée, pour lui ou une personne à sa charge. |
@@ -27,6 +27,8 @@
 | RG-071 | Les frais de l'agrégateur et une éventuelle commission de la plateforme sont enregistrés sur chaque transaction (taux du contrat) ; leur répartition entre plateforme et établissement est à confirmer avec le modèle économique. |
 | RG-072 | Un remboursement est initié par l'établissement (`establishment_billing`, `establishment_admin`) ou automatiquement (RG-063, RG-064) ; il ne dépasse jamais le montant payé. |
 
+> **Recette et développement (simulateur).** L'adresse de paiement ouvre une page statique qui annonce une simulation : aucun champ de saisie, aucune donnée de transaction, aucun script, aucun changement d'état ; le paiement aboutit par la notification. Elle n'est servie que si le simulateur est actif (jamais en Production) et la Gateway ne la route que par `SimulatorCheckout:Enabled` (désactivé par défaut).
+
 ## 3. Cycle de vie d'un paiement en ligne
 
 ```mermaid
@@ -34,13 +36,18 @@ stateDiagram-v2
   [*] --> initiated: initiatePayment
   initiated --> pending: demande acceptée par l'agrégateur
   initiated --> failed: refus immédiat
-  pending --> succeeded: notification signée + vérification (RG-061)
+  pending --> succeeded: notification signée + vérification (RG-061), ou rattrapage
   pending --> failed: échec, annulation par le payeur, délai dépassé
-  succeeded --> refunded: remboursement total
-  succeeded --> succeeded: remboursement partiel (montant remboursé cumulé)
-  failed --> [*]
+  succeeded --> refunded: remboursement total abouti
+  succeeded --> succeeded: remboursement partiel abouti (montant remboursé cumulé)
+  failed --> failed: succès tardif reçu (journalisé, remboursé intégralement)
   refunded --> [*]
 ```
+
+- Une transaction passe à `refunded` seulement quand le **remboursement total a abouti** ; un partiel la laisse `succeeded` avec un montant remboursé cumulé.
+- Un succès reçu pour une transaction déjà `failed` (après un nouvel essai, par exemple) ne change pas son statut : il est inscrit au journal des transitions (entrée dédiée `late_success`) et un **remboursement intégral** est créé et rattaché (D8). L'index « une réussie par rendez-vous » n'est ainsi jamais heurté.
+- Remboursement : `requested`, `pending`, `succeeded` ou `failed` ; trois essais, puis signalement en supervision (D11).
+- Le motif d'un remboursement manuel est relu par les rôles de l'établissement actif seulement ; ni le patient ni la supervision ne le reçoivent, et il ne figure jamais dans un événement, un journal ni un SMS.
 
 ## 4. User stories
 
@@ -64,12 +71,12 @@ stateDiagram-v2
 - Étant donné une facture soldée, quand je touche « Reçu », alors un PDF à mon nom (ou au nom de mon enfant) est téléchargé, avec le montant en FCFA et l'établissement.
 
 ### US-063 — Payer pour un proche
-**Couvre** : PAY-013 · **Règles** : RG-004 · **Politique** : POL-160 (`self-or-guardian`) · **Contrats** : `initiatePayment`
+**Couvre** : PAY-013 · **Règles** : RG-004 · **Politique** : POL-160, POL-120 (`self-or-guardian`) · **Contrats** : `initiatePayment`, `listMyPayments`
 **Critères d'acceptation**
 - Étant donné le rendez-vous de ma fille, quand je paie, alors le reçu est au nom de ma fille et le paiement apparaît dans mon historique.
 
 ### US-064 — Être remboursé
-**Couvre** : PAY-010, PAY-011 · **Règles** : RG-063, RG-064, RG-072 · **Politique** : POL-120, POL-161 · **Contrats** : `getPayment` · `payment.refunded`
+**Couvre** : PAY-010, PAY-011 · **Règles** : RG-063, RG-064, RG-072 · **Politique** : POL-120, POL-161 · **Contrats** : `getPayment`, `listMyPayments` · `payment.refunded`
 **Critères d'acceptation**
 - Étant donné un rendez-vous annulé par l'établissement, quand l'annulation est enregistrée, alors le remboursement intégral est initié automatiquement et je reçois un SMS quand il aboutit.
 
@@ -94,16 +101,41 @@ stateDiagram-v2
 **Couvre** : FIN-012, ETA-017, ADM-012 · **Règles** : RG-064, RG-072 · **Politique** : POL-162 · **Contrats** : `listEstablishmentPayments`, `refundPayment` · `payment.refunded`
 **Critères d'acceptation**
 - Étant donné un paiement de 15 000 FCFA, quand je demande un remboursement de 20 000 FCFA, alors c'est refusé.
+- Étant donné un remboursement manuel avec un motif, quand l'établissement rouvre le paiement, alors il lit le motif ; le patient, lui, ne le voit pas.
 
 ### US-069 — Superviser les paiements de la plateforme
 **En tant qu'**administrateur **je veux** suivre les transactions, les échecs et les paiements en attente **afin de** détecter un incident ou une fraude.
-**Couvre** : ADM-009, ADM-021, NFR-024 · **Règles** : RG-069, RG-070, RG-071 · **Politique** : POL-192 · **Contrats** : `listPlatformPayments`
+**Couvre** : ADM-009, ADM-021, NFR-024 · **Règles** : RG-069, RG-070, RG-071 · **Politique** : POL-192 · **Contrats** : `listPlatformPayments`, `getPlatformPayment`
 **Critères d'acceptation**
 - Étant donné un paiement en attente depuis plus de 30 minutes, quand j'ouvre la supervision, alors il est signalé avec l'historique de ses transitions.
+- Étant donné un remboursement encore `requested` ou `pending` 24 heures après sa création, quand j'ouvre la supervision, alors le paiement porte l'alerte `refund_pending_too_long` (liste, détail et filtre).
+- Étant donné un paiement réussi que le rendez-vous n'a pas confirmé après 15 minutes et non remboursé en totalité, quand j'ouvre la supervision, alors il porte l'alerte `success_not_applied`.
 
 ### US-070 à US-079 — Réservées
 
+## 4 bis. Codes d'erreur `payment.*` (itération 17)
+
+| Code | Statut | Opération | Cause |
+| --- | --- | --- | --- |
+| `payment.invalid_request` | 400 | `initiatePayment` | Canal inconnu, numéro absent (Mobile Money) ou mal formé |
+| `payment.invalid_query` | 400 | listes | Filtre inconnu, période incohérente |
+| `payment.invalid_refund` | 400 | `refundPayment` | Montant nul ou négatif, motif absent ou trop long |
+| `payment.invalid_notification` | 400 | `receivePaymentWebhook` | Corps signé illisible |
+| `payment.invalid_signature` | 401 | `receivePaymentWebhook` | Signature ou horodatage absent, invalide ou périmé |
+| `payment.appointment_not_found` | 404 | `initiatePayment` | Rendez-vous d'un autre patient (existence non révélée) |
+| `payment.patient_not_found` | 404 | `listMyPayments` | Personne hors de la portée de l'appelant |
+| `payment.not_found` | 404 | `getPayment`, `refundPayment`, `getPlatformPayment` | Paiement inconnu ou hors portée |
+| `payment.unknown_provider` | 404 | `receivePaymentWebhook` | Agrégateur inconnu |
+| `payment.appointment_not_ready` | 409 | `initiatePayment` | Rendez-vous pas encore connu de Payment (D3) ; réessai automatique des écrans |
+| `payment.appointment_not_payable` | 409 | `initiatePayment` | Rendez-vous confirmé, annulé, expiré, retenue échue ou sur place |
+| `payment.already_in_progress` | 409 | `initiatePayment` | Une transaction est ouverte (RG-062) |
+| `payment.already_paid` | 409 | `initiatePayment` | Une transaction a réussi |
+| `payment.not_refundable` | 409 | `refundPayment` | Paiement jamais encaissé ou déjà remboursé en totalité ; un paiement `failed` dont le succès est arrivé tard est remboursable, et la part d'un remboursement manuel échoué peut être redemandée |
+| `payment.refund_exceeds_balance` | 409 | `refundPayment` | Montant supérieur au reste remboursable (RG-072) |
+
 ## 5. Écrans
+
+Itération 17 : les montants s'affichent en « FCFA » (`XOF` dans l'API) ; quand les deux modes de paiement sont proposés, aucun n'est présélectionné.
 
 | Écran | Interface | Contenu principal | États particuliers |
 | --- | --- | --- | --- |

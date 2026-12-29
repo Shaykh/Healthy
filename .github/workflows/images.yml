@@ -1,6 +1,6 @@
 name: images
 
-# Container images (16 published components: 9 APIs, Gateway, 3 web applications, migrations job, Keycloak, MinIO), Iteration 06, Task 10 (D11, D12, D35, D37).
+# Container images (17 published components: 10 APIs, Gateway, 3 web applications, migrations job, Keycloak, MinIO), Iteration 06, Task 10 (D11, D12, D35, D37).
 #   - pull_request: build + Trivy scan, no publication;
 #   - push on develop: build + scan, then publication on GHCR (tags sha-<short> and develop);
 #   - workflow_call (from release.yml, tag vX.Y.Z): build + scan, then publication (tags X.Y.Z and X.Y).
@@ -54,6 +54,7 @@ jobs:
           - { component: compliance-api, dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile }
           - { component: directory-api, dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
+          - { component: payment-api, dockerfile: Healthy.Payment/src/Healthy.Payment.Api/Dockerfile }
           - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
           - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
           - { component: notification-api, dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile }
@@ -157,6 +158,7 @@ jobs:
           - { component: compliance-api, dockerfile: Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile }
           - { component: directory-api, dockerfile: Healthy.Directory/src/Healthy.Directory.Api/Dockerfile }
           - { component: gateway, dockerfile: Healthy.Gateway/src/Healthy.Gateway/Dockerfile }
+          - { component: payment-api, dockerfile: Healthy.Payment/src/Healthy.Payment.Api/Dockerfile }
           - { component: inventory-api, dockerfile: Healthy.Inventory/src/Healthy.Inventory.Api/Dockerfile }
           - { component: medicalrecords-api, dockerfile: Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api/Dockerfile }
           - { component: notification-api, dockerfile: Healthy.Notification/src/Healthy.Notification.Api/Dockerfile }

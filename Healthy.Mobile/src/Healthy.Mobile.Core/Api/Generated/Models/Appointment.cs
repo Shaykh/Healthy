@@ -24,11 +24,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Montant en francs CFA (XOF), entier</summary>
+        /// <summary>Tarif de l&apos;acte en francs CFA (XOF), entier</summary>
         public int? AmountXof { get; set; }
         /// <summary>Le patient qui a réservé (le responsable pour une personne à charge, RG-043) ; absent pour une réservation du secrétariat (itération 18)</summary>
         public Guid? BookedByPatientId { get; set; }
-        /// <summary>Fin du délai d&apos;annulation gratuite (début moins `freeCancellationHours` de l&apos;établissement, RG-036) ; au-delà, l&apos;annulation reste possible</summary>
+        /// <summary>Fin du délai d&apos;annulation gratuite (début moins `freeCancellationHours` de l&apos;établissement, RG-036) ; au-delà, l&apos;annulation reste possible. Un déplacement fait après cette échéance ne la rouvre pas (D10)</summary>
         public DateTimeOffset? CancellableFreeUntil { get; set; }
         /// <summary>Motif libre d&apos;annulation. Rendu par `getAppointment` seulement (patient, responsable ou établissement du rendez-vous) ; nul ou absent ailleurs, et après la suppression du compte du patient.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -52,13 +52,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public DateTimeOffset? End { get; set; }
         /// <summary>The establishmentId property</summary>
         public Guid? EstablishmentId { get; set; }
-        /// <summary>The holdExpiresAt property</summary>
+        /// <summary>Échéance de la retenue du créneau (15 minutes, bornée au début du rendez-vous, D4) ; présente en `pending_payment` seulement</summary>
         public DateTimeOffset? HoldExpiresAt { get; set; }
+        /// <summary>Secondes restantes de la retenue, calculées par le serveur au moment de la réponse : le compte à rebours ne dépend pas de l&apos;horloge de l&apos;appareil (D17) ; présent en `pending_payment` seulement</summary>
+        public int? HoldRemainingSeconds { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
+        /// <summary>Nature du montant demandé en ligne (D5) : `deposit` (acompte de l&apos;acte ou pourcentage de l&apos;établissement, inférieur au tarif) ou `full_fee` (montant égal au tarif, quelle que soit son origine : il est remboursé même hors délai)</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind? OnlineAmountKind { get; set; }
+        /// <summary>Montant à payer en ligne, figé à la réservation (XOF, D5) ; absent pour un paiement sur place</summary>
+        public int? OnlineAmountXof { get; set; }
         /// <summary>Le patient concerné (la personne à charge pour un rendez-vous d&apos;un proche)</summary>
         public Guid? PatientId { get; set; }
-        /// <summary>The paymentMode property</summary>
+        /// <summary>`on_site` ou `online`</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? PaymentMode { get; set; }
@@ -88,7 +94,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The start property</summary>
         public DateTimeOffset? Start { get; set; }
-        /// <summary>À l&apos;itération 16 : `confirmed` et `cancelled` ; `pending_payment` et `expired` arrivent avec le paiement (itération 17), `arrived` à `no_show` à l&apos;itération 18</summary>
+        /// <summary>`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived` à `no_show` à l&apos;itération 18</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Appointment"/> and sets the default values.
@@ -126,7 +132,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "end", n => { End = n.GetDateTimeOffsetValue(); } },
                 { "establishmentId", n => { EstablishmentId = n.GetGuidValue(); } },
                 { "holdExpiresAt", n => { HoldExpiresAt = n.GetDateTimeOffsetValue(); } },
+                { "holdRemainingSeconds", n => { HoldRemainingSeconds = n.GetIntValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "onlineAmountKind", n => { OnlineAmountKind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind>(); } },
+                { "onlineAmountXof", n => { OnlineAmountXof = n.GetIntValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
                 { "paymentMode", n => { PaymentMode = n.GetStringValue(); } },
                 { "professionalDisplayName", n => { ProfessionalDisplayName = n.GetStringValue(); } },
@@ -155,7 +164,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteDateTimeOffsetValue("end", End);
             writer.WriteGuidValue("establishmentId", EstablishmentId);
             writer.WriteDateTimeOffsetValue("holdExpiresAt", HoldExpiresAt);
+            writer.WriteIntValue("holdRemainingSeconds", HoldRemainingSeconds);
             writer.WriteGuidValue("id", Id);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind>("onlineAmountKind", OnlineAmountKind);
+            writer.WriteIntValue("onlineAmountXof", OnlineAmountXof);
             writer.WriteGuidValue("patientId", PatientId);
             writer.WriteStringValue("paymentMode", PaymentMode);
             writer.WriteStringValue("professionalDisplayName", ProfessionalDisplayName);

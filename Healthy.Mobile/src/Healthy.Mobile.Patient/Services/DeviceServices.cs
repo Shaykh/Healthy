@@ -1,5 +1,6 @@
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Directory;
+using Healthy.Mobile.Core.Payments;
 
 namespace Healthy.Mobile.Patient.Services;
 
@@ -97,4 +98,11 @@ internal sealed class CalendarFilePublisher : ICalendarPublisher
 
     /// <inheritdoc />
     public void Clear() => File.Delete(PathOf(ICalendarFile.FileName));
+}
+
+/// <summary>Navigateur du système (jamais une vue intégrée) pour la page de paiement de l'agrégateur (D17).</summary>
+internal sealed class DeviceBrowser : IExternalBrowser
+{
+    /// <inheritdoc />
+    public Task OpenAsync(Uri address) => Browser.Default.OpenAsync(address, BrowserLaunchMode.External);
 }

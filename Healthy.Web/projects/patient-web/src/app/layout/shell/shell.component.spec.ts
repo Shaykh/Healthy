@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { AUTH_CONFIG, AuthService } from '@healthy/shared/auth';
 import { provideTestTransloco, TRANSLATION_STORAGE_LANG_KEY } from '@healthy/shared/i18n';
+import { NotificationWatch } from '../../core/notification-watch';
 import { PatientSession } from '../../core/patient-session';
 import { ShellComponent } from './shell.component';
 
@@ -16,12 +17,14 @@ const EN = {
     language: 'Language',
     footer: '© {{year}} Seneya. All rights reserved.',
     navigation: 'Main navigation',
+    menu: 'Menu',
     userMenu: { account: 'My account', navigation: 'Account navigation' },
     directoryNavigation: 'Directory navigation',
-    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', appointments: 'My appointments', notifications: 'Notifications', preferences: 'Preferences', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
+    nav: { search: 'Find a professional', coverage: 'CMU coverage', favorites: 'My favorites', appointments: 'My appointments', payments: 'My payments', notifications: 'Notifications', preferences: 'Preferences', profile: 'My profile', dependents: 'My dependents', consents: 'My consents', accountDeletion: 'Delete my account' },
     deletionCancelled: { title: 'Deletion cancelled', text: 'Cancelled on {{date}}.', close: 'Close' },
     consentsWithdrawn: { title: 'Consent withdrawn', text: 'Only searching is available.', link: 'Manage my consents' },
   },
+  notifications: { unreadCount: 'Unread: {{count}}' },
   breadcrumb: { navAria: 'Breadcrumb', home: 'Home' },
 };
 const FR = {
@@ -38,8 +41,10 @@ describe('ShellComponent', () => {
     complete?: boolean;
     cancelledAt?: string | null;
     withdrawn?: boolean;
+    unread?: number;
   }
 
+  let watch: { unread: ReturnType<typeof signal<number>>; start: ReturnType<typeof vi.fn> };
   let session: { consentsWithdrawn: ReturnType<typeof signal<boolean>>; complete: ReturnType<typeof signal<boolean>>; cancelledAt: ReturnType<typeof signal<string | null>>; ensureLoaded: ReturnType<typeof vi.fn>; dismissCancelled: ReturnType<typeof vi.fn> };
 
   const create = async (options: Options = {}): Promise<HTMLElement> => {
@@ -50,12 +55,14 @@ describe('ShellComponent', () => {
       ensureLoaded: vi.fn(() => Promise.resolve()),
       dismissCancelled: vi.fn(),
     };
+    watch = { unread: signal(options.unread ?? 0), start: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideTestTransloco({ en: EN, fr: FR }),
         { provide: AUTH_CONFIG, useValue: { enabled: false, url: '', realm: '', clientId: '' } },
         { provide: PatientSession, useValue: session },
+        { provide: NotificationWatch, useValue: watch },
       ],
     });
     TestBed.inject(AuthService).authenticated.set(options.authenticated ?? false);
@@ -139,6 +146,7 @@ describe('ShellComponent', () => {
     // En-tête : seulement les écrans courants ; ceux du compte sont dans le menu « Mon compte » (ANO-16-005).
     expect(links('nav.shell__nav a')).toEqual([
       ['My appointments', '/rendez-vous'],
+      ['My payments', '/paiements'],
       ['Notifications', '/notifications'],
     ]);
 
@@ -151,6 +159,32 @@ describe('ShellComponent', () => {
       ['Preferences', '/preferences'],
       ['Delete my account', '/account-deletion'],
     ]);
+  });
+
+  it('Given_ACompleteRegistration_When_Rendered_Then_NotificationsAreWatched', async () => {
+    await create({ complete: true });
+    expect(watch.start).toHaveBeenCalled();
+  });
+
+  it('Given_NoCompleteRegistration_When_Rendered_Then_NotificationsAreNotWatched', async () => {
+    await create({ authenticated: true });
+    expect(watch.start).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [3, '3'],
+    [120, '99+'],
+  ])('Given_UnreadNotifications_When_Rendered_Then_TheirNumberIsOnTheLinkAndTheMenuButton (%i)', async (unread, badge) => {
+    const el = await create({ complete: true, unread });
+
+    for (const selector of ['a[href="/notifications"]', 'button.shell__menu-button']) {
+      expect(el.querySelector(`${selector} .shell__badge`)?.textContent).toBe(badge);
+      expect(el.querySelector(`${selector} .shell__sr-only`)?.textContent).toBe(`Unread: ${unread}`);
+    }
+  });
+
+  it('Given_NothingUnread_When_Rendered_Then_NoBadge', async () => {
+    expect((await create({ complete: true })).querySelector('.shell__badge')).toBeNull();
   });
 
   it('Given_ASignedInPatient_When_Rendered_Then_TheAccountMenuReplacesTheSignInButton', async () => {
@@ -207,5 +241,60 @@ describe('ShellComponent', () => {
 
   it('Given_NoWithdrawal_When_Rendered_Then_NoWithdrawalBanner', async () => {
     expect((await create({ complete: true })).querySelector('.shell__withdrawn')).toBeNull();
+  });
+
+  describe('menu des petits écrans (ANO-16-010)', () => {
+    const button = (el: HTMLElement) => el.querySelector('button.shell__menu-button') as HTMLButtonElement;
+    const menu = (el: HTMLElement) => el.querySelector('#hy-shell-menu') as HTMLElement;
+
+    it('Given_TheHeader_When_TheMenuButtonIsPressed_Then_TheNavigationOpensAndCloses', async () => {
+      const el = await create({ complete: true });
+      expect(button(el).textContent).toContain('Menu');
+      expect(button(el).getAttribute('aria-controls')).toBe('hy-shell-menu');
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+      expect(menu(el).classList.contains('shell__menu--open')).toBe(false);
+      expect(menu(el).querySelectorAll('nav')).toHaveLength(2);
+
+      button(el).click();
+      await fixture.whenStable();
+      expect(button(el).getAttribute('aria-expanded')).toBe('true');
+      expect(menu(el).classList.contains('shell__menu--open')).toBe(true);
+
+      button(el).click();
+      await fixture.whenStable();
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('Given_TheOpenMenu_When_EscapeIsPressed_Then_ItClosesAndTheButtonGetsTheFocus', async () => {
+      const el = await create({ complete: true });
+      button(el).click();
+      await fixture.whenStable();
+
+      // Le bouton est masqué au-delà de 40rem par la feuille de style : la demande de focus est observée.
+      const focus = vi.spyOn(button(el), 'focus');
+      menu(el).querySelector('a')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await fixture.whenStable();
+
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+      expect(focus).toHaveBeenCalled();
+    });
+
+    it('Given_TheClosedMenu_When_EscapeIsPressed_Then_TheFocusStays', async () => {
+      const el = await create();
+      el.querySelector('select')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+      expect(document.activeElement).not.toBe(button(el));
+    });
+
+    it.each(['link', 'outside'])('Given_TheOpenMenu_When_ALinkIsFollowedOrTheUserClicksOutside_Then_ItCloses (%s)', async (where) => {
+      const el = await create({ complete: true });
+      button(el).click();
+      await fixture.whenStable();
+
+      (where === 'link' ? (menu(el).querySelector('a') as HTMLElement) : (el.querySelector('footer') as HTMLElement)).click();
+      await fixture.whenStable();
+
+      expect(button(el).getAttribute('aria-expanded')).toBe('false');
+    });
   });
 });

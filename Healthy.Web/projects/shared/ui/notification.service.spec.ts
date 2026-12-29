@@ -11,6 +11,9 @@ class FakeSnackBarRef {
   afterDismissed(): Subject<void> {
     return this.dismissed;
   }
+  dismiss(): void {
+    this.dismissed.next();
+  }
 }
 
 /** Faux MatSnackBar : enregistre les ouvertures (D2 : faux objet simple, pas de spy). */
@@ -75,7 +78,7 @@ describe('NotificationService', () => {
 
   it('Given_MessageShown_When_AddAnother_Then_QueuedUntilFirstDismissed', () => {
     service.add({ severity: 'success', summary: 'first' });
-    service.add({ severity: 'error', summary: 'second' });
+    service.add({ severity: 'success', summary: 'second' });
 
     expect(snackBar.opened.length).toBe(1);
 
@@ -97,6 +100,20 @@ describe('NotificationService', () => {
 
     const summaries = snackBar.opened.map((o) => (o.config.data as { summary: string }).summary);
     expect(summaries).toEqual(['a', 'b', 'c']);
+  });
+
+  it.each([
+    ['error', 'success'],
+    ['success', 'error'],
+  ] as const)('Given_AShownMessage_When_TheOppositeOutcomeArrives_Then_ItReplacesItAtOnce (%s then %s)', (first, second) => {
+    service.add({ severity: first, summary: 'first' });
+    service.add({ severity: first, summary: 'waiting' });
+    service.add({ severity: second, summary: 'second' });
+
+    expect((snackBar.opened.at(-1)!.config.data as { summary: string }).summary).toBe('second');
+    // Les messages devenus caducs ne sont pas réaffichés ensuite.
+    snackBar.refs.at(-1)!.dismissed.next();
+    expect(snackBar.opened.length).toBe(2);
   });
 
   it('Given_QueueDrained_When_AddAgain_Then_OpensImmediately', () => {

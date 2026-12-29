@@ -142,7 +142,7 @@
                             <Label Style="{StaticResource HyBodySm}" Text="{Binding DistanceMeters, StringFormat='{0} m'}" IsVisible="{Binding DistanceMeters, Converter={StaticResource HasValue}}" />
                             <HorizontalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding FeeMinXof, Converter={StaticResource HasValue}}">
                                 <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate search.fee_from}" />
-                                <Label Style="{StaticResource HyDataStrong}" Text="{Binding FeeMinXof, StringFormat='{0} XOF'}" />
+                                <Label Style="{StaticResource HyDataStrong}" Text="{Binding FeeMinXof, StringFormat='{0:N0} FCFA'}" />
                             </HorizontalStackLayout>
                             <HorizontalStackLayout Spacing="{StaticResource HySpace8}">
                                 <Label Style="{StaticResource HyCaption}" Text="{loc:Translate search.verified}" IsVisible="{Binding Verified}" />

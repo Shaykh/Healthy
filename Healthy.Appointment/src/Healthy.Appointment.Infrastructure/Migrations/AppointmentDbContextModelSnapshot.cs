@@ -252,6 +252,9 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("DepositPercent")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("EstablishmentId")
                         .HasColumnType("uuid");
 
@@ -484,12 +487,25 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                     b.Property<Guid>("EstablishmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("HoldExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(24)
                         .HasColumnType("character varying(24)");
 
+                    b.Property<string>("OnlineAmountKind")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<int?>("OnlineAmountXof")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PaymentId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("PaymentMode")
@@ -521,6 +537,12 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.PrimitiveCollection<List<Guid>>("UnappliedPaymentIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -539,6 +561,10 @@ namespace Healthy.Appointment.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique()
                         .HasDatabaseName("IX_Appointments_Code");
+
+                    b.HasIndex("HoldExpiresAt")
+                        .HasDatabaseName("IX_Appointments_PendingHold")
+                        .HasFilter("\"Status\" = 'pending_payment'");
 
                     b.HasIndex("PatientId", "Start");
 

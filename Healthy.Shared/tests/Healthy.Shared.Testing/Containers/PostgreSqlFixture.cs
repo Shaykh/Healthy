@@ -30,10 +30,14 @@ public class PostgreSqlFixture : IAsyncLifetime
     /// <summary>Rôle système d'Appointment (itération 15, D5), identique à celui de <c>docker/postgres/init.sql</c> : ni superutilisateur ni <c>BYPASSRLS</c>, lecture seule d'une vue.</summary>
     public const string AppointmentSystemRole = "healthy_appointment_system";
 
+    /// <summary>Rôle système de Payment (itération 17, D15) : ni superutilisateur ni <c>BYPASSRLS</c>, lecture seule des vues de supervision.</summary>
+    public const string PaymentSystemRole = "healthy_payment_system";
+
     // Mots de passe réservés aux conteneurs de test éphémères ; ils ne servent nulle part ailleurs.
     private const string MigratorPassword = "healthy_migrator_test";
     private const string AppPassword = "healthy_app_test";
     private const string AppointmentSystemPassword = "healthy_appointment_system_test";
+    private const string PaymentSystemPassword = "healthy_payment_system_test";
 
     /// <summary>
     /// Chaîne de connexion du rôle applicatif <c>healthy_app</c> vers la base par défaut du conteneur.
@@ -62,6 +66,11 @@ public class PostgreSqlFixture : IAsyncLifetime
     public static string ToAppointmentSystemConnectionString(string connectionString) =>
         new NpgsqlConnectionStringBuilder(connectionString) { Username = AppointmentSystemRole, Password = AppointmentSystemPassword }.ConnectionString;
 
+    /// <summary>Transpose une chaîne de connexion (même base) sous le rôle système de Payment.</summary>
+    /// <param name="connectionString">Chaîne de connexion d'une base du conteneur.</param>
+    public static string ToPaymentSystemConnectionString(string connectionString) =>
+        new NpgsqlConnectionStringBuilder(connectionString) { Username = PaymentSystemRole, Password = PaymentSystemPassword }.ConnectionString;
+
     /// <summary>
     /// Démarre le conteneur puis crée les rôles de la plateforme (D2 de l'itération 09), sur le modèle de <c>docker/postgres/init.sql</c>.
     /// </summary>
@@ -75,7 +84,8 @@ public class PostgreSqlFixture : IAsyncLifetime
         command.CommandText =
             $"CREATE ROLE {MigratorRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{MigratorPassword}'; " +
             $"CREATE ROLE {AppRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppPassword}'; " +
-            $"CREATE ROLE {AppointmentSystemRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppointmentSystemPassword}';";
+            $"CREATE ROLE {AppointmentSystemRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{AppointmentSystemPassword}'; " +
+            $"CREATE ROLE {PaymentSystemRole} LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{PaymentSystemPassword}';";
         await command.ExecuteNonQueryAsync();
     }
 
@@ -94,6 +104,23 @@ public class PostgreSqlFixture : IAsyncLifetime
         command.CommandText =
             "CREATE EXTENSION IF NOT EXISTS btree_gist; " +
             $"GRANT CONNECT ON DATABASE \"{connection.Database}\" TO {AppointmentSystemRole}; GRANT USAGE ON SCHEMA public TO {AppointmentSystemRole};";
+        await command.ExecuteNonQueryAsync();
+        return connectionString;
+    }
+
+    /// <summary>
+    /// Crée une base neuve pour Payment et accorde au rôle système de Payment la connexion et l'usage du schéma ; ses droits sur les vues viennent de la migration.
+    /// </summary>
+    /// <param name="name">Préfixe lisible du nom de base.</param>
+    /// <returns>Chaîne de connexion du superutilisateur du conteneur vers la nouvelle base.</returns>
+    public async Task<string> CreatePaymentDatabaseAsync(string name)
+    {
+        var connectionString = await CreateDatabaseAsync(name);
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText =
+            $"GRANT CONNECT ON DATABASE \"{connection.Database}\" TO {PaymentSystemRole}; GRANT USAGE ON SCHEMA public TO {PaymentSystemRole};";
         await command.ExecuteNonQueryAsync();
         return connectionString;
     }

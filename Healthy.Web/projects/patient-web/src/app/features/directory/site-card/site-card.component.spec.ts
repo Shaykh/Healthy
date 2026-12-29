@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { firstValueFrom } from 'rxjs';
 
@@ -16,8 +17,9 @@ import { DIRECTORY_CONFIG } from '../directory-config';
 import { DirectoryReferentials } from '../directory-referentials';
 import { SiteCardComponent } from './site-card.component';
 
-@Component({ imports: [SiteCardComponent], template: `<hy-site-card [site]="site()" />` })
+@Component({ imports: [SiteCardComponent], template: `<hy-site-card [site]="site()" [establishmentLink]="link()" />` })
 class HostComponent {
+  link = signal(false);
   site = signal<PublicSite>({ id: 's-1', name: 'Cabinet A' });
 }
 
@@ -37,6 +39,7 @@ describe('SiteCardComponent (US-023, US-024, US-025, D11, D12)', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(options.mobile ? 'Mozilla/5.0 (Linux; Android 14) Mobile' : 'Mozilla/5.0 (Windows NT 10.0)');
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         provideTestTransloco({ en: EN }),
         provideFakeNotifications(notifications),
         { provide: DIRECTORY_CONFIG, useValue: { directionsUrl: 'https://maps.test/?to={lat},{lon}', publicBaseUrl: 'https://patient.test' } },
@@ -61,6 +64,18 @@ describe('SiteCardComponent (US-023, US-024, US-025, D11, D12)', () => {
     vi.restoreAllMocks();
   });
 
+  it('Given_AnEstablishmentSite_When_TheLinkIsAsked_Then_TheEstablishmentNameLinksToItsProfile', async () => {
+    await create({ id: 's-1', name: 'Cabinet A', establishmentId: 'e-1', establishmentName: 'Clinique B' });
+    expect(screen.el.querySelector('.site-card__establishment a')).toBeNull();
+
+    fixture.componentInstance.link.set(true);
+    await screen.settle();
+
+    const link = screen.el.querySelector('.site-card__establishment a');
+    expect(link?.textContent?.trim()).toBe('Clinique B');
+    expect(link?.getAttribute('href')).toBe('/directory/establishments/e-1');
+  });
+
   it('Given_ASite_When_Rendered_Then_NameEstablishmentAddressLandmarkAndHoursAreShown', async () => {
     await create({
       id: 's-1', name: 'Cabinet A', establishmentName: 'Clinique B', commune: 'yopougon', addressLine: 'Rue 12',
@@ -76,10 +91,11 @@ describe('SiteCardComponent (US-023, US-024, US-025, D11, D12)', () => {
     expect(text).toContain('Lun-Ven 8h-17h');
   });
 
-  it('Given_HoursWithoutTextKey_When_Rendered_Then_TheStringValuesAreJoined', async () => {
-    await create({ id: 's-1', name: 'Cabinet A', openingHours: { monday: '8h-12h', tuesday: ' ', closed: false } });
+  it('Given_HoursByDay_When_Rendered_Then_EachDayIsNamedOnItsLine', async () => {
+    await create({ id: 's-1', name: 'Cabinet A', openingHours: { tuesday: ['08:00-17:00'], monday: '8h-12h', wednesday: ' ', closed: false } });
 
-    expect(screen.text('.site-card__hours')).toBe('8h-12h');
+    const lines = Array.from(screen.el.querySelectorAll('.site-card__hours-line')).map((line) => line.textContent);
+    expect(lines).toEqual(['Monday : 8h-12h', 'Tuesday : 08:00 – 17:00']);
   });
 
   it('Given_ASiteWithoutHoursOrAddress_When_Rendered_Then_NeutralMentionsAreShown', async () => {

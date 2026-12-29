@@ -65,6 +65,10 @@ describe('ActsComponent (US-011, RG-018)', () => {
     }
   };
 
+  it('Given_AnAct_When_Listed_Then_ItsFeeIsShownInFcfaWithAThousandsSeparator', () => {
+    expect(ui.text('.acts__row')).toContain('10,000\u00a0FCFA');
+  });
+
   it('Given_Acts_When_Opened_Then_TheyAreListedAndOnlyActivePractitionersAreOffered', async () => {
     expect(ui.el.querySelectorAll('.acts__row')).toHaveLength(1);
     expect(ui.text('.acts__row')).toContain('Consultation');

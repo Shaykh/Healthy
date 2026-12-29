@@ -1,29 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { PublicSite } from '@healthy/shared/api';
 import { MapComponent, MapMarker } from '@healthy/shared/map';
+import { openingHoursLines } from '@healthy/shared/ui';
 
 import { ActionFeedback } from '../../../core/action-feedback';
 import { ReducedData } from '../../../core/reduced-data';
 import { DIRECTORY_CONFIG } from '../directory-config';
 import { DirectoryReferentials } from '../directory-referentials';
 import { isMobileDevice, ItineraryAction, itineraryFor } from '../directory-links';
-
-/** Horaires d'un site : le texte libre saisi par l'établissement (`text`), sinon les valeurs de l'objet, séparées par des virgules. */
-function hoursText(hours: PublicSite['openingHours']): string {
-  if (!hours) {
-    return '';
-  }
-  const text = (hours as Record<string, unknown>)['text'];
-  if (typeof text === 'string') {
-    return text.trim();
-  }
-  return Object.values(hours)
-    .filter((value): value is string => typeof value === 'string' && value.trim() !== '')
-    .join(', ');
-}
 
 /**
  * Lieu d'une fiche publique (US-023, US-024) : nom, établissement, commune, adresse, point de repère, horaires, itinéraire
@@ -32,12 +20,18 @@ function hoursText(hours: PublicSite['openingHours']): string {
  */
 @Component({
   selector: 'hy-site-card',
-  imports: [MatButtonModule, TranslocoPipe, MapComponent],
+  imports: [RouterLink, MatButtonModule, TranslocoPipe, MapComponent],
   template: `
     <article class="site-card">
       <h3 class="site-card__name">{{ site().name }}</h3>
       @if (site().establishmentName; as establishment) {
-        <p class="site-card__establishment">{{ establishment }}</p>
+        <p class="site-card__establishment">
+          @if (establishmentLink() && site().establishmentId) {
+            <a class="site-card__establishment-link" [routerLink]="['/directory/establishments', site().establishmentId]">{{ establishment }}</a>
+          } @else {
+            {{ establishment }}
+          }
+        </p>
       }
       <dl class="site-card__details">
         <div>
@@ -52,7 +46,13 @@ function hoursText(hours: PublicSite['openingHours']): string {
         }
         <div>
           <dt>{{ 'directory.common.hours' | transloco }}</dt>
-          <dd class="site-card__hours">{{ hours() || ('directory.common.noHours' | transloco) }}</dd>
+          <dd class="site-card__hours">
+            @for (line of hours(); track line) {
+              <span class="site-card__hours-line">{{ line }}</span>
+            } @empty {
+              {{ 'directory.common.noHours' | transloco }}
+            }
+          </dd>
         </div>
       </dl>
       @if (itinerary(); as action) {
@@ -101,6 +101,10 @@ function hoursText(hours: PublicSite['openingHours']): string {
       color: var(--hy-color-text-secondary);
     }
 
+    .site-card__establishment-link {
+      color: var(--hy-color-text-link);
+    }
+
     .site-card__details {
       display: grid;
       gap: var(--hy-space-8);
@@ -116,6 +120,10 @@ function hoursText(hours: PublicSite['openingHours']): string {
 
     .site-card__details dd {
       margin: 0;
+    }
+
+    .site-card__hours-line {
+      display: block;
     }
 
     /* Pas de hauteur fixe : le canevas partagé a une hauteur minimale de 20rem ; une hauteur plus petite le ferait déborder de la fiche. */
@@ -139,6 +147,8 @@ export class SiteCardComponent {
   protected readonly reduced = inject(ReducedData);
 
   readonly site = input.required<PublicSite>();
+  /** Le nom de l'établissement mène à sa fiche (fiche d'un praticien) ; faux sur la fiche de l'établissement lui-même. */
+  readonly establishmentLink = input(false);
 
   protected readonly address = computed(() => {
     const site = this.site();
@@ -146,7 +156,10 @@ export class SiteCardComponent {
       .filter((part): part is string => !!part)
       .join(', ');
   });
-  protected readonly hours = computed(() => hoursText(this.site().openingHours));
+  /** Relu à chaque affichage : les jours suivent la langue active. */
+  protected hours(): string[] {
+    return openingHoursLines(this.site().openingHours, this.transloco.getActiveLang());
+  }
 
   protected readonly itinerary = computed<ItineraryAction>(() => {
     const site = this.site();

@@ -2,7 +2,7 @@ namespace Healthy.Shared.IntegrationEvents.Appointment;
 
 /// <summary>
 /// Publié (<c>appointment.cancelled.v2</c>) à l'annulation d'un rendez-vous par le patient ou l'établissement (itération 16, D3, D9, D10). Remplace <c>appointment.cancelled</c>
-/// de l'ancien modèle : <b>aucun motif</b> (texte libre, classe S, interdit par le catalogue § 6.3). Consommé par Notification.
+/// de l'ancien modèle : <b>aucun motif</b> (texte libre, classe S, interdit par le catalogue § 6.3). Consommé par Notification et par Payment (remboursement, itération 17).
 /// </summary>
 [EventClassification(DataClassification.Personal)]
 public sealed record AppointmentCancelledV2IntegrationEvent : IntegrationEvent
@@ -23,4 +23,8 @@ public sealed record AppointmentCancelledV2IntegrationEvent : IntegrationEvent
     public DateTime Start { get; init; }
     /// <summary>Auteur de l'annulation : <c>patient</c> ou <c>establishment</c>.</summary>
     public string CancelledBy { get; init; } = string.Empty;
+    /// <summary>Faux seulement si le patient annule hors délai un rendez-vous payé par acompte (itération 17, D10) ; absent = vrai.</summary>
+    public bool RefundEligible { get; init; } = true;
+    /// <summary>Faux si le rendez-vous attendait encore son paiement au moment de l'annulation (itération 17) ; absent = vrai.</summary>
+    public bool WasConfirmed { get; init; } = true;
 }

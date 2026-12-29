@@ -21,10 +21,7 @@ public class AnonymousRoutesContractTests
     /// Opérations anonymes du contrat dont le service n'existe pas encore (aucune route de la Gateway à ce jour) : à retirer de cette liste, avec l'ajout
     /// de leur route anonyme, lors de leur livraison. Toute autre opération anonyme sans route fait échouer le test.
     /// </summary>
-    private static readonly HashSet<string> NotYetRouted = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "POST /api/v1/payments/webhooks/{provider}"
-    };
+    private static readonly HashSet<string> NotYetRouted = new(StringComparer.OrdinalIgnoreCase);
 
     private sealed record Operation(string Method, string Path, bool Anonymous);
 

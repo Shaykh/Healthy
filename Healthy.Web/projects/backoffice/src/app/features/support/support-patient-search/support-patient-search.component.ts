@@ -19,6 +19,7 @@ import {
   StatusBadgeComponent,
   statusSeverity,
 } from '@healthy/shared/ui';
+import { SupportAppointmentsComponent } from '../support-appointments/support-appointments.component';
 import { SupportService } from '../support.service';
 
 /** Numéro E.164 : « + », un chiffre non nul, puis 7 à 14 chiffres (RG-019 : recherche exacte, aucun résultat partiel). */
@@ -43,6 +44,7 @@ const E164 = /^\+[1-9]\d{7,14}$/;
     NoticeComponent,
     SectionCardComponent,
     StatusBadgeComponent,
+    SupportAppointmentsComponent,
   ],
   providers: [FORM_FIELD_DEFAULTS],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -12,6 +12,7 @@ configMapGenerator:
       - Authentication__Audience=healthy-api
       - Redis__ConnectionString=redis:6379
       - GATEWAY_PUBLIC_URL=https://api.invalid
+      - GATEWAY_PUBLIC_HOST=api.invalid
       - KEYCLOAK_PUBLIC_URL=https://auth.invalid
       - MINIO_PUBLIC_URL=https://s3.invalid
       - INVITATIONS_BASE_URL=https://pro.invalid/invitation

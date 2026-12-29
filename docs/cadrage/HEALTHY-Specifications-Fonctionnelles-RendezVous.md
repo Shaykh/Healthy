@@ -17,13 +17,13 @@
 | RG-031 | Un créneau n'est plus réservable en ligne moins de 2 heures avant son début (paramétrable de 0 à 72 h) ; le secrétariat peut toujours réserver. |
 | RG-032 | Un créneau ne peut porter qu'un rendez-vous actif ; deux réservations simultanées du même créneau donnent une seule réussite, l'autre reçoit `appointment.slot_unavailable`. |
 | RG-033 | Un praticien ne peut avoir deux créneaux qui se chevauchent, **quel que soit l'établissement**. |
-| RG-034 | Paiement sur place (si l'établissement l'autorise) : le rendez-vous est confirmé immédiatement. Paiement en ligne : le créneau est retenu 15 minutes (statut « en attente de paiement ») ; sans paiement réussi dans ce délai, le rendez-vous expire et le créneau est libéré. |
+| RG-034 | Paiement sur place (si l'établissement l'autorise) : le rendez-vous est confirmé immédiatement. Paiement en ligne : le créneau est retenu 15 minutes (statut « en attente de paiement ») ; sans paiement réussi dans ce délai, le rendez-vous expire et le créneau est libéré. La retenue est bornée au début du rendez-vous ; un rendez-vous en attente de paiement compte dans la limite de RG-035, s'annule mais ne se déplace pas (itération 17, D4). |
 | RG-035 | Un patient a au plus 3 rendez-vous futurs actifs avec un même praticien et jamais deux rendez-vous qui se chevauchent. |
-| RG-036 | Le patient annule sans frais jusqu'à 24 heures avant (paramétrable) ; plus tard, l'annulation reste possible mais l'acompte n'est pas remboursé si l'établissement en a fixé un. Les conditions sont affichées **avant** la réservation. |
-| RG-037 | Déplacer un rendez-vous réserve le nouveau créneau puis libère l'ancien, en une seule opération ; les règles de délai de RG-036 s'appliquent ; un paiement déjà fait est reporté. |
+| RG-036 | Le patient annule sans frais jusqu'à 24 heures avant (paramétrable) ; plus tard, l'annulation reste possible et, pour un rendez-vous payé en ligne par **acompte**, l'acompte est retenu ; un **tarif entier** payé est remboursé même hors délai (D10). Les conditions, dont le sort de la somme, sont affichées **avant** la réservation et avant l'annulation. |
+| RG-037 | Déplacer un rendez-vous réserve le nouveau créneau puis libère l'ancien, en une seule opération ; les règles de délai de RG-036 s'appliquent ; un paiement déjà fait est reporté, sans nouveau paiement ni remboursement ; déplacer après la fin du délai gratuit ne rouvre pas ce délai (D10). |
 | RG-038 | Un rendez-vous annulé par l'établissement est remboursé intégralement et le patient est prévenu par SMS. |
-| RG-039 | SMS envoyés : confirmation immédiate (toujours), rappel la veille à 18 h et 2 heures avant (désactivables par le patient), annulation et déplacement (toujours). Destinataire : le patient, ou son responsable pour une personne à charge. Contenu conforme au composant SmsMessage : sans accents, 160 caractères, **sans motif ni spécialité**. |
-| RG-040 | Liste d'attente : quand un créneau correspondant se libère, une offre est envoyée par SMS aux inscrits dans l'ordre d'inscription, valable 30 minutes ; le premier qui réserve l'obtient ; l'inscription expire à la date de fin souhaitée. |
+| RG-039 | SMS envoyés : confirmation immédiate (toujours), rappel la veille à 18 h et 2 heures avant (désactivables par le patient), annulation et déplacement (toujours). Destinataire : le patient, ou son responsable pour une personne à charge. Contenu conforme au composant SmsMessage : sans accents, 160 caractères, **sans motif ni spécialité**. **Exception** (itération 17) : quand le patient annule un rendez-vous jamais confirmé (en attente de paiement), seule une notification de l'application est créée, sans SMS ; l'annulation par l'établissement envoie toujours le SMS. |
+| RG-040 | Liste d'attente : quand un créneau correspondant se libère, une offre est envoyée par SMS aux inscrits dans l'ordre d'inscription, valable 30 minutes ; le premier qui réserve l'obtient ; l'inscription expire à la date de fin souhaitée ; elle n'est soldée qu'à la **confirmation** du rendez-vous (sur place : à la réservation ; en ligne : après paiement, paiement tardif compris), l'offre utilisée étant consommée dès la réservation. |
 | RG-041 | Statuts et transitions : voir § 3 ; toute autre transition est refusée (`appointment.invalid_transition`). |
 | RG-042 | « Absent » est déclarable à partir de 15 minutes après l'heure du rendez-vous, par le praticien ou l'accueil. |
 | RG-043 | Pour une personne à charge, la réservation est faite par un de ses responsables (RG-004) ; le rendez-vous est au nom de la personne à charge. |
@@ -43,6 +43,7 @@ stateDiagram-v2
   pending_payment --> confirmed: payment.succeeded
   pending_payment --> expired: 15 min sans paiement
   pending_payment --> cancelled: annulation
+  expired --> confirmed: paiement tardif, créneau encore libre (RG-063)
   confirmed --> arrived: arrivée (accueil)
   confirmed --> cancelled: annulation (patient ou établissement)
   confirmed --> no_show: absence (RG-042)
@@ -164,6 +165,7 @@ Le statut « en attente » (`pending`) du contrat est réservé à une confirmat
 **Couvre** : COM-001 (partiel, sans push), COM-010 · **Politique** : POL-102 · **Contrats** : `listMyNotifications`, `markNotificationRead`
 **Critères d'acceptation**
 - Étant donné un SMS de confirmation envoyé, quand j'ouvre l'application, alors la même information figure dans mes notifications.
+- Étant donné des notifications non lues, quand je suis connecté au web patient, alors leur nombre est affiché dans l'en-tête et une nouvelle notification est annoncée à l'écran ; les notifications lues sont grisées.
 
 ### US-047 à US-059 — Réservées
 
@@ -172,7 +174,7 @@ Le statut « en attente » (`pending`) du contrat est réservé à une confirmat
 | Écran | Interface | Contenu principal | États particuliers |
 | --- | --- | --- | --- |
 | Choix du créneau | App, web patient | Acte, jours, créneaux (SlotPicker), tarif et moyens de paiement, conditions d'annulation | Aucun créneau : proposer la liste d'attente ; créneau pris pendant le choix |
-| Récapitulatif et paiement | App, web patient | Patient (soi ou proche), praticien, lieu, heure, montant, choix « en ligne » ou « sur place » | Compte à rebours de 15 minutes ; expiration |
+| Récapitulatif et paiement | App, web patient | Patient (soi ou proche), praticien, lieu, heure, montant, choix « en ligne » ou « sur place » (aucun présélectionné quand les deux sont proposés) | Compte à rebours de 15 minutes ; expiration |
 | Mes rendez-vous | App, web patient | À venir, passés, par personne (AppointmentCard) | Hors connexion : cache daté ; aucune réservation : invitation à chercher |
 | Agenda | Portail pro, App Pro, tablette | Vue jour, semaine, mois (AgendaDay), filtres par praticien et site | Plage bloquée en pointillés |
 | Disponibilités | Portail pro | Plages récurrentes par jour, site et actes, exceptions | Chevauchement refusé |

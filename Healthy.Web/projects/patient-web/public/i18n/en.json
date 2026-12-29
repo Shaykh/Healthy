@@ -22,7 +22,8 @@
       "favorites": "My favorites",
       "appointments": "My appointments",
       "notifications": "Notifications",
-      "preferences": "Preferences"
+      "preferences": "Preferences",
+      "payments": "My payments"
     },
     "deletionCancelled": {
       "title": "Deletion cancelled",
@@ -34,7 +35,8 @@
       "text": "Without your registration consents, only searching for professionals is available.",
       "link": "Manage my consents"
     },
-    "directoryNavigation": "Directory navigation"
+    "directoryNavigation": "Directory navigation",
+    "menu": "Menu"
   },
   "home": {
     "title": "Welcome to Seneya",
@@ -69,7 +71,9 @@
     "offer": "Open time slot",
     "appointment": "Appointment",
     "notifications": "Notifications",
-    "preferences": "Preferences"
+    "preferences": "Preferences",
+    "payment": "Payment",
+    "payments": "My payments"
   },
   "form": {
     "required": "This field is required.",
@@ -287,7 +291,7 @@
       "neighbourhoodLabel": "Neighbourhood",
       "anyNeighbourhood": "All neighbourhoods",
       "cmuOnly": "CMU accepted",
-      "maxFee": "Maximum fee (XOF)",
+      "maxFee": "Maximum fee (FCFA)",
       "gender": {
         "label": "Practitioner gender",
         "any": "Any",
@@ -348,7 +352,7 @@
       "establishment": "Establishment",
       "verified": "Verified",
       "cmu": "CMU accepted",
-      "feeFrom": "From {{fee}} XOF",
+      "feeFrom": "From {{fee}}",
       "distanceKm": "{{value}} km away",
       "distanceM": "{{value}} m away",
       "landmark": "Near: {{landmark}}",
@@ -390,10 +394,10 @@
       "acts": "Acts and fees",
       "actsEmpty": "No act published.",
       "actDuration": "{{minutes}} min",
-      "actFee": "{{fee}} XOF",
-      "actDeposit": "Deposit: {{fee}} XOF",
+      "actFee": "{{fee}}",
+      "actDeposit": "Deposit: {{fee}}",
       "actCmu": "Covered by the CMU",
-      "feeFrom": "From {{fee}} XOF",
+      "feeFrom": "From {{fee}}",
       "sites": "Where to find this professional",
       "sitesEmpty": "No place published.",
       "paymentMeans": "Payment means",
@@ -424,7 +428,7 @@
     },
     "payment": {
       "on_site": "On site",
-      "online": "Online deposit"
+      "online": "Online"
     },
     "favorites": {
       "title": "My favorites",
@@ -462,7 +466,7 @@
     "personLabel": "For whom",
     "everyone": "Everyone",
     "onSite": "Payment on site",
-    "fee": "Fee: XOF {{fee}}",
+    "fee": "Fee: {{fee}}",
     "paymentTitle": "Payment",
     "booking": {
       "title": "Appointment summary",
@@ -556,6 +560,40 @@
       "dependentLink": "Complete this relative’s record",
       "dependentView": "View this relative’s record",
       "carer": "You are a carer for this relative: only a legal representative can edit their record."
+    },
+    "online": {
+      "modeLegend": "How would you like to pay?",
+      "chooseMode": "Choose a payment method before confirming.",
+      "modeOnline": "Pay online",
+      "onlineOnly": "Online payment",
+      "either": "Online or on-site payment",
+      "amountDeposit": "Deposit to pay online: {{amount}}",
+      "amountFull": "Amount to pay online: {{amount}} (full fee)",
+      "depositNote": "The deposit applies to online payment only.",
+      "holdNote": "The slot is held while you pay: without payment in time, it is released.",
+      "retained": "Cancellation up to {{hours}} h before the appointment: full refund. Later, the {{amount}} deposit is kept.",
+      "refunded": "Online payment: {{amount}} fully refunded if you cancel, even less than {{hours}} h before the appointment.",
+      "confirm": "Book and go to payment",
+      "held": "Slot held, code {{code}}. Pay in time to confirm.",
+      "pay": "Pay",
+      "toPay": "To pay online: {{amount}}",
+      "paidDeposit": "Online: {{amount}} deposit",
+      "paidFull": "Online: full fee, {{amount}}",
+      "seePayment": "View payment",
+      "holdRemaining": "Time left to pay: {{time}}",
+      "holdExpired": "The payment window has closed: the slot is no longer held.",
+      "cancelRefund": "You will be fully refunded ({{amount}}).",
+      "cancelRetained": "The free cancellation window has passed: the {{amount}} deposit will not be refunded.",
+      "cancelFullLate": "You will be fully refunded ({{amount}}), even after the free cancellation window.",
+      "cancelRemaining": "Part of it is already refunded or being refunded. You will be refunded the remaining {{amount}}.",
+      "cancelRetainedRemaining": "The free cancellation window has passed: the {{amount}} of the deposit not yet refunded will be kept.",
+      "cancelNothingLeft": "The amount paid online is already refunded or being refunded: cancelling gives no further refund.",
+      "cancelRefundUnknown": "Any amount paid online and not yet refunded will be refunded.",
+      "cancelRetainedUnknown": "The free cancellation window has passed: your deposit will not be refunded.",
+      "cancelPending": "The payment is not complete: the slot will be released. If a payment still goes through, it will be refunded.",
+      "moveDeferred": "Your payment moves to the new slot: nothing more to pay.",
+      "lateMoveDeposit": "The free cancellation window has passed and moving does not reopen it: if you cancel later, the {{amount}} deposit is still kept.",
+      "lateMoveFull": "The free cancellation window has passed. The amount paid online ({{amount}}) is still refunded if you cancel."
     }
   },
   "notifications": {
@@ -567,7 +605,11 @@
     "openOffer": "View the offer",
     "empty": "No notification.",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "openPayment": "View payment",
+    "arrivedOne": "New notification: {{title}}",
+    "arrivedMany": "{{count}} new notifications",
+    "unreadCount": "Unread: {{count}}"
   },
   "preferences": {
     "title": "Notification preferences",
@@ -581,5 +623,52 @@
     "reschedule": "Appointment rescheduling",
     "save": "Save",
     "saved": "Preferences saved."
+  },
+  "payments": {
+    "title": "Appointment payment",
+    "back": "Back to the appointment",
+    "amount": "Amount to pay: {{amount}}",
+    "amountPlain": "Amount: {{amount}}",
+    "kind": {
+      "deposit": "Deposit",
+      "full_fee": "Full fee"
+    },
+    "channelLegend": "Payment method",
+    "phone": "Payer’s mobile money number",
+    "phoneHint": "International format, for example +2250700000000. Seneya only keeps the masked number.",
+    "phoneInvalid": "Enter the number in international format, for example +2250700000000.",
+    "cardHint": "Your card is entered on the payment provider’s page, never on Seneya.",
+    "channelRequired": "Choose a payment method.",
+    "pay": "Pay {{amount}}",
+    "preparing": "Preparing the payment…",
+    "offline": "You are offline: a connection is required to pay.",
+    "waitingTitle": "Payment pending",
+    "waitingPhone": "Approve the payment on your phone ({{phone}}).",
+    "waitingCard": "Complete the payment on the provider’s page, then come back here.",
+    "openCard": "Open the payment page (new tab)",
+    "waitingNote": "You can close this page: the payment is still tracked, and you can find it from your appointment.",
+    "confirming": "Payment received. Confirming the appointment…",
+    "success": "Payment successful, appointment confirmed.",
+    "confirmed": "Appointment confirmed.",
+    "failed": "The payment did not go through: {{reason}}.",
+    "retryHint": "You can try again, with another operator if needed, while the slot is held.",
+    "expired": "The payment window has closed: the slot is no longer held.",
+    "latePaid": "A payment arrived after the deadline: if the slot is still free the appointment will be confirmed, otherwise you will be refunded.",
+    "cancelled": "This appointment is cancelled: no payment is expected.",
+    "onSite": "This appointment is paid on site.",
+    "deadline": "Time is up: checking the status.",
+    "refresh": "Refresh",
+    "stale": "Could not refresh: the status shown may be out of date.",
+    "findSlot": "Find another slot",
+    "seeAppointment": "View the appointment",
+    "mine": "My payments",
+    "mineIntro": "Your online payments and your relatives’, in Abidjan time.",
+    "empty": "No online payment.",
+    "more": "Show more",
+    "detail": "View payment",
+    "value": "{{amount}}",
+    "number": "Number: {{phone}}",
+    "code": "Appointment {{code}}",
+    "refundLine": "Refund of {{amount}}: {{status}} ({{cause}})"
   }
 }

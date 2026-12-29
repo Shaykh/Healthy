@@ -73,7 +73,10 @@ public sealed class AppointmentBookedIntegrationEventHandler(
     }
 }
 
-/// <summary><c>appointment.cancelled.v2</c> : annule les envois en attente et envoie le SMS d'annulation (toujours, RG-049). Idempotent.</summary>
+/// <summary>
+/// <c>appointment.cancelled.v2</c> : annule les envois en attente et envoie le SMS d'annulation (RG-049), sauf annulation par le patient d'un rendez-vous jamais confirmé
+/// (<c>WasConfirmed</c> faux, itération 17) : notification de l'application seule. Idempotent.
+/// </summary>
 public sealed class AppointmentCancelledIntegrationEventHandler(
     IAppointmentScheduleRepository schedules,
     IScheduledNotificationRepository scheduled,
@@ -93,15 +96,18 @@ public sealed class AppointmentCancelledIntegrationEventHandler(
         schedule.Cancel(occurredAt);
         foreach (var pending in await scheduled.ListScheduledAsync(integrationEvent.AppointmentId, cancellationToken))
         {
-            if (pending.Kind != NotificationKinds.Cancellation)
+            if (NotificationKinds.IsSupersededByAppointmentChange(pending.Kind))
                 pending.Cancel();
         }
 
-        var cancellation = await scheduled.FindAsync(integrationEvent.AppointmentId, NotificationKinds.Cancellation, occurredAt, cancellationToken);
+        var kind = !integrationEvent.WasConfirmed && integrationEvent.CancelledBy == "patient"
+            ? NotificationKinds.CancellationInApplicationOnly
+            : NotificationKinds.Cancellation;
+        var cancellation = await scheduled.FindAsync(integrationEvent.AppointmentId, kind, occurredAt, cancellationToken);
         if (cancellation is null)
         {
             cancellation = ScheduledNotification.Create(
-                NotificationKinds.Cancellation, integrationEvent.BookedByPatientId, occurredAt, integrationEvent.ProfessionalId, integrationEvent.SiteId,
+                kind, integrationEvent.BookedByPatientId, occurredAt, integrationEvent.ProfessionalId, integrationEvent.SiteId,
                 EventTime.Truncate(integrationEvent.Start), integrationEvent.AppointmentId, integrationEvent.Code);
             await scheduled.AddAsync(cancellation, cancellationToken);
         }
@@ -140,7 +146,7 @@ public sealed class AppointmentRescheduledIntegrationEventHandler(
 
         foreach (var pending in await scheduled.ListScheduledAsync(integrationEvent.AppointmentId, cancellationToken))
         {
-            if (!(pending.Kind == NotificationKinds.Rescheduling && pending.DueAt == occurredAt))
+            if (NotificationKinds.IsSupersededByAppointmentChange(pending.Kind) && !(pending.Kind == NotificationKinds.Rescheduling && pending.DueAt == occurredAt))
                 pending.Cancel();
         }
 

@@ -162,7 +162,7 @@
   <data name="search.any_feminine" xml:space="preserve"><value>Toutes</value></data>
   <data name="search.filters" xml:space="preserve"><value>Filtres</value></data>
   <data name="search.cmu" xml:space="preserve"><value>CMU acceptée</value></data>
-  <data name="search.max_fee" xml:space="preserve"><value>Tarif maximal (XOF)</value></data>
+  <data name="search.max_fee" xml:space="preserve"><value>Tarif maximal (FCFA)</value></data>
   <data name="search.mode" xml:space="preserve"><value>Mode de consultation</value></data>
   <data name="search.gender" xml:space="preserve"><value>Genre du praticien</value></data>
   <data name="search.sort" xml:space="preserve"><value>Tri</value></data>
@@ -201,9 +201,9 @@
   <data name="profile.professional_title" xml:space="preserve"><value>Fiche praticien</value></data>
   <data name="profile.establishment_title" xml:space="preserve"><value>Fiche établissement</value></data>
   <data name="profile.acts" xml:space="preserve"><value>Actes et tarifs</value></data>
-  <data name="profile.fee_from" xml:space="preserve"><value>À partir de (XOF)</value></data>
-  <data name="profile.fee" xml:space="preserve"><value>Tarif (XOF)</value></data>
-  <data name="profile.deposit" xml:space="preserve"><value>Acompte (XOF)</value></data>
+  <data name="profile.fee_from" xml:space="preserve"><value>À partir de (FCFA)</value></data>
+  <data name="profile.fee" xml:space="preserve"><value>Tarif (FCFA)</value></data>
+  <data name="profile.deposit" xml:space="preserve"><value>Acompte (FCFA)</value></data>
   <data name="profile.duration" xml:space="preserve"><value>Durée (min)</value></data>
   <data name="profile.cmu_covered" xml:space="preserve"><value>Pris en charge par la CMU</value></data>
   <data name="profile.sites" xml:space="preserve"><value>Lieux d'exercice</value></data>
@@ -222,7 +222,7 @@
   <data name="profile.map" xml:space="preserve"><value>Carte du lieu</value></data>
   <data name="profile.back" xml:space="preserve"><value>Retour</value></data>
   <data name="payment.on_site" xml:space="preserve"><value>Sur place</value></data>
-  <data name="payment.online" xml:space="preserve"><value>En ligne (acompte)</value></data>
+  <data name="payment.online" xml:space="preserve"><value>En ligne</value></data>
   <data name="route.address_copied" xml:space="preserve"><value>Ce lieu n'a pas de position : l'adresse et le point de repère sont copiés.</value></data>
   <data name="favorites.title" xml:space="preserve"><value>Mes favoris</value></data>
   <data name="favorites.empty" xml:space="preserve"><value>Vous n'avez pas encore de favori. Ajoutez-en depuis une fiche.</value></data>
@@ -251,7 +251,7 @@
   <data name="account.menu.notifications" xml:space="preserve"><value>Notifications</value></data>
   <data name="account.menu.preferences" xml:space="preserve"><value>Préférences de notification</value></data>
   <data name="booking.title" xml:space="preserve"><value>Récapitulatif</value></data>
-  <data name="booking.price" xml:space="preserve"><value>Prix : {0} FCFA</value></data>
+  <data name="booking.price" xml:space="preserve"><value>Prix : {0:N0} FCFA</value></data>
   <data name="booking.pay_on_site" xml:space="preserve"><value>Paiement sur place.</value></data>
   <data name="booking.cancellation_rule" xml:space="preserve"><value>Annulation gratuite jusqu'à {0} h avant le rendez-vous.</value></data>
   <data name="booking.sign_in" xml:space="preserve"><value>Connectez-vous pour confirmer : votre choix est conservé.</value></data>
@@ -326,4 +326,67 @@
   <data name="deletion.upcoming" xml:space="preserve"><value>Rendez-vous à venir (les vôtres et ceux de vos proches) : {0}. Vous pouvez les annuler avant de demander la suppression.</value></data>
   <data name="deletion.upcoming_unknown" xml:space="preserve"><value>Impossible de vérifier vos rendez-vous à venir. Consultez « Mes rendez-vous » ; vous pouvez tout de même demander la suppression.</value></data>
   <data name="deletion.my_appointments" xml:space="preserve"><value>Mes rendez-vous</value></data>
+  <data name="account.menu.payments" xml:space="preserve"><value>Mes paiements</value></data>
+  <data name="appointment.choose_payment_mode" xml:space="preserve"><value>Choisissez un mode de paiement avant de confirmer.</value></data>
+  <data name="booking.payment_mode" xml:space="preserve"><value>Mode de paiement</value></data>
+  <data name="booking.mode_online" xml:space="preserve"><value>Payer en ligne</value></data>
+  <data name="booking.mode_on_site" xml:space="preserve"><value>Payer sur place</value></data>
+  <data name="booking.online_deposit" xml:space="preserve"><value>Acompte à payer en ligne : {0:N0} FCFA</value></data>
+  <data name="booking.online_full" xml:space="preserve"><value>Montant à payer en ligne : {0:N0} FCFA</value></data>
+  <data name="booking.deposit_online_only" xml:space="preserve"><value>L’acompte ne concerne que le paiement en ligne.</value></data>
+  <data name="booking.late_retained" xml:space="preserve"><value>En cas d’annulation tardive, l’acompte de {0:N0} FCFA n’est pas remboursé.</value></data>
+  <data name="booking.late_refunded" xml:space="preserve"><value>Même en cas d’annulation tardive, les {0:N0} FCFA payés en ligne sont remboursés.</value></data>
+  <data name="booking.confirm_online" xml:space="preserve"><value>Retenir le créneau et payer</value></data>
+  <data name="appointments.pay" xml:space="preserve"><value>Payer</value></data>
+  <data name="appointments.cancel_pending" xml:space="preserve"><value>Le créneau sera libéré. Si un paiement aboutit malgré tout, il sera remboursé.</value></data>
+  <data name="appointments.cancel_refunded" xml:space="preserve"><value>Les {0:N0} FCFA payés en ligne vous seront remboursés.</value></data>
+  <data name="appointments.cancel_retained" xml:space="preserve"><value>Le délai d’annulation gratuite est passé : l’acompte de {0:N0} FCFA ne sera pas remboursé.</value></data>
+  <data name="appointments.cancel_refunded_remaining" xml:space="preserve"><value>Une partie a déjà été remboursée ou est en cours de remboursement : le reste, soit {0:N0} FCFA, vous sera remboursé.</value></data>
+  <data name="appointments.cancel_retained_remaining" xml:space="preserve"><value>Le délai d’annulation gratuite est passé : les {0:N0} FCFA de l’acompte non encore remboursés resteront retenus.</value></data>
+  <data name="appointments.cancel_nothing_left" xml:space="preserve"><value>Le montant payé en ligne est déjà remboursé ou en cours de remboursement : l’annulation ne donne lieu à aucun remboursement supplémentaire.</value></data>
+  <data name="appointments.cancel_refunded_unknown" xml:space="preserve"><value>Le montant payé en ligne et non encore remboursé vous sera remboursé.</value></data>
+  <data name="appointments.cancel_retained_unknown" xml:space="preserve"><value>Le délai d’annulation gratuite est passé : votre acompte ne sera pas remboursé.</value></data>
+  <data name="payment.title" xml:space="preserve"><value>Paiement</value></data>
+  <data name="payment.amount" xml:space="preserve"><value>Montant : {0:N0} FCFA</value></data>
+  <data name="payment.amount_deposit" xml:space="preserve"><value>Acompte à payer : {0:N0} FCFA</value></data>
+  <data name="payment.amount_full" xml:space="preserve"><value>Montant à payer : {0:N0} FCFA</value></data>
+  <data name="payment.remaining" xml:space="preserve"><value>Temps restant pour payer : {0}</value></data>
+  <data name="payment.method" xml:space="preserve"><value>Moyen de paiement</value></data>
+  <data name="payment.channel.orange" xml:space="preserve"><value>Orange Money</value></data>
+  <data name="payment.channel.mtn" xml:space="preserve"><value>MTN Mobile Money</value></data>
+  <data name="payment.channel.moov" xml:space="preserve"><value>Moov Money</value></data>
+  <data name="payment.channel.wave" xml:space="preserve"><value>Wave</value></data>
+  <data name="payment.channel.card" xml:space="preserve"><value>Carte bancaire</value></data>
+  <data name="payment.phone" xml:space="preserve"><value>Numéro Mobile Money, avec l’indicatif (+225…)</value></data>
+  <data name="payment.invalid_phone" xml:space="preserve"><value>Saisissez un numéro avec son indicatif, par exemple +225 suivi de 10 chiffres.</value></data>
+  <data name="payment.card_hint" xml:space="preserve"><value>La carte se saisit sur la page du prestataire, ouverte dans votre navigateur.</value></data>
+  <data name="payment.pay" xml:space="preserve"><value>Payer</value></data>
+  <data name="payment.waiting" xml:space="preserve"><value>Paiement en attente de validation. Validez sur votre téléphone si une demande s’affiche.</value></data>
+  <data name="payment.open_page" xml:space="preserve"><value>Ouvrir la page de paiement</value></data>
+  <data name="payment.received" xml:space="preserve"><value>Paiement reçu. Confirmation du rendez-vous en cours.</value></data>
+  <data name="payment.confirmed" xml:space="preserve"><value>Rendez-vous confirmé</value></data>
+  <data name="payment.expired" xml:space="preserve"><value>Le délai de paiement est dépassé, le créneau n’est plus retenu. Si un montant a été débité, le rendez-vous sera confirmé ou le montant remboursé.</value></data>
+  <data name="payment.late_paid" xml:space="preserve"><value>Un paiement a été reçu après le délai : si le créneau est encore libre, le rendez-vous sera confirmé ; sinon vous serez remboursé.</value></data>
+  <data name="payment.expired_refunded" xml:space="preserve"><value>Le délai de paiement était dépassé et le créneau n’a pas pu être repris : le montant vous est remboursé.</value></data>
+  <data name="payment.closed" xml:space="preserve"><value>Aucun paiement n’est attendu pour ce rendez-vous.</value></data>
+  <data name="payment.stale" xml:space="preserve"><value>Dernier état connu : il n’est peut-être plus à jour.</value></data>
+  <data name="payment.offline" xml:space="preserve"><value>Connexion nécessaire pour payer. Rien n’est annoncé comme payé.</value></data>
+  <data name="payment.sign_in" xml:space="preserve"><value>Connectez-vous pour voir ce paiement.</value></data>
+  <data name="payment.last_failure" xml:space="preserve"><value>Le paiement précédent n’a pas abouti ({0}). Vous pouvez réessayer, avec un autre moyen si besoin.</value></data>
+  <data name="payment.failure.declined" xml:space="preserve"><value>paiement refusé</value></data>
+  <data name="payment.failure.insufficient_funds" xml:space="preserve"><value>solde insuffisant</value></data>
+  <data name="payment.failure.cancelled_by_payer" xml:space="preserve"><value>annulé par le payeur</value></data>
+  <data name="payment.failure.timeout" xml:space="preserve"><value>délai dépassé</value></data>
+  <data name="payment.failure.provider_error" xml:space="preserve"><value>incident chez l’agrégateur</value></data>
+  <data name="payment.status.initiated" xml:space="preserve"><value>Initié</value></data>
+  <data name="payment.status.pending" xml:space="preserve"><value>En attente</value></data>
+  <data name="payment.status.succeeded" xml:space="preserve"><value>Réussi</value></data>
+  <data name="payment.status.failed" xml:space="preserve"><value>Échoué</value></data>
+  <data name="payment.status.refunded" xml:space="preserve"><value>Remboursé</value></data>
+  <data name="payment.masked_phone" xml:space="preserve"><value>Numéro : {0}</value></data>
+  <data name="payment.see_appointment" xml:space="preserve"><value>Voir le rendez-vous</value></data>
+  <data name="payments.title" xml:space="preserve"><value>Mes paiements</value></data>
+  <data name="payments.empty" xml:space="preserve"><value>Aucun paiement.</value></data>
+  <data name="payments.sign_in" xml:space="preserve"><value>Connectez-vous pour voir vos paiements.</value></data>
+  <data name="payments.refunded" xml:space="preserve"><value>Remboursé : {0:N0} FCFA</value></data>
 </root>

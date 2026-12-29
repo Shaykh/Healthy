@@ -14,46 +14,46 @@
         <controls:HasValueConverter x:Key="HasValue" />
         <controls:InvertBoolConverter x:Key="Invert" />
     </ContentPage.Resources>
-    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
         <controls:StatusBanner Grid.Row="0" ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
-        <ScrollView Grid.Row="1">
-            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
-<ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
-<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
-<VerticalStackLayout Spacing="{StaticResource HySpace8}">
-<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.sign_in}" />
-<Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
-</VerticalStackLayout>
-</Border>
-<Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner">
-<VerticalStackLayout Spacing="{StaticResource HySpace8}">
-<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline}" />
-<Label x:Name="CachedLabel" Style="{StaticResource HyBodySm}" />
-</VerticalStackLayout>
-</Border>
-<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline_no_copy}" IsVisible="{Binding IsOfflineWithoutCopy}" AutomationId="AppointmentsNoCopy" />
-<Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.empty}" IsVisible="{Binding IsEmpty}" AutomationId="AppointmentsEmpty" />
-<VerticalStackLayout Spacing="{StaticResource HySpace16}" BindableLayout.ItemsSource="{Binding Groups}">
-    <BindableLayout.ItemTemplate>
-        <DataTemplate x:DataType="vm:AppointmentGroup">
-            <VerticalStackLayout Spacing="{StaticResource HySpace8}">
-                <Label Style="{StaticResource HyH3}" Text="{Binding SectionKey, Converter={StaticResource TranslateKey}}" SemanticProperties.HeadingLevel="Level2" />
-                <Label Style="{StaticResource HyH4}" Text="{Binding PersonName}" SemanticProperties.HeadingLevel="Level3" />
-                <VerticalStackLayout Spacing="{StaticResource HySpace12}" BindableLayout.ItemsSource="{Binding Cards}">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="vm:AppointmentCardModel">
-                            <VerticalStackLayout Spacing="{StaticResource HySpace8}">
-                                <ui:AppointmentCardView Card="{Binding .}" />
-                                <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.open}" Clicked="OnOpenClicked" AutomationId="OpenAppointmentButton" />
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
+        <VerticalStackLayout Grid.Row="1" Spacing="{StaticResource HySpace16}">
+            <ActivityIndicator IsRunning="{Binding IsFirstLoad}" IsVisible="{Binding IsFirstLoad}" SemanticProperties.Description="{loc:Translate common.loading}" />
+            <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsSignedOut}" AutomationId="SignedOut">
+                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.sign_in}" />
+                    <Button Text="{loc:Translate profile.sign_in}" Clicked="OnSignInClicked" AutomationId="SignInButton" />
                 </VerticalStackLayout>
-            </VerticalStackLayout>
-        </DataTemplate>
-    </BindableLayout.ItemTemplate>
-</VerticalStackLayout>
-            </VerticalStackLayout>
-        </ScrollView>
+            </Border>
+            <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="OfflineBanner">
+                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                    <Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline}" />
+                    <Label x:Name="CachedLabel" Style="{StaticResource HyBodySm}" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.offline_no_copy}" IsVisible="{Binding IsOfflineWithoutCopy}" AutomationId="AppointmentsNoCopy" />
+            <Label Style="{StaticResource HyBody}" Text="{loc:Translate appointments.empty}" IsVisible="{Binding IsEmpty}" AutomationId="AppointmentsEmpty" />
+        </VerticalStackLayout>
+        <!-- CollectionView hors de tout ScrollView : seules les cartes visibles sont dessinées (ANO-17-011). -->
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Groups}" IsGrouped="True" SelectionMode="None" AutomationId="AppointmentsList">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="vm:AppointmentGroup">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label Style="{StaticResource HyH3}" Text="{Binding SectionKey, Converter={StaticResource TranslateKey}}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Style="{StaticResource HyH4}" Text="{Binding PersonName}" SemanticProperties.HeadingLevel="Level3" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:AppointmentCardModel">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <ui:AppointmentCardView Card="{Binding .}" />
+                        <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate appointments.open}" Clicked="OnOpenClicked" AutomationId="OpenAppointmentButton" />
+                    </VerticalStackLayout>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
     </Grid>
 </ContentPage>

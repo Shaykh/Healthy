@@ -36,7 +36,8 @@ public sealed class ListMyAppointmentsQueryHandler(
             patients = [caller, .. await guardianships.ListDependentIdsAsync(caller, cancellationToken)];
         }
 
-        var (items, total) = await appointments.ListForPatientsAsync(patients, query.Scope != "past", clock.GetUtcNow().UtcDateTime, query.Page, query.PageSize, cancellationToken);
-        return Result.Success(new PagedAppointmentsResponse(items.Select(a => a.ToResponse()).ToList(), query.Page, query.PageSize, total));
+        var now = clock.GetUtcNow().UtcDateTime;
+        var (items, total) = await appointments.ListForPatientsAsync(patients, query.Scope != "past", now, query.Page, query.PageSize, cancellationToken);
+        return Result.Success(new PagedAppointmentsResponse(items.Select(a => a.ToResponse(now)).ToList(), query.Page, query.PageSize, total));
     }
 }

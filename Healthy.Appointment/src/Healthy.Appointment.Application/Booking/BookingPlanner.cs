@@ -8,8 +8,8 @@ using Microsoft.Extensions.Options;
 
 namespace Healthy.Appointment.Application.Booking;
 
-/// <summary>Cible d'une réservation résolue : établissement de l'acte, acte, site et conditions de l'établissement.</summary>
-public sealed record BookingTarget(Guid EstablishmentId, AgendaAct Act, string SiteName, string ProfessionalDisplayName, int FreeCancellationHours);
+/// <summary>Cible d'une réservation résolue : établissement de l'acte, acte, site, conditions de l'établissement et modes de paiement proposés.</summary>
+public sealed record BookingTarget(Guid EstablishmentId, AgendaAct Act, string SiteName, string ProfessionalDisplayName, int FreeCancellationHours, PaymentOffer Offer);
 
 /// <summary>Créneau retenu : début et fin (UTC).</summary>
 public sealed record PlannedSlot(DateTime Start, DateTime End);
@@ -20,9 +20,14 @@ public interface IBookingPlanner
     /// <summary>
     /// Résout l'acte d'un praticien sur un site : <c>409</c> <c>appointment.not_bookable</c> si la fiche du praticien ou de l'établissement n'est pas publiée (aucune ligne reçue = non publiée),
     /// si le praticien ou l'établissement est suspendu, si l'acte est inconnu, supprimé, d'un autre praticien ou non réservable en ligne, si le site est inconnu ou inactif,
-    /// ou si l'établissement n'accepte pas le paiement sur place.
+    /// ou si aucun mode de paiement n'est proposé (D6).
     /// </summary>
     Task<Result<BookingTarget>> ResolveAsync(Guid professionalId, Guid siteId, Guid actId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Comme <see cref="ResolveAsync"/>, sans exiger de mode de paiement proposé : déplacement d'un rendez-vous déjà payé en ligne, dont le paiement est reporté (RG-037).
+    /// </summary>
+    Task<Result<BookingTarget>> ResolvePrepaidAsync(Guid professionalId, Guid siteId, Guid actId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Contrôle le créneau demandé : <c>400</c> <c>appointment.invalid_slot</c> s'il n'est pas sur la grille d'une plage ou si l'identifiant de contrôle diffère ;
@@ -45,6 +50,7 @@ public sealed class BookingPlanner(
     IListingRepository listings,
     IEstablishmentContextAccessor contextAccessor,
     IOptions<AgendaOptions> options,
+    IOptions<BookingOptions> booking,
     TimeProvider clock) : IBookingPlanner
 {
     private const int DefaultFreeCancellationHours = 24;
@@ -52,7 +58,14 @@ public sealed class BookingPlanner(
     private const int AlternativeWindowDays = 30;
 
     /// <inheritdoc />
-    public async Task<Result<BookingTarget>> ResolveAsync(Guid professionalId, Guid siteId, Guid actId, CancellationToken cancellationToken = default)
+    public Task<Result<BookingTarget>> ResolveAsync(Guid professionalId, Guid siteId, Guid actId, CancellationToken cancellationToken = default) =>
+        ResolveAsync(professionalId, siteId, actId, requirePaymentMode: true, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result<BookingTarget>> ResolvePrepaidAsync(Guid professionalId, Guid siteId, Guid actId, CancellationToken cancellationToken = default) =>
+        ResolveAsync(professionalId, siteId, actId, requirePaymentMode: false, cancellationToken);
+
+    private async Task<Result<BookingTarget>> ResolveAsync(Guid professionalId, Guid siteId, Guid actId, bool requirePaymentMode, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var professionalListing = await listings.GetAsync(ListingEntry.ProfessionalKind, professionalId, cancellationToken);
@@ -81,14 +94,15 @@ public sealed class BookingPlanner(
                 var settings = await repository.GetSettingsAsync(cancellationToken);
                 if (settings is not null && settings.IsSuspendedAt(now))
                     return Result.Failure<BookingTarget>(BookingErrors.NotBookable("The establishment is suspended."));
-                if (settings is { OnSitePaymentAllowed: false })
-                    return Result.Failure<BookingTarget>(BookingErrors.NotBookable("The establishment does not accept on-site payment."));
+                var offer = PaymentModeRule.For(act.FeeXof, act.DepositXof, settings, booking.Value.OnlinePaymentEnabled);
+                if (requirePaymentMode && !offer.Any)
+                    return Result.Failure<BookingTarget>(BookingErrors.NotBookable("No payment mode is offered for this act."));
 
                 if (await repository.GetSiteAsync(siteId, cancellationToken) is not { Active: true } site)
                     return Result.Failure<BookingTarget>(BookingErrors.NotBookable("The site is unknown or inactive."));
 
                 return Result.Success(new BookingTarget(
-                    establishmentId, act, site.Name, state?.DisplayName ?? professionalListing.DisplayName, settings?.FreeCancellationHours ?? DefaultFreeCancellationHours));
+                    establishmentId, act, site.Name, state?.DisplayName ?? professionalListing.DisplayName, settings?.FreeCancellationHours ?? DefaultFreeCancellationHours, offer));
             }
         }
 

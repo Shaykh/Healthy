@@ -30,6 +30,7 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly IConfiguration _config;
+    private readonly Func<string, string?> _overrides;
 
     /// <summary>Client HTTP vers la Gateway, sans en-tête d'authentification.</summary>
     public HttpClient HttpClient { get; }
@@ -44,8 +45,8 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     public string? BearerToken { get; private set; }
 
     /// <summary>
-    /// Suivi des jetons obtenus ici : le Seed et les parcours les renouvellent avant expiration au moment de l'envoi. <see cref="SendAsync"/> envoie, lui, le jeton
-    /// reçu tel quel (les tests de refus en dépendent).
+    /// Suivi des jetons obtenus ici : le Seed et les parcours les renouvellent avant expiration au moment de l'envoi. <see cref="SendAsync"/> fait de même
+    /// pour le jeton par défaut (<see cref="BearerToken"/>), mais envoie tel quel un jeton imposé (les tests de refus en dépendent).
     /// </summary>
     public SeedTokens Tokens { get; } = new();
 
@@ -53,7 +54,14 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     public HttpStatusCode UnauthenticatedStatus => AuthMode == E2EAuthMode.Keycloak ? HttpStatusCode.Unauthorized : HttpStatusCode.OK;
 
     public GatewayE2EFixture()
+        : this(name => Environment.GetEnvironmentVariable($"E2E__{name}"))
     {
+    }
+
+    /// <summary>Réglages prioritaires injectables, pour les tests de la fixture elle-même (sans variable d'environnement globale).</summary>
+    internal GatewayE2EFixture(Func<string, string?> overrides)
+    {
+        _overrides = overrides;
         _config = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory)
             .AddJsonFile("appsettings.E2E.json", optional: true)
@@ -96,7 +104,7 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
     /// Envoie une requête à la Gateway. Avec <paramref name="authenticated"/>, ajoute le jeton Bearer (mode Keycloak) ;
     /// <paramref name="bearerToken"/> impose un jeton précis (par exemple invalide).
     /// </summary>
-    public Task<HttpResponseMessage> SendAsync(
+    public async Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
         string path,
         object? body = null,
@@ -107,11 +115,14 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
         if (body is not null)
             request.Content = new StringContent(JsonSerializer.Serialize(body, JsonOptions), Encoding.UTF8, "application/json");
 
-        var token = bearerToken ?? (authenticated ? BearerToken : null);
+        var token = bearerToken;
+        if (token is null && authenticated && BearerToken is not null)
+            token = await Tokens.CurrentAsync(BearerToken);
+
         if (!string.IsNullOrWhiteSpace(token))
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        return HttpClient.SendAsync(request);
+        return await HttpClient.SendAsync(request);
     }
 
     /// <summary>Raccourci : requête GET authentifiée.</summary>
@@ -119,7 +130,7 @@ public sealed class GatewayE2EFixture : IAsyncLifetime, IDisposable
         SendAsync(HttpMethod.Get, path, authenticated: authenticated);
 
     private string Setting(string name, string defaultValue) =>
-        Environment.GetEnvironmentVariable($"E2E__{name}")
+        _overrides(name)
         ?? _config[$"E2E:{name}"]
         ?? defaultValue;
 

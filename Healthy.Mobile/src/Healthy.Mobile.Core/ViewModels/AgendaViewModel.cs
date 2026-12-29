@@ -15,6 +15,8 @@ namespace Healthy.Mobile.Core.ViewModels;
 /// </summary>
 public sealed partial class AgendaViewModel : PatientScreenViewModel
 {
+    private const int NextAppointmentWindowDays = 42;
+
     private readonly IAgendaApi _api;
     private readonly IActiveEstablishment _establishment;
     private readonly IAgendaCache _cache;
@@ -46,7 +48,7 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
     public ObservableCollection<AgendaDayModel> Days { get; } = [];
 
     /// <summary>Praticiens que le secrétariat peut choisir (vide pour un praticien).</summary>
-    public ObservableCollection<AgendaPractitionerModel> Practitioners { get; } = [];
+    public ItemList<AgendaPractitionerModel> Practitioners { get; } = [];
 
     /// <summary>Premier chargement : liste des praticiens pour le secrétariat, puis agenda.</summary>
     public async Task InitializeAsync()
@@ -63,16 +65,13 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
             var resources = await _api.ListPractitionersAsync(own);
             if (resources.IsSuccess)
             {
-                foreach (var practitioner in resources.Value!)
+                if (CanChoosePractitioner)
                 {
-                    if (CanChoosePractitioner)
-                    {
-                        Practitioners.Add(practitioner);
-                    }
-                    else if (practitioner.Id == own)
-                    {
-                        ProfessionalName = practitioner.DisplayName;
-                    }
+                    Practitioners.ReplaceWith(resources.Value!);
+                }
+                else
+                {
+                    ProfessionalName = resources.Value!.LastOrDefault(p => p.Id == own)?.DisplayName ?? string.Empty;
                 }
             }
             else if (!resources.Problem!.IsConnectivity() && CanChoosePractitioner)
@@ -107,6 +106,66 @@ public sealed partial class AgendaViewModel : PatientScreenViewModel
     {
         Date = AbidjanTime.DateOf(_clock.GetUtcNow());
         return RefreshAsync();
+    }
+
+    /// <summary>Nombre de fenêtres de 42 jours lues au plus : elles couvrent l'horizon maximal de réservation (180 jours).</summary>
+    public const int NextAppointmentWindows = 5;
+
+    /// <summary>
+    /// Ouvre le jour du prochain rendez-vous à venir (confirmé ou en attente de paiement…), en lisant l'agenda par fenêtres successives ; sans
+    /// rendez-vous, la période affichée est gardée.
+    /// </summary>
+    public async Task GoToNextAppointmentAsync()
+    {
+        ClearMessages();
+        var professionalId = _establishment.CurrentId is null ? null
+            : _establishment.CanChoosePractitioner ? SelectedPractitionerId : _establishment.ProfessionalId;
+        if (professionalId is not { } target)
+        {
+            await RefreshAsync();
+            return;
+        }
+
+        var now = _clock.GetUtcNow();
+        var from = AbidjanTime.StartOf(AbidjanTime.DateOf(now));
+        IsLoading = true;
+        try
+        {
+            for (var window = 0; window < NextAppointmentWindows; window++, from = from.AddDays(NextAppointmentWindowDays))
+            {
+                var result = await _api.GetAgendaAsync(target, from, from.AddDays(NextAppointmentWindowDays));
+                if (!result.IsSuccess)
+                {
+                    if (result.Problem!.IsConnectivity())
+                    {
+                        FailWith("agenda.next_offline");
+                    }
+                    else
+                    {
+                        Fail(result.Problem!);
+                    }
+
+                    return;
+                }
+
+                var next = (result.Value ?? [])
+                    .Where(i => i.Kind == AgendaItemKind.Appointment && i.End > now && i.Status is not ("cancelled" or "expired" or "completed" or "no_show"))
+                    .MinBy(i => i.Start);
+                if (next is not null)
+                {
+                    Date = AbidjanTime.DateOf(next.Start);
+                    View = AgendaView.Day;
+                    await RefreshAsync();
+                    return;
+                }
+            }
+
+            Succeed("agenda.no_next_appointment");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     /// <summary>Choisit le praticien dont le secrétariat lit l'agenda.</summary>

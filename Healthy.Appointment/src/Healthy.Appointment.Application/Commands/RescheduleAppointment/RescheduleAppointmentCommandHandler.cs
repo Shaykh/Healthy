@@ -62,7 +62,10 @@ public sealed class RescheduleAppointmentCommandHandler(
         if (!siteInEstablishment)
             return Result.Failure<AppointmentResponse>(BookingErrors.InvalidSlot("The new slot must be on a site of the same establishment."));
 
-        var target = await planner.ResolveAsync(command.ProfessionalId, command.SiteId, command.ActId, cancellationToken);
+        // RG-037 : le paiement en ligne déjà fait est reporté, quels que soient les modes proposés aujourd'hui.
+        var target = appointment.PaymentMode == AppointmentPaymentMode.Online
+            ? await planner.ResolvePrepaidAsync(command.ProfessionalId, command.SiteId, command.ActId, cancellationToken)
+            : await planner.ResolveAsync(command.ProfessionalId, command.SiteId, command.ActId, cancellationToken);
         if (target.IsFailure)
             return Result.Failure<AppointmentResponse>(target.Error);
 
@@ -120,6 +123,6 @@ public sealed class RescheduleAppointmentCommandHandler(
         }
 
         logger.LogInformation("Appointment {AppointmentId} rescheduled", appointment.Id);
-        return Result.Success(appointment.ToResponse());
+        return Result.Success(appointment.ToResponse(now));
     }
 }

@@ -111,7 +111,49 @@
   }
 }
 
-@media (max-width: 72rem) {
+/* Nombre de notifications non lues (ANO-17-006) ; sur le bouton « Menu » aussi, où le lien est replié. */
+.shell__badge {
+  display: inline-block;
+  min-inline-size: 1.5rem;
+  margin-inline-start: var(--hy-space-8);
+  padding: 0 var(--hy-space-4);
+  border-radius: 0.75rem;
+  background: var(--hy-color-primary-default);
+  color: var(--hy-color-text-on-primary);
+  font-size: 0.8125rem;
+  font-weight: var(--hy-font-weight-bold);
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+.shell__sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell__menu {
+  display: contents;
+}
+
+.shell__menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--hy-space-8);
+  min-block-size: var(--hy-density-touch-target);
+  padding: 0 var(--hy-space-12);
+  border: 1px solid var(--hy-color-border-control);
+  border-radius: var(--hy-radius-sm);
+  background: var(--hy-color-surface-default);
+  color: var(--hy-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 100rem) {
   /* Retour à la ligne entre les outils et la navigation. */
   .shell__header::after {
     content: '';
@@ -125,10 +167,27 @@
   }
 }
 
-/* Téléphone : outils sur une seule ligne, à droite, pour que le menu « Mon compte » s'ouvre dans l'écran ; le libellé reste lu par les lecteurs d'écran. */
+/*
+ * Téléphone (ANO-17-008) : deux lignes, logo et « Mon compte » puis « Menu » et langue, alignées sur les deux bords ; la seconde
+ * touche les liens que « Menu » déplie. Le libellé de la langue reste lu par les lecteurs d'écran.
+ */
 @media (max-width: 40rem) {
+  .shell__header {
+    gap: var(--hy-space-4) var(--hy-space-8);
+  }
+
   .shell__tools {
-    flex-wrap: nowrap;
+    display: contents;
+  }
+
+  hy-user-menu,
+  app-account-menu,
+  .shell__lang {
+    margin-inline-start: auto;
+  }
+
+  .shell__lang {
+    order: 2;
   }
 
   .shell__lang-label {
@@ -138,5 +197,29 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* Petit écran : les liens passent sous le bouton « Menu » (ANO-16-010) ; fermé, ils sont aussi retirés des lecteurs d'écran. */
+@media (max-width: 40rem) {
+  .shell__menu-button {
+    display: inline-flex;
+    order: 2;
+  }
+
+  .shell__menu {
+    display: none;
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .shell__menu--open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .shell__menu .shell__nav,
+  .shell__menu .shell__directory-nav {
+    flex-direction: column;
   }
 }

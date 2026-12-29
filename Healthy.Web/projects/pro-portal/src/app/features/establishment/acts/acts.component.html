@@ -26,7 +26,7 @@
           </ng-container>
           <ng-container matColumnDef="fee">
             <th mat-header-cell *matHeaderCellDef scope="col" class="acts__numeric">{{ 'acts.columns.fee' | transloco }}</th>
-            <td mat-cell *matCellDef="let act" class="acts__numeric">{{ act.feeXof }} XOF</td>
+            <td mat-cell *matCellDef="let act" class="acts__numeric">{{ act.feeXof | xof }}</td>
           </ng-container>
           <ng-container matColumnDef="cmu">
             <th mat-header-cell *matHeaderCellDef scope="col">{{ 'acts.columns.coverage' | transloco }}</th>

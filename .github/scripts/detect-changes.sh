@@ -6,8 +6,9 @@
 #   bash .github/scripts/detect-changes.sh --all                                # push, workflow_dispatch : tous les jobs
 #
 # Sorties (dans $GITHUB_OUTPUT, sinon sur la sortie standard) :
-#   backend        liste JSON des solutions à tester (job backend, en matrice, et étapes du job integration) ;
+#   backend        liste JSON des solutions à tester (job backend, en matrice) ;
 #   integration    true si une solution dotée de tests d'intégration est concernée ;
+#   integration_groups  matrice JSON des groupes d'intégration à jouer, réduits aux solutions concernées ;
 #   format         solutions à vérifier par dotnet format (job quality), séparées par des espaces ;
 #   web, design_system, mobile, keycloak, e2e, audit, k8s : true ou false.
 #
@@ -15,9 +16,16 @@
 # déclenche tous les jobs. Toute modification de ce script, de son test ou de ci.yml déclenche aussi tous les jobs.
 set -euo pipefail
 
-SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory)
-# Solutions dotées d'un projet de tests d'intégration (job integration).
-INTEGRATION_SOLUTIONS=(Shared Billing Patient Staff Inventory Appointment MedicalRecords Notification Compliance Directory)
+SOLUTIONS=(Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory Payment)
+# Groupes du job d'intégration, joués en parallèle (un runner par groupe) : <nom>:<solutions>. Une solution dotée d'un projet
+# *.IntegrationTests figure dans un seul groupe (vérifié par test-detect-changes.sh). Shared et Compliance partagent l'image MinIO
+# compilée depuis les sources, Patient et Staff l'image Keycloak.
+INTEGRATION_GROUPS=(
+  "platform:Shared Compliance"
+  "accounts:Patient Staff"
+  "booking:Appointment Payment"
+  "services:Directory Notification Billing Inventory MedicalRecords"
+)
 
 declare -A backend=()
 all=false web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false format_e2e=false
@@ -56,6 +64,8 @@ classify() {
       web=true; mobile=true ;;
     .github/scripts/check-web-favicon.sh)
       web=true ;;
+    .github/scripts/e2e-bake-override.sh)
+      e2e=true ;;
     # Contrat REST : ContractCoverageTests de chaque API et de la Gateway, clients générés Angular et Kiota.
     docs/api-reference/openapi.yaml)
       all_backend; web=true; mobile=true ;;
@@ -66,7 +76,7 @@ classify() {
     Healthy.Shared/*)
       all_backend; e2e=true ;;
     Healthy.Gateway/* | Healthy.Appointment/* | Healthy.Billing/* | Healthy.Inventory/* | Healthy.MedicalRecords/* | \
-      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/* | Healthy.Compliance/* | Healthy.Directory/*)
+      Healthy.Notification/* | Healthy.Patient/* | Healthy.Staff/* | Healthy.Compliance/* | Healthy.Directory/* | Healthy.Payment/*)
       local solution="${f%%/*}"
       backend[${solution#Healthy.}]=1; e2e=true ;;
     Healthy.E2E/*)
@@ -124,14 +134,23 @@ for s in "${SOLUTIONS[@]}"; do
     format+="${format:+ }$s"
   fi
 done
-for s in "${INTEGRATION_SOLUTIONS[@]}"; do
-  [[ -n "${backend[$s]:-}" ]] && integration=true
+groups_json=""
+for g in "${INTEGRATION_GROUPS[@]}"; do
+  selected=""
+  for s in ${g#*:}; do
+    [[ -n "${backend[$s]:-}" ]] && selected+="${selected:+ }$s"
+  done
+  if [[ -n "$selected" ]]; then
+    integration=true
+    groups_json+="${groups_json:+,}{\"group\":\"${g%%:*}\",\"solutions\":\"${selected}\"}"
+  fi
 done
 [[ "$format_e2e" == true ]] && format+="${format:+ }E2E"
 
 {
   echo "backend=[${backend_json}]"
   echo "integration=${integration}"
+  echo "integration_groups=[${groups_json}]"
   echo "format=${format}"
   echo "web=${web}"
   echo "design_system=${design_system}"
@@ -149,7 +168,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "| Sortie | Valeur |"
     echo "| --- | --- |"
     echo "| backend | \`[${backend_json}]\` |"
-    echo "| integration | ${integration} |"
+    echo "| integration | \`[${groups_json}]\` |"
     echo "| format | ${format:-(aucune)} |"
     echo "| web | ${web} |"
     echo "| design-system | ${design_system} |"

@@ -1,0 +1,72 @@
+<app-ui-page-header [level]="2" [title]="'platformPayments.detail.title' | transloco: { code: payment()?.appointmentCode ?? '—' }"
+  backLink="/payments" [backLabel]="'platformPayments.detail.back' | transloco" />
+
+@if (error(); as message) {
+  <app-ui-notice severity="danger"><span data-testid="error">{{ message }}</span></app-ui-notice>
+}
+
+@if (payment(); as p) {
+  @for (a of p.alerts; track a) {
+    <app-ui-notice severity="warning">{{ 'platformPayments.alerts.' + a | transloco }}</app-ui-notice>
+  }
+
+  <app-ui-section-card [level]="3" [title]="money(p.amountXof)">
+    <span actions>
+      <app-ui-status-badge [label]="'ui.paymentStatus.' + p.status | transloco" [severity]="severity(p.status)" />
+    </span>
+    <app-ui-info-list
+      emptyLabel="—"
+      [items]="[
+        { label: 'platformPayments.detail.establishment' | transloco, value: establishment() },
+        { label: 'platformPayments.detail.createdAt' | transloco, value: date(p.createdAt) },
+        { label: 'platformPayments.detail.completedAt' | transloco, value: p.completedAt ? date(p.completedAt) : undefined },
+        { label: 'platformPayments.detail.channel' | transloco, value: 'ui.paymentChannel.' + p.channel | transloco },
+        { label: 'platformPayments.detail.payer' | transloco, value: p.payerPhoneMasked },
+        { label: 'platformPayments.detail.failure' | transloco, value: p.failureReason ? ('ui.paymentFailure.' + p.failureReason | transloco) : undefined },
+        { label: 'platformPayments.detail.provider' | transloco, value: p.provider },
+        { label: 'platformPayments.detail.reference' | transloco, value: p.providerReference },
+        { label: 'platformPayments.detail.providerFee' | transloco, value: money(p.providerFeeXof) },
+        { label: 'platformPayments.detail.commission' | transloco, value: money(p.platformCommissionXof) },
+        { label: 'platformPayments.detail.refunded' | transloco, value: money(p.refundedAmountXof) },
+      ]"
+    />
+  </app-ui-section-card>
+
+  <app-ui-section-card [level]="3" [title]="'platformPayments.detail.refunds' | transloco">
+    @if (p.refunds.length === 0) {
+      <p>{{ 'platformPayments.detail.noRefund' | transloco }}</p>
+    } @else {
+      <ul class="platform-payment__list">
+        @for (refund of p.refunds; track refund.id) {
+          <li>
+            <strong>{{ money(refund.amountXof) }}</strong>
+            <app-ui-status-badge [label]="'ui.refundStatus.' + refund.status | transloco" [severity]="refundStatusSeverity(refund.status)" />
+            <span>{{ 'ui.refundCause.' + refund.cause | transloco }}</span>
+            <span>{{ date(refund.createdAt) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </app-ui-section-card>
+
+  <app-ui-section-card [level]="3" [title]="'platformPayments.detail.transitions' | transloco">
+    <ol class="platform-payment__list">
+      @for (t of p.transitions; track $index) {
+        <li data-testid="transition">
+          <span>{{ date(t.occurredAt) }}</span>
+          <strong>
+            @if (t.kind === 'late_success') {
+              {{ 'platformPayments.detail.lateSuccess' | transloco }}
+            } @else {
+              @if (t.fromStatus) {
+                {{ 'ui.paymentStatus.' + t.fromStatus | transloco }} →
+              }
+              {{ 'ui.paymentStatus.' + t.toStatus | transloco }}
+            }
+          </strong>
+          <span>{{ 'platformPayments.source.' + t.source | transloco }}</span>
+        </li>
+      }
+    </ol>
+  </app-ui-section-card>
+}

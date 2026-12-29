@@ -119,7 +119,7 @@ Les erreurs de validation gardent `errors` (champ → messages) ; aucun détail 
 | Idempotence | En-tête `Idempotency-Key` obligatoire sur les `POST` de création et de paiement ; conservé 24 h |
 | Concurrence | `ETag` / `If-Match` sur les modifications d'agrégats éditables (version EF Core) ; `412` en cas de conflit |
 | Dates | ISO 8601 avec fuseau ; stockage UTC ; affichage en heure d'Abidjan (UTC+0, sans heure d'été) |
-| Montants | Entiers en XOF, champ suffixé `Xof` : `feeXof` |
+| Montants | Entiers en XOF, champ suffixé `Xof` : `feeXof` ; affichés « FCFA » à l'utilisateur, avec séparateur de milliers |
 | Contrat | Chaque opération a un `operationId` stable et une extension `x-policy` ; un test de couverture compare les routes exposées à `openapi.yaml` |
 
 ### A.7 Autorisation

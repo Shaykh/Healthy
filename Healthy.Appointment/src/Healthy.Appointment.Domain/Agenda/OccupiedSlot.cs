@@ -63,13 +63,16 @@ public sealed class OccupiedSlot : Entity, IEstablishmentScoped
     public static OccupiedSlot CreateAppointmentPeriod(Guid establishmentId, Guid professionalId, Guid siteId, DateTime start, DateTime end, string state) =>
         Create(establishmentId, professionalId, siteId, start, end, state, null);
 
-    /// <summary>Crée la période <c>booked</c> d'un rendez-vous (itération 16, D3) : elle <b>porte l'identifiant du rendez-vous</b>, ce qui relie les deux sans colonne de plus et donne à RG-045 les identifiants des rendez-vous.</summary>
-    public static OccupiedSlot CreateForAppointment(Guid appointmentId, Guid establishmentId, Guid professionalId, Guid siteId, DateTime start, DateTime end)
+    /// <summary>Crée la période <c>booked</c> d'un rendez-vous (itération 16, D3), ou <c>held</c> pendant l'attente du paiement (itération 17, D4) : elle <b>porte l'identifiant du rendez-vous</b>, ce qui relie les deux sans colonne de plus et donne à RG-045 les identifiants des rendez-vous.</summary>
+    public static OccupiedSlot CreateForAppointment(Guid appointmentId, Guid establishmentId, Guid professionalId, Guid siteId, DateTime start, DateTime end, bool held = false)
     {
-        var slot = Create(establishmentId, professionalId, siteId, start, end, BookedState, null);
+        var slot = Create(establishmentId, professionalId, siteId, start, end, held ? HeldState : BookedState, null);
         slot.Id = appointmentId;
         return slot;
     }
+
+    /// <summary>La période retenue devient réservée : le paiement est confirmé (D4).</summary>
+    public void Confirm() => State = BookedState;
 
     /// <summary>Déplace la période d'un rendez-vous (déplacement, RG-037) ; la contrainte d'exclusion est évaluée à l'enregistrement.</summary>
     public void MoveTo(Guid siteId, DateTime start, DateTime end)

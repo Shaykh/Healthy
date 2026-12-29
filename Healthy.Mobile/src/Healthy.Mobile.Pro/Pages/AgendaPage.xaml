@@ -18,6 +18,9 @@
             <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasError}" AutomationId="AgendaError">
                 <Label Style="{StaticResource HyBody}" Text="{Binding ErrorKey, Converter={StaticResource TranslateKey}}" />
             </Border>
+            <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding HasSuccess}" AutomationId="AgendaInfo">
+                <Label Style="{StaticResource HyBody}" Text="{Binding SuccessKey, Converter={StaticResource TranslateKey}}" />
+            </Border>
             <Border Style="{StaticResource HyCard}" Padding="12" IsVisible="{Binding IsOffline}" AutomationId="AgendaOffline">
                 <Label x:Name="OfflineLabel" Style="{StaticResource HyBody}" />
             </Border>
@@ -52,6 +55,7 @@
                         <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.today}" Clicked="OnTodayClicked" AutomationId="AgendaToday" />
                         <Button Style="{StaticResource HySecondaryButton}" Text="›" SemanticProperties.Description="{loc:Translate agenda.next}" Clicked="OnNextClicked" AutomationId="AgendaNext" />
                     </FlexLayout>
+                    <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate agenda.next_appointment}" Clicked="OnNextAppointmentClicked" AutomationId="NextAppointmentButton" />
 
                     <ActivityIndicator IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" SemanticProperties.Description="{loc:Translate common.loading}" />
                     <Label Style="{StaticResource HyBody}" Text="{loc:Translate agenda.empty}" IsVisible="{Binding IsEmpty}" AutomationId="AgendaEmpty" />

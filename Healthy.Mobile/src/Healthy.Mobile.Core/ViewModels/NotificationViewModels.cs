@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Healthy.Mobile.Core.Authentication;
 using Healthy.Mobile.Core.Notifications;
@@ -35,7 +34,7 @@ public sealed partial class NotificationsViewModel : PatientScreenViewModel
     }
 
     /// <summary>Notifications, les plus récentes d'abord (ordre du serveur).</summary>
-    public ObservableCollection<NotificationItem> Items { get; } = [];
+    public ItemList<NotificationItem> Items { get; } = [];
 
     /// <summary>(Re)charge la liste.</summary>
     public async Task LoadAsync()
@@ -53,18 +52,14 @@ public sealed partial class NotificationsViewModel : PatientScreenViewModel
         try
         {
             var page = await _api.ListAsync();
-            Items.Clear();
             if (!page.IsSuccess)
             {
+                Items.Clear();
                 Fail(page.Problem!);
                 return;
             }
 
-            foreach (var notification in page.Value!.Items)
-            {
-                Items.Add(new NotificationItem(notification));
-            }
-
+            Items.ReplaceWith(page.Value!.Items.Select(notification => new NotificationItem(notification)));
             IsEmpty = Items.Count == 0;
         }
         finally

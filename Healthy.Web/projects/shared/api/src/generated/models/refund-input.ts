@@ -4,8 +4,12 @@
 export interface RefundInput {
 
   /**
-   * Montant en francs CFA (XOF), entier
+   * Montant à rembourser en francs CFA (XOF), entier
    */
   amountXof: number;
+
+  /**
+   * Motif obligatoire ; aucune donnée de santé ; jamais publié ni journalisé (D11)
+   */
   reason: string;
 }

@@ -75,6 +75,19 @@ export const routes: Routes = [
             loadComponent: () => import('./features/appointments/appointment-detail/appointment-detail.component').then((m) => m.AppointmentDetailComponent),
           },
           {
+            // Paiement en ligne (itération 17, D17) : adresse propre au rendez-vous, retrouvable après fermeture.
+            path: 'rendez-vous/:id/paiement',
+            data: { breadcrumb: 'breadcrumb.payment' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/payments/payment/payment.component').then((m) => m.PaymentComponent),
+          },
+          {
+            path: 'paiements',
+            data: { breadcrumb: 'breadcrumb.payments' },
+            canActivate: [registrationGuard],
+            loadComponent: () => import('./features/payments/my-payments/my-payments.component').then((m) => m.MyPaymentsComponent),
+          },
+          {
             path: 'notifications',
             data: { breadcrumb: 'breadcrumb.notifications' },
             canActivate: [registrationGuard],

@@ -86,6 +86,8 @@ spec:
               value: http://directory-api:8080
             - name: ReverseProxy__Clusters__compliance-api__Destinations__default__Address
               value: http://compliance-api:8080
+            - name: ReverseProxy__Clusters__payment-api__Destinations__default__Address
+              value: http://payment-api:8080
           volumeMounts:
             - name: tmp
               mountPath: /tmp

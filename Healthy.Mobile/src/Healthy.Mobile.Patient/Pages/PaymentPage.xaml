@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:Healthy.Mobile.UI.Localization;assembly=Healthy.Mobile.UI"
+             xmlns:vm="clr-namespace:Healthy.Mobile.Core.ViewModels;assembly=Healthy.Mobile.Core"
+             xmlns:controls="clr-namespace:Healthy.Mobile.Patient.Controls"
+             xmlns:ui="clr-namespace:Healthy.Mobile.UI.Controls;assembly=Healthy.Mobile.UI"
+             x:DataType="vm:PaymentViewModel"
+             x:Class="Healthy.Mobile.Patient.Pages.PaymentPage"
+             BackgroundColor="{AppThemeBinding Light={StaticResource HySurfaceDefaultLight}, Dark={StaticResource HySurfaceDefaultDark}}"
+             Title="{loc:Translate payment.title}">
+    <Grid RowDefinitions="Auto,*" Padding="{StaticResource HySpace16}" RowSpacing="{StaticResource HySpace8}">
+        <!-- Messages et état du paiement en haut, visibles sans défilement (RCT-12-05). -->
+        <VerticalStackLayout Grid.Row="0" Spacing="{StaticResource HySpace8}">
+            <controls:StatusBanner ErrorKey="{Binding ErrorKey}" SuccessKey="{Binding SuccessKey}" />
+            <Border x:Name="StateBorder" Style="{StaticResource HyCard}" Padding="12" IsVisible="False">
+                <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                    <Label x:Name="StateLabel" Style="{StaticResource HyBody}" AutomationId="PaymentState" />
+                    <Label Style="{StaticResource HyBodySm}" Text="{loc:Translate payment.stale}" IsVisible="{Binding IsOffline}" AutomationId="PaymentStale" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Spacing="{StaticResource HySpace16}">
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" SemanticProperties.Description="{loc:Translate common.loading}" />
+                <Border x:Name="SummaryCard" Style="{StaticResource HyCard}" Padding="12" IsVisible="False">
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}">
+                        <Label x:Name="AppointmentLabel" Style="{StaticResource HyBody}" AutomationId="PaymentAppointment" />
+                        <Label x:Name="AmountLabel" Style="{StaticResource HyDataStrong}" AutomationId="PaymentAmount" />
+                        <Label x:Name="PhoneLabel" Style="{StaticResource HyBodySm}" AutomationId="PaymentMaskedPhone" />
+                        <Label x:Name="CountdownLabel" Style="{StaticResource HyDataStrong}" AutomationId="PaymentCountdown" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <VerticalStackLayout x:Name="Form" Spacing="{StaticResource HySpace12}" IsVisible="False">
+                    <Label x:Name="FailureLabel" Style="{StaticResource HyBody}" AutomationId="PaymentFailure" />
+                    <Label Style="{StaticResource HyH4}" Text="{loc:Translate payment.method}" />
+                    <!-- Opérateurs en texte et pictogramme : aucun logo de marque (D17). -->
+                    <VerticalStackLayout x:Name="ChannelChoices" Spacing="{StaticResource HySpace8}" />
+                    <VerticalStackLayout Spacing="{StaticResource HySpace8}" IsVisible="{Binding IsMobileMoney}">
+                        <Label Style="{StaticResource HyLabel}" Text="{loc:Translate payment.phone}" />
+                        <Entry Text="{Binding PayerPhone}" Keyboard="Telephone" MaxLength="24" IsTextPredictionEnabled="False" IsSpellCheckEnabled="False" SemanticProperties.Description="{loc:Translate payment.phone}" AutomationId="PayerPhone" />
+                    </VerticalStackLayout>
+                    <Label x:Name="CardHint" Style="{StaticResource HyBodySm}" Text="{loc:Translate payment.card_hint}" IsVisible="False" />
+                    <Button Text="{loc:Translate payment.pay}" Clicked="OnPayClicked" IsEnabled="{Binding CanPay}" AutomationId="PayNowButton" />
+                </VerticalStackLayout>
+
+                <Button Text="{loc:Translate payment.open_page}" Clicked="OnOpenPageClicked" IsVisible="{Binding CanOpenPaymentPage}" AutomationId="OpenPaymentPageButton" />
+                <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate payment.see_appointment}" Clicked="OnSeeAppointmentClicked" AutomationId="SeeAppointmentButton" />
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
+</ContentPage>

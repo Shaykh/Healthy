@@ -75,10 +75,31 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
     /// <summary>Motif libre facultatif d'annulation (500 caractères, V11) : lu par le patient et l'établissement seulement, jamais publié, journalisé ni envoyé par SMS.</summary>
     public string? CancellationReason { get; private set; }
 
+    /// <summary>Montant à payer en ligne, figé à la réservation (D5) ; absent pour un paiement sur place.</summary>
+    public int? OnlineAmountXof { get; private set; }
+
+    /// <summary>Nature du montant en ligne (<see cref="Booking.OnlineAmountKind"/>).</summary>
+    public string? OnlineAmountKind { get; private set; }
+
+    /// <summary>Échéance (UTC) de la retenue du créneau (D4), utile en <c>pending_payment</c>.</summary>
+    public DateTime? HoldExpiresAt { get; private set; }
+
+    /// <summary>Paiement appliqué au rendez-vous ; son rejeu est sans effet, même après annulation.</summary>
+    public Guid? PaymentId { get; private set; }
+
+    /// <summary>Paiements réussis annoncés non appliqués (D9) : leur rejeu ne confirme jamais le rendez-vous.</summary>
+    public List<Guid> UnappliedPaymentIds { get; private set; } = [];
+
+    /// <summary>Le paiement a déjà été appliqué ou déclaré non appliqué.</summary>
+    public bool HasProcessedPayment(Guid paymentId) => PaymentId == paymentId || UnappliedPaymentIds.Contains(paymentId);
+
     /// <summary>Le rendez-vous occupe encore le créneau.</summary>
     public bool IsActive => AppointmentStatusRules.IsActive(Status);
 
-    /// <summary>Réserve un rendez-vous : <c>confirmed</c> pour un paiement sur place (RG-034). Lève <see cref="AppointmentBookedEvent"/>.</summary>
+    /// <summary>
+    /// Réserve un rendez-vous (RG-034) : <c>confirmed</c> pour un paiement sur place, qui lève <see cref="AppointmentBookedEvent"/> ; <c>pending_payment</c> pour un paiement en ligne, avec le montant figé
+    /// (<paramref name="online"/>) et l'échéance de la retenue (<paramref name="holdExpiresAt"/>), qui lève <see cref="AppointmentPaymentRequestedEvent"/> (D3).
+    /// </summary>
     public static Result<Appointment> Book(
         Guid id,
         Guid establishmentId,
@@ -97,8 +118,13 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
         string siteName,
         int freeCancellationHours,
         string code,
-        DateTime now)
+        DateTime now,
+        OnlineCharge? online = null,
+        DateTime? holdExpiresAt = null)
     {
+        var isOnline = paymentMode == AppointmentPaymentMode.Online;
+        if (isOnline && (online is null || holdExpiresAt is null))
+            throw new ArgumentException("An online booking needs an amount and a hold expiry.", nameof(online));
         if (end <= start)
             return Result.Failure<Appointment>(BookingErrors.InvalidSlot("The end of the appointment must be after its start."));
 
@@ -115,19 +141,63 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
             BookedByPatientId = bookedByPatientId,
             Start = utcStart,
             End = DateTime.SpecifyKind(end, DateTimeKind.Utc),
-            Status = paymentMode == AppointmentPaymentMode.Online ? AppointmentStatus.PendingPayment : AppointmentStatus.Confirmed,
+            Status = isOnline ? AppointmentStatus.PendingPayment : AppointmentStatus.Confirmed,
             PaymentMode = paymentMode,
             Kind = kind,
             AmountXof = amountXof,
             ActLabel = actLabel,
             ProfessionalDisplayName = professionalDisplayName,
             SiteName = siteName,
-            CancellableFreeUntil = utcStart.AddHours(-freeCancellationHours)
+            CancellableFreeUntil = utcStart.AddHours(-freeCancellationHours),
+            OnlineAmountXof = isOnline ? online!.AmountXof : null,
+            OnlineAmountKind = isOnline ? online!.Kind : null,
+            HoldExpiresAt = isOnline ? DateTime.SpecifyKind(holdExpiresAt!.Value, DateTimeKind.Utc) : null
         };
-        appointment.RaiseDomainEvent(new AppointmentBookedEvent(
-            id, code, establishmentId, patientId, bookedByPatientId, professionalId, siteId, actId, utcStart, paymentMode, amountXof, now));
+        if (isOnline)
+            appointment.RaiseDomainEvent(new AppointmentPaymentRequestedEvent(id, code, establishmentId, patientId, bookedByPatientId, online!.AmountXof, appointment.HoldExpiresAt!.Value, now));
+        else
+            appointment.RaiseBooked(now);
         return Result.Success(appointment);
     }
+
+    /// <summary>
+    /// Confirme le rendez-vous après un paiement vérifié (RG-061) : depuis <c>pending_payment</c>, ou depuis <c>expired</c> quand le créneau est repris (RG-063, l'appelant a vérifié qu'il est libre).
+    /// Lève <see cref="AppointmentBookedEvent"/> : la confirmation part maintenant (D3).
+    /// </summary>
+    public Result ConfirmPayment(Guid paymentId, DateTime now)
+    {
+        if (!AppointmentStatusRules.CanTransition(Status, AppointmentStatus.Confirmed))
+            return Result.Failure(BookingErrors.InvalidTransition($"An appointment in status '{Status.ToWire()}' cannot be confirmed by a payment."));
+
+        Status = AppointmentStatus.Confirmed;
+        PaymentId = paymentId;
+        UpdatedAt = now;
+        RaiseBooked(now);
+        return Result.Success();
+    }
+
+    /// <summary>Fait expirer un rendez-vous en attente dont la retenue est échue (D4). Lève <see cref="AppointmentExpiredEvent"/>.</summary>
+    public Result Expire(DateTime now)
+    {
+        if (Status != AppointmentStatus.PendingPayment || HoldExpiresAt > now)
+            return Result.Failure(BookingErrors.InvalidTransition("The payment hold of the appointment is not over."));
+
+        Status = AppointmentStatus.Expired;
+        UpdatedAt = now;
+        RaiseDomainEvent(new AppointmentExpiredEvent(Id, Code, EstablishmentId, PatientId, BookedByPatientId, now));
+        return Result.Success();
+    }
+
+    /// <summary>Déclare qu'un paiement réussi ne peut pas être appliqué (D9). Lève <see cref="AppointmentPaymentUnappliedEvent"/>.</summary>
+    public void MarkPaymentUnapplied(Guid paymentId, string reasonCode, DateTime now)
+    {
+        UnappliedPaymentIds = [.. UnappliedPaymentIds, paymentId];
+        UpdatedAt = now;
+        RaiseDomainEvent(new AppointmentPaymentUnappliedEvent(Id, EstablishmentId, paymentId, reasonCode, now));
+    }
+
+    private void RaiseBooked(DateTime now) => RaiseDomainEvent(new AppointmentBookedEvent(
+        Id, Code, EstablishmentId, PatientId, BookedByPatientId, ProfessionalId, SiteId, ActId, Start, PaymentMode, AmountXof, now));
 
     /// <summary>
     /// Annule le rendez-vous (RG-041 : seul un rendez-vous <c>pending_payment</c> ou <c>confirmed</c>, pas encore commencé). Le motif est tronqué à rien s'il est vide ;
@@ -143,11 +213,15 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
         if (Start <= now)
             return Result.Failure(BookingErrors.InvalidTransition("A past appointment cannot be cancelled."));
 
+        // D10, RG-064 : l'acompte n'est retenu que si le patient annule hors délai un rendez-vous confirmé, payé en ligne par acompte. Un rendez-vous jamais confirmé est remboursable.
+        var retained = cancelledBy == AppointmentCancelledBy.Patient && now > CancellableFreeUntil && Status != AppointmentStatus.PendingPayment
+            && PaymentMode == AppointmentPaymentMode.Online && OnlineAmountKind == Booking.OnlineAmountKind.Deposit;
+        var wasConfirmed = Status != AppointmentStatus.PendingPayment;
         Status = AppointmentStatus.Cancelled;
         CancelledBy = cancelledBy;
         CancellationReason = trimmed;
         UpdatedAt = now;
-        RaiseDomainEvent(new AppointmentCancelledEvent(Id, Code, EstablishmentId, PatientId, BookedByPatientId, ProfessionalId, SiteId, ActId, Start, End, cancelledBy, now));
+        RaiseDomainEvent(new AppointmentCancelledEvent(Id, Code, EstablishmentId, PatientId, BookedByPatientId, ProfessionalId, SiteId, ActId, Start, End, cancelledBy, now, !retained, wasConfirmed));
         return Result.Success();
     }
 
@@ -177,7 +251,9 @@ public sealed class Appointment : AggregateRoot, IEstablishmentScoped, IPatientS
         End = DateTime.SpecifyKind(end, DateTimeKind.Utc);
         SiteId = siteId;
         SiteName = siteName;
-        CancellableFreeUntil = Start.AddHours(-freeCancellationHours);
+        // D10, RG-037 : déplacer après la fin du délai gratuit ne rouvre pas ce délai.
+        if (now <= CancellableFreeUntil)
+            CancellableFreeUntil = Start.AddHours(-freeCancellationHours);
         UpdatedAt = now;
         RaiseDomainEvent(new AppointmentRescheduledEvent(Id, Code, EstablishmentId, PatientId, BookedByPatientId, ProfessionalId, siteId, ActId, oldStart, oldEnd, oldSite, Start, now));
         return Result.Success();

@@ -46,6 +46,7 @@
             <Label Style="{StaticResource HyH3}" Text="{loc:Translate account.profile.title}" HorizontalTextAlignment="Center" AutomationId="ProfileToComplete" />
             <Label Style="{StaticResource HyBody}" Text="{loc:Translate account.profile.body}" HorizontalTextAlignment="Center" />
             <Button Text="{loc:Translate account.menu.appointments}" Clicked="OnAppointmentsClicked" AutomationId="MenuAppointmentsButton" />
+            <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.payments}" Clicked="OnPaymentsClicked" AutomationId="MenuPaymentsButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.waitlist}" Clicked="OnWaitlistClicked" AutomationId="MenuWaitlistButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.notifications}" Clicked="OnNotificationsClicked" AutomationId="MenuNotificationsButton" />
             <Button Style="{StaticResource HySecondaryButton}" Text="{loc:Translate account.menu.preferences}" Clicked="OnPreferencesClicked" AutomationId="MenuPreferencesButton" />

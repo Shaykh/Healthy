@@ -102,7 +102,7 @@
   <data name="errors.appointment.too_many_upcoming" xml:space="preserve"><value>La limite de 3 rendez-vous à venir avec ce praticien est atteinte. Annulez-en un avant d’en réserver un autre.</value></data>
   <data name="errors.appointment.patient_overlap" xml:space="preserve"><value>Cette personne a déjà un rendez-vous à la même heure.</value></data>
   <data name="errors.appointment.not_bookable" xml:space="preserve"><value>Ce rendez-vous ne peut pas être réservé en ligne.</value></data>
-  <data name="errors.appointment.payment_mode_unavailable" xml:space="preserve"><value>Ce mode de paiement n’est pas encore disponible : le paiement se fait sur place.</value></data>
+  <data name="errors.appointment.payment_mode_unavailable" xml:space="preserve"><value>Ce mode de paiement n’est pas proposé pour ce rendez-vous.</value></data>
   <data name="errors.appointment.offer_expired" xml:space="preserve"><value>Cette offre a expiré : elle était valable 30 minutes.</value></data>
   <data name="errors.appointment.offer_taken" xml:space="preserve"><value>Ce créneau a déjà été réservé.</value></data>
   <data name="errors.appointment.invalid_transition" xml:space="preserve"><value>Ce rendez-vous ne peut plus être modifié : il est annulé, terminé ou déjà passé, ou vient d’être modifié par quelqu’un d’autre. Rouvrez-le pour voir son état.</value></data>
@@ -111,4 +111,19 @@
   <data name="errors.idempotency.in_progress" xml:space="preserve"><value>La demande précédente est encore en cours de traitement. Réessayez dans quelques instants.</value></data>
   <data name="errors.appointment.consent_required" xml:space="preserve"><value>Pour réserver, vous devez accepter le traitement de vos données. La recherche et l’annulation restent possibles.</value></data>
   <data name="errors.appointment.profile_incomplete" xml:space="preserve"><value>Le profil du patient doit être complété avant de réserver.</value></data>
+  <data name="errors.payment.invalid_request" xml:space="preserve"><value>La demande de paiement est invalide : vérifiez le moyen de paiement et le numéro.</value></data>
+  <data name="errors.payment.invalid_query" xml:space="preserve"><value>La liste des paiements demandée est invalide.</value></data>
+  <data name="errors.payment.invalid_refund" xml:space="preserve"><value>Le remboursement est invalide : montant positif et motif obligatoires (500 caractères au plus).</value></data>
+  <data name="errors.payment.invalid_notification" xml:space="preserve"><value>La notification de paiement est illisible.</value></data>
+  <data name="errors.payment.invalid_signature" xml:space="preserve"><value>La notification de paiement n’est pas authentifiée.</value></data>
+  <data name="errors.payment.appointment_not_found" xml:space="preserve"><value>Ce rendez-vous est introuvable.</value></data>
+  <data name="errors.payment.patient_not_found" xml:space="preserve"><value>Cette personne est introuvable.</value></data>
+  <data name="errors.payment.not_found" xml:space="preserve"><value>Ce paiement est introuvable.</value></data>
+  <data name="errors.payment.unknown_provider" xml:space="preserve"><value>Agrégateur de paiement inconnu.</value></data>
+  <data name="errors.payment.appointment_not_ready" xml:space="preserve"><value>Le paiement de ce rendez-vous n’est pas encore prêt. Réessayez dans un instant.</value></data>
+  <data name="errors.payment.appointment_not_payable" xml:space="preserve"><value>Ce rendez-vous n’attend plus de paiement en ligne.</value></data>
+  <data name="errors.payment.already_in_progress" xml:space="preserve"><value>Un paiement est déjà en cours pour ce rendez-vous.</value></data>
+  <data name="errors.payment.already_paid" xml:space="preserve"><value>Ce rendez-vous est déjà payé.</value></data>
+  <data name="errors.payment.not_refundable" xml:space="preserve"><value>Ce paiement ne peut pas être remboursé : jamais encaissé ou déjà remboursé en totalité.</value></data>
+  <data name="errors.payment.refund_exceeds_balance" xml:space="preserve"><value>Le montant dépasse le reste remboursable.</value></data>
 </root>

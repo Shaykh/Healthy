@@ -17,7 +17,7 @@ public sealed class AgendaArchitectureTests
         var users = Types.InAssembly(Infrastructure).That().HaveDependencyOn(typeof(AppointmentSystemDbContext).FullName!).GetTypes()
             .Select(t => t.Name).Order(StringComparer.Ordinal).ToList();
 
-        users.ShouldBe(["AppointmentSystemDbContext", "DependencyInjection", "ProfessionalWindowsReader"]);
+        users.ShouldBe(["AppointmentSystemDbContext", "DependencyInjection", "ProfessionalWindowsReader", "SupportAppointmentsReader"]);
     }
 
     [Fact]
@@ -41,6 +41,7 @@ public sealed class AgendaArchitectureTests
             .Select(t => t.Name).Order(StringComparer.Ordinal).ToList()
             .ShouldAllBe(name => name.Contains("Slots", StringComparison.Ordinal) || name.Contains("AvailabilityRule", StringComparison.Ordinal) || name.Contains("Professional", StringComparison.Ordinal) || name.Contains("Checker", StringComparison.Ordinal) || name.Contains("Access", StringComparison.Ordinal) || name.Contains("Agenda", StringComparison.Ordinal)
                 || name.Contains("NextAvailability", StringComparison.Ordinal)
-                || name.Contains("Planner", StringComparison.Ordinal)); // BookingPlanner (itération 16) lit la suspension du praticien
+                || name.Contains("Planner", StringComparison.Ordinal) // BookingPlanner (itération 16) lit la suspension du praticien
+                || name == "PaymentSucceededIntegrationEventHandler"); // itération 17 : un créneau n'est pas repris pour un praticien suspendu (D9)
     }
 }

@@ -575,15 +575,16 @@ describe('EstablishmentComponent (US-008, US-009, D16)', () => {
       expect(site.querySelector('.establishment__site-incomplete')).toBeNull();
     });
 
-    it('Given_StructuredOpeningHoursAndAnUnknownCommune_When_Opened_Then_TheyAreShownAsIs', async () => {
+    it('Given_OpeningHoursByDayAndAnUnknownCommune_When_Opened_Then_TheDaysAreNamedInOrder', async () => {
       await create();
-      api.on(listSites, () => [{ id: 's1', name: 'Annexe', commune: 'yopougon', openingHours: { lun: '8h-12h', mar: '9h-13h' }, complete: true }]);
+      api.on(listSites, () => [{ id: 's1', name: 'Annexe', commune: 'yopougon', openingHours: { friday: ['08:00-17:00'], monday: ['08:00-12:00'], garde: '24 h' }, complete: true }]);
       TestBed.inject(ActiveEstablishmentService).set(null);
       TestBed.inject(ActiveEstablishmentService).set(ID);
       await settle();
 
-      const values = [...el.querySelectorAll('.establishment__site-item dd')].map((dd) => dd.textContent?.trim());
-      expect(values).toEqual(['yopougon', 'lun : 8h-12h · mar : 9h-13h']);
+      expect(el.querySelector('.establishment__site-item dd')?.textContent?.trim()).toBe('yopougon');
+      const lines = [...el.querySelectorAll('.establishment__site-hours')].map((line) => line.textContent);
+      expect(lines).toEqual(['Monday : 08:00 – 12:00', 'Friday : 08:00 – 17:00', 'garde : 24 h']);
     });
 
     it('Given_AnIncompleteSavedSite_When_Opened_Then_ItIsFlaggedWithWhatASubmissionNeeds', async () => {

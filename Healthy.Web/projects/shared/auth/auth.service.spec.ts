@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { AUTH_CONFIG, AUTH_POLICY_ROLES, AuthConfig } from './auth.config';
-import { AuthService } from './auth.service';
+import { AUTH_SESSION_END, AuthService } from './auth.service';
 
 /** Politiques de test : l'association réelle (back-office) est vérifiée par `policy.guard.spec.ts`. */
 const TEST_POLICIES = { OnlyAdmin: ['admin'], DoctorOrNurse: ['doctor', 'nurse'] };
@@ -14,6 +14,7 @@ class FakeKeycloak {
   tokenParsed: unknown;
   loginOptions: unknown;
   logoutOptions: unknown;
+  onAuthLogout?: () => void;
   updateTokenCalls: number[] = [];
   failUpdate = false;
   /** Valeur résolue par `updateToken` : `true` si le jeton a été renouvelé, `false` s'il était encore valable. */
@@ -293,5 +294,23 @@ describe('AuthService', () => {
       expect(service.satisfiesPolicy('DoctorOrNurse')).toBe(true);
       expect(service.satisfiesPolicy('OnlyAdmin')).toBe(false);
     });
+  });
+});
+
+describe('AuthService : fin de session', () => {
+  it('Given_CleanupsRegistered_When_LoggingOut_Then_TheyRunBeforeTheRedirection', () => {
+    const calls: string[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AUTH_CONFIG, useValue: { enabled: true, url: 'http://kc.test', realm: 'patients', clientId: 'x' } },
+        { provide: AUTH_SESSION_END, useValue: () => calls.push('cleanup'), multi: true },
+      ],
+    });
+    const service = TestBed.inject(AuthService);
+    (service as unknown as { keycloak: { logout: () => void } }).keycloak = { logout: () => calls.push('logout') };
+
+    service.logout();
+
+    expect(calls).toEqual(['cleanup', 'logout']);
   });
 });

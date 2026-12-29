@@ -187,26 +187,7 @@ public sealed class DirectoryApi : IDirectoryApi
         site.AddressLine,
         site.Landmark,
         site.Location is { Latitude: { } latitude, Longitude: { } longitude } ? new GeoPosition(latitude, longitude) : null,
-        OpeningHoursText(site.OpeningHours));
-
-    /// <summary>Horaires « tels que saisis » (objet libre du contrat) : une ligne <c>clé : valeur</c> par entrée.</summary>
-    private static string? OpeningHoursText(PublicSite_openingHours? hours)
-    {
-        if (hours?.AdditionalData is not { Count: > 0 } data)
-        {
-            return null;
-        }
-
-        return string.Join("; ", data.Select(pair => $"{pair.Key} : {Describe(pair.Value)}"));
-    }
-
-    private static string Describe(object? value) => value switch
-    {
-        UntypedString text => text.GetValue() ?? string.Empty,
-        UntypedNode node => node.ToString() ?? string.Empty,
-        null => string.Empty,
-        _ => value.ToString() ?? string.Empty,
-    };
+        OpeningHoursText.From(site.OpeningHours?.AdditionalData));
 
     private static FavoriteModel ToModel(Favorite favorite) => new(
         favorite.Id ?? Guid.Empty,

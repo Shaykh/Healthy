@@ -37,6 +37,8 @@ describe('MyAppointmentsComponent (US-034, US-037)', () => {
     expect(Array.from(upcoming.querySelectorAll('h3')).map((h) => h.textContent?.trim())).toEqual([T.appointments.me, 'Aya Koné']);
     expect(upcoming.querySelectorAll('app-ui-appointment-card')).toHaveLength(2);
     expect(upcoming.querySelector('a.mine__open')?.getAttribute('href')).toBe('/rendez-vous/r-1');
+    expect(upcoming.querySelector('.appointment-card__practitioner a')?.getAttribute('href')).toBe('/directory/professionals/p-1');
+    expect(upcoming.querySelector('.appointment-card__site a')?.getAttribute('href')).toBe('/directory/establishments/e-1');
     expect(sections[1].textContent).toContain('RV-P');
     expect(queries().map((q) => q.scope).sort()).toEqual(['past', 'upcoming']);
   });
@@ -108,6 +110,7 @@ describe('MyAppointmentsComponent (US-034, US-037)', () => {
 
     expect(ui.text('.waitlist__entry')).toContain('Dr Awa');
     expect(ui.text('.waitlist__entry')).toContain('Aya Koné');
+    expect(ui.el.querySelector('.waitlist__entry a.waitlist__practitioner')?.getAttribute('href')).toBe('/directory/professionals/p-1');
     expect(ui.text('.waitlist__window')).toContain('2027');
     await ui.click('.waitlist__leave');
     expect(api.paramsOf(leaveWaitlist)).toEqual([]);
@@ -193,4 +196,17 @@ describe('MyAppointmentsComponent (US-034, US-037)', () => {
     expect(ui.text('.waitlist__error')).toContain(ERR.gateway.upstream_unavailable);
   });
 
+
+  it('Given_AnAppointmentAwaitingPayment_When_Listed_Then_PayIsOffered', async () => {
+    const { ui } = await open(
+      api0().on(listMyAppointments, (p: Query) => ({
+        items: p.scope === 'upcoming' ? [appointment({ status: 'pending_payment', paymentMode: 'online' })] : [],
+        page: 1,
+        pageSize: 20,
+        totalCount: p.scope === 'upcoming' ? 1 : 0,
+      })),
+    );
+
+    expect(ui.el.querySelector('a.mine__pay')?.getAttribute('href')).toBe('/rendez-vous/r-1/paiement');
+  });
 });

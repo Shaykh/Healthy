@@ -35,6 +35,7 @@ public sealed class NotificationsApiTests(PostgreSqlFixture postgres)
 
         var page = await client.GetFromJsonAsync<JsonElement>($"{Route}?page=1&pageSize=1");
         page.GetProperty("totalCount").GetInt32().ShouldBe(2);
+        page.GetProperty("unreadCount").GetInt32().ShouldBe(2);
         page.GetProperty("items")[0].GetProperty("id").GetGuid().ShouldBe(newer.Id);
         page.GetProperty("items")[0].GetProperty("kind").GetString().ShouldBe("appointment_confirmed");
 

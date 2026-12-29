@@ -87,6 +87,11 @@
   font-weight: var(--hy-font-weight-bold);
 }
 
+/* Une ligne par jour. */
+.establishment__site-hours {
+  display: block;
+}
+
 .establishment__site-details {
   margin: var(--hy-space-8) 0 0;
   display: grid;

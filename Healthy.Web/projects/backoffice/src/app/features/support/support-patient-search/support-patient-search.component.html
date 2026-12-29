@@ -93,4 +93,8 @@
       </form>
     }
   </app-ui-section-card>
+  <!-- Un volet par compte : les rendez-vous lus ne passent jamais d'un compte à l'autre. -->
+  @for (id of [a.id ?? '']; track id) {
+    <app-support-appointments [patientId]="id" />
+  }
 }

@@ -3,8 +3,7 @@ import { Injectable } from '@angular/core';
 
 import { problemCode } from '@healthy/shared/http';
 
-/** Préfixe du stockage de session des clés d'intention. */
-const PREFIX = 'hy.patient.intent.';
+import { INTENT_PREFIX as PREFIX } from './booking-storage';
 
 /**
  * `Idempotency-Key` d'une intention (réserver, déplacer, s'inscrire) : la même clé est rendue tant que l'intention ne change pas et
@@ -28,7 +27,7 @@ export class IntentKeys {
 
   /** Clôt l'intention : sans `error` (succès) ou après un refus définitif, la clé est oubliée. */
   settle(scope: string, error?: unknown): void {
-    if (error === undefined || isFinal(error)) {
+    if (error === undefined || isFinalRefusal(error)) {
       sessionStorage.removeItem(PREFIX + scope);
     }
   }
@@ -46,6 +45,6 @@ export class IntentKeys {
 const UNDECIDED = [401, 429];
 
 /** Refus définitif : réponse `4xx`, hors `401`, `429` et « demande encore en cours ». */
-function isFinal(error: unknown): boolean {
+export function isFinalRefusal(error: unknown): boolean {
   return error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500 && !UNDECIDED.includes(error.status) && problemCode(error) !== 'idempotency.in_progress';
 }

@@ -187,7 +187,7 @@ public class DirectoryApiTests
         result.Value.AcceptsCmu.ShouldBeTrue();
         result.Value.Practitioners.Single().DisplayName.ShouldBe("Dr Kouassi");
         result.Value.Sites.Single().Position.ShouldBeNull();
-        result.Value.Sites.Single().OpeningHours.ShouldBe("mon-fri : 08:00-17:00");
+        result.Value.Sites.Single().OpeningHours.ShouldBe("mon-fri : 08:00 – 17:00");
     }
 
     [Fact]

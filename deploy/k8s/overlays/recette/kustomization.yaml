@@ -41,6 +41,8 @@ images:
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-directory-api:digest"}
   - name: ghcr.io/shaykh/healthy-compliance-api
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-compliance-api:digest"}
+  - name: ghcr.io/shaykh/healthy-payment-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-payment-api:digest"}
   - name: ghcr.io/shaykh/healthy-gateway
     digest: sha256:0000000000000000000000000000000000000000000000000000000000000000 # {"$imagepolicy": "flux-system:healthy-gateway:digest"}
   - name: ghcr.io/shaykh/healthy-backoffice
@@ -66,6 +68,7 @@ configMapGenerator:
     literals:
       - ASPNETCORE_ENVIRONMENT=Staging
       - GATEWAY_PUBLIC_URL=https://api.recette.seneya.local
+      - GATEWAY_PUBLIC_HOST=api.recette.seneya.local
       - KEYCLOAK_PUBLIC_URL=https://auth.recette.seneya.local
       - MINIO_PUBLIC_URL=https://s3.recette.seneya.local
       - INVITATIONS_BASE_URL=https://pro.recette.seneya.local/invitation
@@ -99,6 +102,60 @@ patches:
                     value: https://patient.recette.seneya.local
                   - name: Cors__AllowedOrigins__2
                     value: https://pro.recette.seneya.local
+                  # Page de paiement du simulateur (itération 17) : recette seulement, jamais en Production.
+                  - name: SimulatorCheckout__Enabled
+                    value: "true"
+  # Simulateur d'agrégateur (itération 17, D2) : choisi par l'overlay, jamais par la base ; refusé en Production.
+  - target:
+      kind: Deployment
+      name: payment-api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: payment-api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: payment-api
+                env:
+                  - name: Payment__Provider
+                    value: Simulator
+  # Paiement en ligne (itération 17, D6) : activé en recette (Staging, simulateur), désactivé par défaut ailleurs.
+  - target:
+      kind: Deployment
+      name: appointment-api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: appointment-api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: appointment-api
+                env:
+                  - name: Booking__OnlinePaymentEnabled
+                    value: "true"
+  # Même interrupteur pour les moyens de paiement annoncés par les fiches publiques (Directory).
+  - target:
+      kind: Deployment
+      name: directory-api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: directory-api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: directory-api
+                env:
+                  - name: Booking__OnlinePaymentEnabled
+                    value: "true"
   # Secret d'accès au registre (facultatif tant que les images GHCR sont publiques) : créé par create-secrets-recette.sh.
   - target:
       kind: Deployment|Job

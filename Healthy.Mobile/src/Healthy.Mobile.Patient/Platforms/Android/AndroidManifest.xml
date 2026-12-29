@@ -17,5 +17,14 @@
 			<action android:name="android.intent.action.VIEW" />
 			<data android:scheme="geo" />
 		</intent>
+		<!-- Itération 17 (D17) : page de paiement de l'agrégateur ouverte dans le navigateur du système (Browser.OpenAsync). -->
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="https" />
+		</intent>
+		<intent>
+			<action android:name="android.intent.action.VIEW" />
+			<data android:scheme="http" />
+		</intent>
 	</queries>
 </manifest>

@@ -57,7 +57,15 @@ const EMPTY: Loaded = { items: [], page: 0, total: 0 };
           @for (group of groups(scope); track group.id) {
             <h3>{{ people.label(group.id) }}</h3>
             @for (appointment of group.items; track appointment.id) {
-              <app-ui-appointment-card class="mine__card" [appointment]="appointment">
+              <app-ui-appointment-card
+                class="mine__card"
+                [appointment]="appointment"
+                [practitionerLink]="appointment.professionalId ? ['/directory/professionals', appointment.professionalId] : undefined"
+                [siteLink]="appointment.establishmentId ? ['/directory/establishments', appointment.establishmentId] : undefined"
+              >
+                @if (appointment.status === 'pending_payment') {
+                  <a mat-flat-button class="mine__pay" [routerLink]="['/rendez-vous', appointment.id, 'paiement']">{{ 'appointments.online.pay' | transloco }}</a>
+                }
                 <a mat-stroked-button class="mine__open" [routerLink]="['/rendez-vous', appointment.id]">{{ 'appointments.mine.detail' | transloco }}</a>
               </app-ui-appointment-card>
             }

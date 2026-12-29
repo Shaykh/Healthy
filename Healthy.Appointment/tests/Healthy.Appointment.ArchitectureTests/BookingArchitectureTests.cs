@@ -27,6 +27,8 @@ public sealed class BookingArchitectureTests
         [
             "CancelAppointmentCommandHandler",
             "PatientAccountDeletedIntegrationEventHandler",
+            "PaymentHoldExpiryService",
+            "PaymentSucceededIntegrationEventHandler",
             "ProfessionalSuspendedIntegrationEventHandler",
             "RescheduleAppointmentCommandHandler",
             "WaitlistOfferExpiryService"
@@ -51,7 +53,7 @@ public sealed class BookingArchitectureTests
     [Fact]
     public void Given_TheReasonsOfTheSystemScope_When_Listing_Then_TheClosedListIsTheDocumentedOne()
     {
-        Enum.GetNames<AppointmentSystemReason>().ShouldBe(["WaitlistSlotRelease", "WaitlistOfferTask", "ProfessionalSuspension", "AccountDeletion"]);
+        Enum.GetNames<AppointmentSystemReason>().ShouldBe(["WaitlistSlotRelease", "WaitlistOfferTask", "ProfessionalSuspension", "AccountDeletion", "PaymentHoldExpiry", "PaymentResult"]);
     }
 
     [Fact]

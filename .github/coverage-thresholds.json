@@ -10,5 +10,6 @@
   "Patient": 90,
   "Staff": 88,
   "Compliance": 89,
-  "Directory": 77
+  "Directory": 77,
+  "Payment": 57
 }

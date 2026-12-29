@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 
 import { Api, leaveWaitlist, listMyWaitlistEntries, WaitlistEntry } from '@healthy/shared/api';
@@ -12,7 +13,7 @@ import { BookingPeople } from '../../../core/booking-people';
 /** Mes inscriptions à la liste d'attente et celles de mes proches (US-037), avec retrait confirmé. */
 @Component({
   selector: 'hy-waitlist-entries',
-  imports: [MatButtonModule, TranslocoPipe, NoticeComponent],
+  imports: [RouterLink, MatButtonModule, TranslocoPipe, NoticeComponent],
   template: `
     <section class="waitlist" [attr.aria-label]="'appointments.waitlist.mine' | transloco">
       <h2>{{ 'appointments.waitlist.mine' | transloco }}</h2>
@@ -22,7 +23,7 @@ import { BookingPeople } from '../../../core/booking-people';
       @if (entries(); as list) {
         @for (entry of list; track entry.id) {
           <div class="panel waitlist__entry">
-            <p><strong>{{ entry.professionalDisplayName }}</strong> · {{ people.label(entry.patientId) }}</p>
+            <p><strong><a class="waitlist__practitioner" [routerLink]="['/directory/professionals', entry.professionalId]">{{ entry.professionalDisplayName }}</a></strong> · {{ people.label(entry.patientId) }}</p>
             @if (windowText(entry); as text) {
               <p class="hint waitlist__window">{{ text }}</p>
             }
@@ -35,6 +36,11 @@ import { BookingPeople } from '../../../core/booking-people';
     </section>
   `,
   styleUrl: '../appointments.scss',
+  styles: `
+    .waitlist__practitioner {
+      color: var(--hy-color-text-link);
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WaitlistEntriesComponent implements OnInit {

@@ -111,12 +111,12 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Consultation');
     expect(rows[0].textContent).toContain('30 min');
-    expect(rows[0].textContent).toContain('15000 XOF');
-    expect(rows[0].textContent).toContain('Deposit: 5000 XOF');
+    expect(rows[0].textContent).toContain('15,000\u00a0FCFA');
+    expect(rows[0].textContent).toContain('Deposit: 5,000\u00a0FCFA');
     expect(rows[0].textContent).toContain('Covered by the CMU');
     expect(rows[1].textContent).not.toContain('Deposit');
     expect(rows[1].textContent).not.toContain('Covered by the CMU');
-    expect(screen.text('.professional__fee-from')).toContain('From 15000 XOF');
+    expect(screen.text('.professional__fee-from')).toContain('From 15,000\u00a0FCFA');
   });
 
   it('Given_TwoEstablishments_When_Opened_Then_BothSitesAreListed', async () => {
@@ -131,7 +131,7 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
     await open();
 
     expect(screen.text('.professional__payment')).toContain('On site');
-    expect(screen.text('.professional__payment')).toContain('Online deposit');
+    expect(screen.text('.professional__payment')).toContain('Online');
   });
 
   const PROFILE_FN = (): ProfessionalPublicProfile => PROFILE;
@@ -216,7 +216,7 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
       await screen.click('.slot-picker__slot');
 
       expect(screen.text('.professional__selected-slot')).toContain('08:00');
-      expect(screen.text('.professional__conditions')).toContain('15000');
+      expect(screen.text('.professional__conditions')).toContain('15,000\u00a0FCFA');
       expect(screen.text('.professional__conditions')).toContain('24');
       expect(screen.text('.professional__conditions')).toContain(T.appointments.onSite);
       expect(api.paramsOf(getBookingConditions)).toEqual([{ professionalId: 'p-1', siteId: 's-1', actId: 'a-1' }]);
@@ -229,6 +229,24 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
       expect(url.searchParams.get('slotId')).toBe('sl-1');
       expect(url.searchParams.get('start')).toContain('T08:00');
       expect(screen.el.querySelector('.professional__sign-in')).toBeNull();
+    });
+
+    it('Given_OnlinePaymentProposed_When_ASlotIsChosen_Then_ModesAmountAndItsFateAreAnnounced', async () => {
+      await open(SINGLE_ACT, slotsOf, () => ({
+        ...CONDITIONS,
+        paymentModes: ['online', 'on_site'],
+        onlineAmountXof: 5000,
+        onlineAmountKind: 'deposit',
+        lateCancellationRefund: 'retained',
+      }));
+
+      await screen.click('.slot-picker__slot');
+
+      const text = screen.text('.professional__conditions');
+      expect(text).toContain(T.appointments.online.either);
+      expect(text).toContain('Deposit to pay online: 5,000\u00a0FCFA');
+      expect(text).toContain(T.appointments.online.depositNote);
+      expect(text).toContain('the 5,000\u00a0FCFA deposit is kept');
     });
 
     it('Given_AVisitor_When_ASlotIsChosen_Then_TheSignInRequirementIsAnnounced', async () => {
@@ -311,7 +329,7 @@ describe('ProfessionalProfileComponent (US-023, RG-025, RG-026, D1)', () => {
       await screen.settle();
 
       expect(screen.text('.professional__conditions')).toContain('999');
-      expect(screen.text('.professional__conditions')).not.toContain('15000');
+      expect(screen.text('.professional__conditions')).not.toContain('15,000');
     });
 
     it('Given_AStaleBookabilityCheck_When_TheWindowWasReadAgain_Then_ItIsIgnored', async () => {

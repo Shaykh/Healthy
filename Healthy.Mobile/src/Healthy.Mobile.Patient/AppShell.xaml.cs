@@ -23,5 +23,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("offer", typeof(Pages.OfferPage));
         Routing.RegisterRoute("notifications", typeof(Pages.NotificationsPage));
         Routing.RegisterRoute("preferences", typeof(Pages.PreferencesPage));
+        Routing.RegisterRoute("payment", typeof(Pages.PaymentPage));
+        Routing.RegisterRoute("payments", typeof(Pages.MyPaymentsPage));
     }
 }

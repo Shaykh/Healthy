@@ -14,7 +14,7 @@ namespace Healthy.Appointment.Application.Queries.GetAgenda;
 /// de la période (itération 16). Toutes les lectures se font sous la RLS de l'établissement actif : rien d'un autre établissement
 /// n'est lu ni révélé. Droits par <see cref="IAgendaAccess.ResolveReadScopeAsync"/> (POL-153) ; heures en <c>Africa/Abidjan</c> (RG-048, fuseau en configuration).
 /// </summary>
-public sealed class GetAgendaQueryHandler(IAgendaAccess access, IAgendaRepository repository, IAppointmentRepository appointments, IOptions<AgendaOptions> options)
+public sealed class GetAgendaQueryHandler(IAgendaAccess access, IAgendaRepository repository, IAppointmentRepository appointments, IOptions<AgendaOptions> options, TimeProvider clock)
     : IQueryHandler<GetAgendaQuery, Result<AgendaResponse>>
 {
     /// <summary>Fenêtre maximale d'une lecture d'agenda : six semaines (vue mois).</summary>
@@ -45,6 +45,6 @@ public sealed class GetAgendaQueryHandler(IAgendaAccess access, IAgendaRepositor
             .Select(o => new AgendaAvailabilityResponse(o.RuleId, o.ProfessionalId, o.SiteId, o.Start, o.End, o.OnlineBooking))
             .ToList();
 
-        return Result.Success(new AgendaResponse(from, to, availability, blocks.Select(b => b.ToBlockResponse()).ToList(), booked.Select(a => a.ToResponse()).ToList()));
+        return Result.Success(new AgendaResponse(from, to, availability, blocks.Select(b => b.ToBlockResponse()).ToList(), booked.Select(a => a.ToResponse(clock.GetUtcNow().UtcDateTime)).ToList()));
     }
 }

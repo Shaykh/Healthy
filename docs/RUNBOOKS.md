@@ -164,6 +164,7 @@ cd Healthy.Inventory/src/Healthy.Inventory.Api && dotnet ef database update --pr
 cd Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api && dotnet ef database update --project ../Healthy.MedicalRecords.Infrastructure/Healthy.MedicalRecords.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyMedicalRecords;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.Appointment/src/Healthy.Appointment.Api && dotnet ef database update --project ../Healthy.Appointment.Infrastructure/Healthy.Appointment.Infrastructure.csproj --context AppointmentDbContext --connection "Host=localhost;Port=5432;Database=HealthyAppointment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 cd Healthy.Notification/src/Healthy.Notification.Api && dotnet ef database update --project ../Healthy.Notification.Infrastructure/Healthy.Notification.Infrastructure.csproj --connection "Host=localhost;Port=5432;Database=HealthyNotification;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
+cd Healthy.Payment/src/Healthy.Payment.Api && dotnet ef database update --project ../Healthy.Payment.Infrastructure/Healthy.Payment.Infrastructure.csproj --context PaymentDbContext --connection "Host=localhost;Port=5432;Database=HealthyPayment;Username=healthy_migrator;Password=$HEALTHY_DB_MIGRATOR_PASSWORD" && cd ../../..
 ```
 
 L'outil EF Core est nécessaire : `dotnet tool install --global dotnet-ef`. Depuis l'itération 09 (D2), les migrations s'exécutent sous `healthy_migrator`, propriétaire des tables : l'option `--connection` fournit sa chaîne de connexion (la variable `HEALTHY_DB_MIGRATOR_PASSWORD` contient son mot de passe, `healthy_migrator_dev` en développement, valeur de `.env.example`). Sans cette option, la commande utiliserait la chaîne des `appsettings.json` (rôle `healthy_app`), qui n'a pas le droit de créer ni de modifier des tables. Vérifier la chaîne de connexion de l'environnement (variable d'environnement ou configuration) avant de lancer les migrations.
@@ -692,6 +693,141 @@ sudo systemctl start k3s                # reprise de la recette
 
 L'adresse de WSL peut changer au redémarrage : vérifier la ligne `hosts` (« Accès depuis Windows »).
 
+## Paiement en ligne (itération 17)
+
+Service **Payment** (base `HealthyPayment`, port 5174 en local), simulateur seul (refusé en `Production`). Décisions : [note de l'itération 17](realisation/implementation-notes/iteration-17.md).
+
+### Réglages et secrets
+
+| Réglage | Développement (compose full) | Recette (k3s, `Staging`) | Production |
+| --- | --- | --- | --- |
+| `Booking__OnlinePaymentEnabled` (Appointment **et** Directory, même valeur) | `true` (`HEALTHY_ONLINE_PAYMENT_ENABLED`) | `true` | `false` (défaut), tant qu'aucun agrégateur réel n'est branché |
+| `SimulatorCheckout__Enabled` (Gateway) | `true` | `true` | désactivé (défaut) |
+| `Payment__Simulator__NotificationUrl` | `http://gateway:8080/api/v1/payments/webhooks/simulator` | même adresse interne | sans objet |
+| `Payment__Simulator__CheckoutBaseUrl` | `http://localhost:5160/simulator/checkout` | `https://api.recette.seneya.local/simulator/checkout` | sans objet |
+| `Payment__AllowedRedirectHosts__0` | `localhost` | `api.recette.seneya.local` | hôte de la page de l'agrégateur |
+
+Secrets : `HEALTHY_PAYMENT_WEBHOOK_SECRET` (signature des notifications, `Payment__Webhook__Secret`, 32 caractères au moins) et `HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD` (rôle `healthy_payment_system`) : `.env` en développement (valeurs de `.env.example`), `deploy/secrets.recette.env` puis Secret `healthy-secrets` en recette.
+
+`Booking__PaymentHoldMinutes` (15) et `Booking__PaymentExpiry__Enabled` (`true`) gardent leur défaut. La page de paiement par carte du simulateur utilise l'adresse `localhost` en développement : elle ne s'ouvre ni depuis un émulateur (`10.0.2.2`) ni depuis un autre poste.
+
+### Base et rôle sur un volume ou un cluster déjà initialisé
+
+`docker/postgres/init.sh` ne s'exécute qu'à la **création** du volume. Sur un PostgreSQL existant, créer à la main le rôle puis la base, **avant** la migration `InitialCreate` de Payment : sans le rôle, les droits des vues de supervision sont omis (`WARNING` `healthy_payment_system is missing: supervision grants skipped` dans le journal des migrations). Sans la base, le Job `migrations` échoue.
+
+1. **Secrets** (recette) : ajouter les deux lignes à la main (ne pas relancer `--init`), puis rejouer le script. `create-secrets-recette.sh` refuse un fichier sans ces clés.
+
+```bash
+rand() { openssl rand -base64 33 | tr -d '/+=\n' | cut -c1-32; }
+echo "HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD=$(rand)" >> deploy/secrets.recette.env
+echo "HEALTHY_PAYMENT_WEBHOOK_SECRET=$(rand)" >> deploy/secrets.recette.env
+bash deploy/scripts/create-secrets-recette.sh
+```
+
+2. **Rôle, base et droits**, depuis la racine du dépôt :
+
+```bash
+# Pile Compose : exporter d'abord HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD (même valeur que .env)
+PSQL="docker exec -i healthy-postgres psql -v ON_ERROR_STOP=1 -U postgres"
+PW="$HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD"
+# Cluster k3s de recette : à la place des deux lignes ci-dessus
+# PSQL="kubectl -n healthy exec -i sts/postgres -- psql -v ON_ERROR_STOP=1 -U postgres"
+# PW=$(kubectl -n healthy get secret healthy-secrets -o jsonpath='{.data.HEALTHY_DB_PAYMENT_SYSTEM_PASSWORD}' | base64 -d)
+
+$PSQL -d postgres -v pw="$PW" <<'SQL'
+CREATE ROLE healthy_payment_system LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'pw';
+SQL
+$PSQL -d postgres -v database=HealthyPayment < docker/postgres/init-database.sql   # base, propriétaire, droits de healthy_app
+$PSQL -d HealthyPayment < docker/postgres/init-payment.sql                         # CONNECT et USAGE du rôle système
+```
+
+3. **Déployer et migrer** : pile Compose, `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d --build` ; k3s, supprimer le Job (`kubectl -n healthy delete job migrations`) puis appliquer (Flux, ou `deploy/scripts/deploy-local-images.sh --build --restart`).
+4. **Contrôle** : `bash deploy/scripts/smoke-recette.sh` vérifie la base, le rôle et ses droits sur les trois vues (`/health` seul ne voit pas le rôle système).
+5. **Si la migration a été appliquée sans le rôle** : créer le rôle et jouer `init-payment.sql` (étape 2), puis, en superutilisateur dans `HealthyPayment` :
+
+```sql
+GRANT SELECT ON platform_payments, platform_refunds, platform_payment_events TO healthy_payment_system;
+GRANT SELECT ("Id", "AppointmentId", "AppointmentCode", "EstablishmentId", "PatientId", "AmountXof", "Channel", "Status", "FailureReason",
+  "PayerPhoneMasked", "Provider", "ProviderReference", "ProviderFeeXof", "PlatformCommissionXof", "RefundedAmountXof",
+  "CreatedAt", "CompletedAt", "UnappliedAt", "AppliedAt") ON "PaymentTransactions" TO healthy_payment_system;
+GRANT SELECT ("Id", "PaymentId", "EstablishmentId", "PatientId", "AmountXof", "Status", "Cause", "CreatedAt", "CompletedAt") ON "Refunds" TO healthy_payment_system;
+GRANT SELECT ("PaymentId", "EstablishmentId", "PatientId", "Kind", "FromStatus", "ToStatus", "Source", "OccurredAt") ON "PaymentEvents" TO healthy_payment_system;
+GRANT SELECT (dependent_patient_id, guardian_patient_id, removed_at) ON guardianships TO healthy_payment_system;
+CREATE POLICY supervision_read ON "PaymentTransactions" FOR SELECT TO healthy_payment_system USING (true);
+CREATE POLICY supervision_read ON "Refunds" FOR SELECT TO healthy_payment_system USING (true);
+CREATE POLICY supervision_read ON "PaymentEvents" FOR SELECT TO healthy_payment_system USING (true);
+```
+
+### Rattrapages au déploiement (dans cet ordre)
+
+Les événements publiés avant la création d'une file sont perdus : jouer les commandes **après** le démarrage des nouvelles versions.
+
+1. Attendre que `payment-api` et `appointment-api` soient prêts (leurs files existent alors).
+2. **Proches déjà déclarés** (Payment ignore sinon les liens de responsabilité : une responsable ne peut ni payer ni voir le paiement d'un proche antérieur) : `kubectl -n healthy exec deploy/patient-api -- dotnet Healthy.Patient.Api.dll republish-profiles`
+3. **Pourcentage d'acompte** des établissements existants (sinon Appointment l'ignore et demande le tarif entier pour un acte sans acompte) : `kubectl -n healthy exec deploy/directory-api -- dotnet Healthy.Directory.Api.dll publish-settings`
+
+En Compose : `docker compose -f docker-compose.yml -f docker-compose.full.yml exec patient-api dotnet Healthy.Patient.Api.dll republish-profiles`, puis la même forme avec `directory-api` et `publish-settings`. Les deux commandes écrivent dans l'outbox (le service doit tourner pour publier) et sont rejouables. Un montant déjà figé sur un rendez-vous ne change pas.
+
+### Changer le secret de signature des notifications
+
+Seul `payment-api` le lit (le simulateur signe et vérifie dans le même service).
+
+- Compose : modifier `HEALTHY_PAYMENT_WEBHOOK_SECRET` dans `.env`, puis `docker compose -f docker-compose.yml -f docker-compose.full.yml up -d payment-api`.
+- Recette : modifier `deploy/secrets.recette.env`, `bash deploy/scripts/create-secrets-recette.sh`, `kubectl -n healthy rollout restart deploy/payment-api`.
+
+Une notification signée avec l'ancien secret est refusée (`401`) ; le rattrapage règle la transaction. La clé des empreintes d'idempotence de Payment en est dérivée : pendant 24 heures, le rejeu d'une requête émise avant le changement, avec la même `Idempotency-Key`, est refusé `422` `idempotency.key_reused`. Avec un agrégateur réel, le changement devra être coordonné avec lui.
+
+### Paiement bloqué (en attente)
+
+Symptôme : alerte `pending_too_long` (plus de 30 minutes) dans `GET /api/v1/admin/payments?alert=pending_too_long` (POL-192), jauge `healthy.payment.pending_stale`.
+
+1. Le rattrapage interroge l'agrégateur toutes les 2 minutes pendant 30 minutes, puis toutes les heures pendant 24 heures ; au-delà, la transaction reste ouverte et signalée, **jamais échouée d'office**.
+2. Lire les transitions : `GET /api/v1/admin/payments/{paymentId}` (la consultation est journalisée).
+3. Chercher la cause dans les journaux de `payment-api` (agrégateur injoignable, réponse discordante : `healthy.payment.verification_mismatch`, notification refusée : `healthy.payment.webhook_rejected`) et dans les DLQ `payment.*` et `appointment.payment.*` (« Rejouer un message de la DLQ »).
+4. Il n'existe **pas** de commande pour forcer l'état : ne pas modifier la base à la main. Au-delà de 24 heures, vérifier chez l'agrégateur avec la référence du détail et escalader.
+
+Le rendez-vous, lui, expire après 15 minutes ; un succès tardif le confirme si le créneau est libre, sinon il est remboursé.
+
+### Remboursement en échec ou en attente
+
+- **En échec** (`refund_failed`, après trois essais à 5 minutes d'intervalle) : relever la cause dans les journaux de `payment-api` et vérifier chez l'agrégateur qu'aucun remboursement n'a eu lieu. L'établissement peut alors demander un remboursement manuel (portail pro, ou `POST /api/v1/payments/{paymentId}/refunds`, motif obligatoire, `Idempotency-Key`). Un paiement encaissé mais non appliqué, y compris un succès tardif resté `failed`, reste remboursable de la même façon. `payment.not_refundable` signifie qu'aucun encaissement n'est enregistré ou que tout est déjà remboursé : vérifier alors chez l'agrégateur et escalader.
+- **En attente depuis plus de 24 heures** (alerte `refund_pending_too_long`) : l'agrégateur a accepté la demande sans l'avoir fait aboutir. Ne **pas** redemander de remboursement (risque de double versement) : vérifier chez l'agrégateur avec la référence, puis escalader.
+
+### Succès non appliqué
+
+Alerte `success_not_applied` (jauge `healthy.payment.success_not_applied`), à traiter en priorité. Elle est levée tant que le paiement n'est pas remboursé en totalité, si :
+
+- le rendez-vous a déclaré le paiement inapplicable, ou le succès est arrivé sur une transaction échouée ou après l'annulation (un remboursement automatique est alors demandé) ; **ou**
+- le paiement est `succeeded` depuis **plus de 15 minutes** sans que Payment ait reçu la confirmation du rendez-vous (`appointment.booked`).
+
+Que faire :
+
+1. Lire le détail (`GET /api/v1/admin/payments/{paymentId}`). Un remboursement en échec ou en attente : « Remboursement en échec ou en attente » ci-dessus.
+2. Sinon, chercher un message dans ces files mortes, dans cet ordre :
+
+| File | Ce qui n'a pas été traité |
+| --- | --- |
+| `appointment.payment.succeeded.dlq` | Appointment n'a pas appliqué le succès |
+| `payment.appointment.booked.dlq` | le rendez-vous est confirmé, Payment ne l'a pas noté (fausse alerte) |
+| `payment.appointment.payment-unapplied.dlq` | le rendez-vous a refusé le paiement, le remboursement n'est pas créé |
+
+3. Corriger la cause puis rejouer selon [Rejouer un message de la DLQ](#rejouer-un-message-de-la-dlq), avec une différence : publier **dans la file visée** (page de la file sans `.dlq`, « Publish message »), et non dans `healthy.exchange`, pour ne pas redonner le message aux autres consommateurs (au-delà de 7 jours, un `appointment.booked` republié à tous renverrait le SMS de confirmation).
+4. Vérifier l'effet : rendez-vous confirmé ou remboursement créé, puis alerte disparue.
+
+**Effet d'un rejeu tardif de `payment.succeeded`** (Appointment) :
+
+- message déjà traité pour ce paiement : sans effet ;
+- rendez-vous encore `pending_payment` et non commencé : confirmé ; commencé : expiré, et le paiement est remboursé ;
+- rendez-vous `expired` : le créneau est **repris et confirmé** (SMS de confirmation au patient, parfois longtemps après) s'il est encore libre, futur, et si la reprise reste permise ; sinon `appointment.payment-unapplied` et remboursement intégral. La reprise est refusée pour un créneau pris, un rendez-vous commencé, un compte supprimé, un praticien ou un établissement suspendu, un praticien qui n'exerce plus là, la limite de 3 rendez-vous avec le praticien atteinte ou un autre rendez-vous du patient au même moment ;
+- rendez-vous annulé : remboursement intégral.
+
+Prévenir le patient avant de rejouer un message ancien. Si aucune de ces files ne contient de message, il n'existe pas de commande pour corriger l'état : ne pas modifier la base, vérifier le rendez-vous et escalader.
+
+**Files mortes à surveiller** (liées au paiement) : `appointment.payment.succeeded.dlq`, `appointment.payment.failed.dlq`, `payment.appointment.payment-requested.dlq`, `payment.appointment.booked.dlq`, `payment.appointment.payment-unapplied.dlq` et `payment.appointment.cancelled.v2.dlq`. **L'alerte ne détecte pas** un message resté dans `payment.appointment.cancelled.v2.dlq` : le remboursement d'une annulation n'est alors jamais créé ; seul le contrôle de cette file le montre.
+
+
+Le patient n'est prévenu par SMS qu'à l'aboutissement du remboursement.
+
 ## Jeu de données de recette (itération 14, D13)
 
 Le jeu d'annuaire est créé **par l'API** de la Gateway (parcours réels : comptes Keycloak, profils, justificatifs, vérifications, établissements, invitations, actes, catalogue CMU), donc avec de vraies projections. Il est porté par les tests de la catégorie **`Seed`** de `Healthy.E2E` (`Healthy.E2E/tests/Healthy.E2E.Tests/Seed/`), qui sont **ignorés par défaut** : ni `dotnet test` ordinaire ni le job `e2e` de la CI ne créent de données.
@@ -724,7 +860,7 @@ Le même jeu `Seed` reçoit, **par l'API**, un volet « agenda » (`RecetteSeede
 | Cas D11 | Donnée |
 | --- | --- |
 | Praticien sur **deux établissements**, plages **adjacentes** | praticien 3 (Fatou Traoré) : lundi 08:00-12:00 au cabinet de cardiologie Riviera (établissement 3), lundi 12:00-17:00 au cabinet de Niangon (établissement 1) |
-| Actes de **30 et de 45 minutes** | praticien 1 (Aya Konaté, établissement 1) : « Consultation de pédiatrie » (30 min) et « Consultation de pédiatrie longue (45 min) » (45 min, 20 000 XOF), tous deux sur la plage du mercredi 08:00-12:00 |
+| Actes de **30 et de 45 minutes** | praticien 1 (Aya Konaté, établissement 1) : « Consultation de pédiatrie » (30 min) et « Consultation de pédiatrie longue (45 min) » (45 min, 20 000 FCFA), tous deux sur la plage du mercredi 08:00-12:00 |
 | Plage d'un autre praticien, réservable en ligne | praticien 7 (Awa Coulibaly, établissement 2) : jeudi 09:00-13:00 |
 | Plage **non réservable en ligne** | praticien 2 (Yao Kouadio, établissement 2) : mardi 08:00-12:00, `onlineBooking = false` (visible dans l'agenda, aucun créneau public) |
 | Praticien **sans plage** | praticien 6 (Serge Kacou) |
@@ -770,6 +906,10 @@ Les patients se connectent par **code SMS** (`GET /realms/patients/sms-simulator
 **Lancer** : même commande que ci-dessus (`--filter "Category=Seed"`) ; pour ce seul volet : `--filter "FullyQualifiedName~BookingSeedTests"`.
 
 **Parcours E2E CT-16-027** : `BookingJourneyE2ETests` n'est pas de catégorie `Seed` (job `e2e` de la CI) ; il publie son propre praticien et ses propres patients.
+
+### Volet paiement du jeu de recette (itération 17, D19)
+
+Même commande `Category=Seed`, pile avec le paiement en ligne activé (`RecetteSeeder.Payment.cs`, données dans `PaymentDataSet`), contrôlé par `PaymentSeedTests` ; idempotent, par l'API seule. Il ajoute l'acte « Consultation avec acompte (jeu de recette) » (`seed.pro05`, 15 000 FCFA, acompte 5 000), 30 % d'acompte sur l'établissement 2, le compte `seed.billing@recette.seneya.local` et trois paiements de P1 : réussi (personne à charge), remboursé, en attente (« ancien » 30 minutes après le premier chargement). **Numéros payeurs fictifs** : `+22507000010NN`, `NN` = `00` succès, `01` refus, `02` sans réponse, `03` succès tardif, `04` remboursement refusé, `05` notification perdue. **Second facteur** : si un compte auquel le jeu se connecte à chaque passage a un TOTP, le jeu s'arrête avant toute écriture en nommant le compte et la manière de retirer l'identifiant.
 
 ## Comptes patients : SMS simulés et files de rejeu (itération 13)
 
@@ -861,7 +1001,7 @@ Relever la **durée** du déploiement (du `apply` au smoke test vert) dans la no
 
 Aucun jeton n'est créé par le dépôt. Pas à pas, après la fusion de la PR de l'itération sur `develop` (les images `ghcr.io/shaykh/healthy-*` sont alors publiées par `images.yml`) :
 
-0. **Constater la publication de toutes les images (CT-14-023)** : sur GitHub, onglet Actions, run `images` de `develop` : les 16 jobs `scan` et `publish` sont verts, **Keycloak 26.8.4 compris** (le scan Trivy ne signale plus aucune vulnérabilité `CRITICAL` ou `HIGH` corrigeable) ; sans cela, Flux ne trouverait pas l'image `healthy-keycloak` et le déploiement resterait bloqué. Un run rouge : ne pas amorcer Flux, relever le job en échec.
+0. **Constater la publication de toutes les images (CT-14-023)** : sur GitHub, onglet Actions, run `images` de `develop` : les 17 jobs `scan` et `publish` sont verts, **Keycloak 26.8.4 compris** (le scan Trivy ne signale plus aucune vulnérabilité `CRITICAL` ou `HIGH` corrigeable) ; sans cela, Flux ne trouverait pas l'image `healthy-keycloak` et le déploiement resterait bloqué. Un run rouge : ne pas amorcer Flux, relever le job en échec.
 1. Créer la branche `deploy/recette` depuis `develop` et la pousser : `git switch -c deploy/recette develop && git push -u origin deploy/recette` ; protéger `develop` et `main` (règles de branche) : seule `deploy/recette` reçoit les mises à jour automatiques de digests.
 2. Créer deux jetons : **lecture seule** du dépôt (contenu) et **écriture limitée** (contenu, dépôt de l'organisation) pour `ImageUpdateAutomation` ; un jeton GHCR `read:packages` pour tirer les images si le paquet est privé.
 3. Installer Flux (pas de `flux bootstrap`, qui écrirait dans le dépôt) : `flux install` (ou `flux install --components=source-controller,kustomize-controller,image-reflector-controller,image-automation-controller`), puis :
@@ -876,6 +1016,29 @@ Aucun jeton n'est créé par le dépôt. Pas à pas, après la fusion de la PR d
 6. Les **manifestes** (pas seulement les digests) sont lus sur `deploy/recette` : après une évolution de `deploy/` sur `develop`, fusionner `develop` dans `deploy/recette` (`git switch deploy/recette && git merge develop && git push`).
 
 Exploitation : `flux suspend kustomization healthy-recette` (gel), `flux reconcile kustomization healthy-recette --with-source` (forcer), `flux resume …`. Rotation d'un secret : modifier `deploy/secrets.recette.env`, relancer `create-secrets-recette.sh`, `kubectl -n healthy rollout restart deployment/<composant>`.
+
+### Installer le déploiement continu (reporté à l'itération 17) : étapes de l'utilisateur
+
+Constat du 28/12/2026 : CRD Flux absentes du k3s local et branche `deploy/recette` absente d'`origin`. Aucune de ces étapes n'a été jouée par l'agent. Depuis la racine du dépôt, sous WSL, après la fusion de la PR sur `develop`.
+
+1. Run `images` de `develop` : les **17** composants verts en `scan` et `publish`, dont `payment-api`.
+2. Cluster déjà déployé à la main : suivre d'abord « Paiement en ligne : base et rôle sur un volume ou un cluster déjà initialisé » (étapes 1 et 2). Sans cluster ou sur un volume neuf, rien à faire.
+3. `kubectl get nodes` (`Ready`) ; `bash deploy/scripts/install-tools.sh` (dont `flux`) ; `flux check --pre`.
+4. Créer et pousser la branche : `git fetch origin && git switch -c deploy/recette origin/develop && git push -u origin deploy/recette`. Protéger `develop` et `main` par des règles de branche.
+5. Créer sur GitHub les jetons : lecture seule (contenu), écriture limitée au contenu de ce dépôt, et `read:packages` si les paquets GHCR sont privés.
+6. `flux install --components=source-controller,kustomize-controller,image-reflector-controller,image-automation-controller`
+7. Secrets du cluster (les jetons ne sont écrits dans aucun fichier versionné) :
+   ```bash
+   kubectl -n flux-system create secret generic healthy-git-read  --from-literal=username=git --from-literal=password=<jeton lecture>
+   kubectl -n flux-system create secret generic healthy-git-write --from-literal=username=git --from-literal=password=<jeton écriture>
+   GHCR_USER=<compte> GHCR_TOKEN=<jeton> bash deploy/scripts/create-secrets-recette.sh
+   ```
+   Si l'autorité et le certificat de recette n'existent pas encore : `bash deploy/scripts/create-tls-recette.sh`.
+8. `kubectl apply -k deploy/k8s/flux`
+9. Vérifier : `flux get sources git`, `flux get images all` (17 politiques), `flux get kustomizations`, `kubectl -n healthy get job migrations`, `kubectl -n healthy get pods`.
+10. Jouer les rattrapages de paiement (voir « Paiement en ligne »), puis `SMOKE_RESOLVE_IP=127.0.0.1 SMOKE_CACERT=deploy/tls/ca.crt bash deploy/scripts/smoke-recette.sh recette.seneya.local`.
+
+Si le Job `migrations` ou les pods manquent de mémoire avec un service de plus, relever la consommation (`kubectl top pods -n healthy`) avant toute modification des limites.
 
 ### Arrêter et redémarrer
 

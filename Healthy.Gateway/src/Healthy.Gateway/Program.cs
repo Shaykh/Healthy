@@ -12,6 +12,7 @@ using Healthy.Shared.Infrastructure.Telemetry;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHealthyOpenTelemetry(builder.Configuration, "Healthy.Gateway");
+builder.Configuration.AddSimulatorCheckoutRoute();
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddTransforms(builderContext => builderContext.AddCorrelationIdForwarding());

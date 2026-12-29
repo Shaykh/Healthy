@@ -7,6 +7,13 @@ Workspace Angular des applications web Seneya (nom de code `Healthy`), créé à
 - **`patient-web`** : réservation (`/rendez-vous/reserver`), Mes rendez-vous (`/rendez-vous`, `/rendez-vous/:id`), offre de liste d'attente (`/rendez-vous/offre/:offerId`), notifications (`/notifications`) et préférences (`/preferences`). La préférence e-mail est masquée.
 - **`pro-portal`** : les rendez-vous apparaissent dans l'agenda, avec détail et annulation selon le rôle. Quand la session est fermée par le serveur, un bandeau propose de se reconnecter.
 
+## Paiement en ligne (itération 17)
+
+- **`patient-web`** : choix du mode (aucun présélectionné quand les deux sont proposés), paiement (`/rendez-vous/:id/paiement`), « Mes paiements » (`/paiements`), bouton « Menu » sous 40rem.
+- **`pro-portal`** : « Paiements » (`/payments`, `establishment_admin` et `establishment_billing`) : filtres, détail, remboursement avec motif obligatoire.
+- **`backoffice`** : supervision des paiements (`/payments`, `/payments/:id`, alertes et journal des transitions) ; volet « Rendez-vous » de l'assistance.
+- **Règles** : montants affichés en « FCFA » ; après un refus traité, nouvelle `Idempotency-Key` ; le numéro payeur n'est jamais conservé.
+
 ## Back-office
 
 Application web (SPA Angular) d'**administration du système** Seneya (nom de code `Healthy`). Elle n'appelle que la **Gateway** (aucune URL de service directe), avec des jetons Keycloak facultatifs dont les droits reprennent le contrôle d'accès par rôles du backend (voir le [README racine](../README.md#autorisation-rbac) et [docs/SECURITE.md](../docs/SECURITE.md)). L'architecture est décrite dans [docs/FRONTEND_ARCHITECTURE.md](../docs/FRONTEND_ARCHITECTURE.md) ; le choix de la bibliothèque de composants est justifié dans l'[ADR 0002](../docs/adr/0002-bibliotheque-composants-dashboard.md).

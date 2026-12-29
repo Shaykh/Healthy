@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using Healthy.Mobile.Core.Api;
@@ -187,23 +188,29 @@ public class CoverageGapTests
         query.ShouldContain(expectedSort);
     }
 
-    [Fact]
-    public async Task Given_OpeningHoursOfOtherTypes_When_ReadingAProfile_Then_TheyAreRendered()
+    /// <summary>ANO-17-009 : jours traduits et rangés, listes de plages lues, valeurs illisibles (nombre, vide, booléen) ignorées.</summary>
+    [Theory]
+    [InlineData("fr", """{"friday":["08:00-17:00"],"monday":["08:00-12:00","14:00-17:00"],"garde":"24 h","sat":3,"sun":null,"open":true}""", "Lundi : 08:00 – 12:00, 14:00 – 17:00\nVendredi : 08:00 – 17:00\ngarde : 24 h")]
+    [InlineData("en", """{"sunday":"9h-12h"}""", "Sunday : 9h-12h")]
+    [InlineData("fr", """{"text":" Lun-Ven 8h-17h "}""", "Lun-Ven 8h-17h")]
+    [InlineData("fr", """{"monday":[" "]}""", null)]
+    public async Task Given_OpeningHours_When_ReadingAProfile_Then_OneLinePerDayInTheAppLanguage(string language, string hours, string? expected)
     {
-        const string body = """
-            {"id":"44444444-4444-4444-4444-444444444444","name":"Clinique","verified":true,"acceptsCmu":false,"services":[],"acceptedPaymentMeans":[],
-             "sites":[{"id":"22222222-2222-2222-2222-222222222222","name":"Siege","openingHours":{"mon":"8h","sat":3,"sun":null,"open":true}}],
-             "practitioners":[]}
-            """;
+        var body = """{"id":"44444444-4444-4444-4444-444444444444","name":"Clinique","verified":true,"acceptsCmu":false,"services":[],"acceptedPaymentMeans":[],"practitioners":[],"sites":[{"id":"22222222-2222-2222-2222-222222222222","name":"Siege","openingHours":"""
+            + hours + "}]}";
         var (api, _) = CreateApi(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+        var previous = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = new CultureInfo(language);
+        try
+        {
+            var result = await api.GetEstablishmentAsync(Guid.NewGuid());
 
-        var result = await api.GetEstablishmentAsync(Guid.NewGuid());
-
-        result.IsSuccess.ShouldBeTrue();
-        var hours = result.Value!.Sites.Single().OpeningHours!;
-        hours.ShouldContain("mon : 8h");
-        hours.ShouldContain("sat : 3");
-        hours.ShouldContain("sun : ");
+            result.Value!.Sites.Single().OpeningHours.ShouldBe(expected);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
     }
 
     [Fact]

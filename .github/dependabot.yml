@@ -89,6 +89,7 @@ updates:
       - /Healthy.MedicalRecords/src/Healthy.MedicalRecords.Api
       - /Healthy.Notification/src/Healthy.Notification.Api
       - /Healthy.Patient/src/Healthy.Patient.Api
+      - /Healthy.Payment/src/Healthy.Payment.Api
       - /Healthy.Staff/src/Healthy.Staff.Api
       - /docker/migrations
     schedule:

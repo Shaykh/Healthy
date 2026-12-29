@@ -13,7 +13,7 @@ export interface Notification {
   /**
    * Nature de la notification (US-046) ; les gabarits ne portent ni motif ni spécialité
    */
-  kind?: 'appointment_confirmed' | 'appointment_reminder' | 'appointment_cancelled' | 'appointment_rescheduled' | 'waitlist_offer';
+  kind?: 'appointment_confirmed' | 'appointment_reminder' | 'appointment_cancelled' | 'appointment_rescheduled' | 'waitlist_offer' | 'appointment_expired' | 'payment_failed' | 'payment_refunded';
   occurredAt?: string;
   readAt?: string;
   title?: string;

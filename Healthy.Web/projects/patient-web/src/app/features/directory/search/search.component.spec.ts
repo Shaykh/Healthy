@@ -91,7 +91,7 @@ describe('SearchComponent (US-020 à US-022, US-027, D10, D12)', () => {
     expect(cards[0].textContent).toContain('Pediatrics');
     expect(cards[0].textContent).toContain('Sicogi');
     expect(cards[0].textContent).toContain('Near: Près du marché');
-    expect(cards[0].textContent).toContain('From 15000 XOF');
+    expect(cards[0].textContent).toContain('From 15,000\u00a0FCFA');
     expect(cards[0].querySelector('.result-card__verified')).not.toBeNull();
     expect(cards[0].querySelector('.result-card__cmu')).not.toBeNull();
     expect(cards[1].querySelector('.result-card__verified')).toBeNull();

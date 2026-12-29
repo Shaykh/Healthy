@@ -16,6 +16,12 @@ public sealed class AdminAuditEntry
     /// <summary>Origine : action du support sur un compte patient, reçue par événement (itération 13, D9).</summary>
     public const string SourcePatient = "patient";
 
+    /// <summary>Origine : consultation d'un paiement en supervision, reçue par événement (itération 17, D15).</summary>
+    public const string SourcePayment = "payment";
+
+    /// <summary>Origine : consultation des rendez-vous d'un patient par l'assistance, reçue par événement (itération 17, D16).</summary>
+    public const string SourceAppointment = "appointment";
+
     /// <summary>Origine : lecture d'un justificatif, écrite directement par Compliance.</summary>
     public const string SourceCompliance = "compliance";
 
@@ -32,10 +38,10 @@ public sealed class AdminAuditEntry
     /// <summary>Rôles de plateforme de l'acteur.</summary>
     public string[] ActorRoles { get; private set; } = [];
 
-    /// <summary>Action (<c>verify</c>, <c>reject</c>, <c>suspend</c>, <c>lift-suspension</c>, <c>upsert-referential</c>, <c>support-view</c>, <c>read-document</c>, <c>read-documents</c>).</summary>
+    /// <summary>Action (<c>verify</c>, <c>reject</c>, <c>suspend</c>, <c>lift-suspension</c>, <c>upsert-referential</c>, <c>support-view</c>, <c>read-document</c>, <c>read-documents</c>, <c>view-payment</c>, <c>support-view-appointments</c>).</summary>
     public string Action { get; private set; } = string.Empty;
 
-    /// <summary>Nature de la ressource (<c>professional</c>, <c>establishment</c>, <c>referential</c>, <c>document</c>).</summary>
+    /// <summary>Nature de la ressource (<c>professional</c>, <c>establishment</c>, <c>referential</c>, <c>document</c>, <c>payment</c>).</summary>
     public string SubjectKind { get; private set; } = string.Empty;
 
     /// <summary>Identifiant de la ressource (ou <c>&lt;kind&gt;/&lt;code&gt;</c> pour un référentiel).</summary>

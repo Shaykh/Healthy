@@ -1,12 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 import { AuthService } from '@healthy/shared/auth';
-import { EstablishmentSelectorComponent } from '@healthy/shared/establishment';
+import { ActiveEstablishmentService, EstablishmentSelectorComponent, hasEstablishmentRole } from '@healthy/shared/establishment';
 import { NoticeComponent } from '@healthy/shared/ui';
 import { AgendaScope } from '../../features/agenda/agenda-scope';
+import { PAYMENT_ROLES } from '../../features/payments/payment-roles';
 import { RouteBreadcrumbComponent } from '../breadcrumb/route-breadcrumb.component';
 import { UserMenuComponent } from '../user-menu/user-menu.component';
 
@@ -36,6 +37,12 @@ export class ShellComponent {
   protected readonly agendaScope = inject(AgendaScope);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly active = inject(ActiveEstablishmentService);
+
+  /** Lien « Paiements » (POL-162) ; sans Keycloak (développement), il est affiché. */
+  protected readonly canSeePayments = computed(
+    () => !this.auth.isKeycloakEnabled() || hasEstablishmentRole(this.auth.establishments(), this.active.establishmentId(), PAYMENT_ROLES),
+  );
 
   readonly year = new Date().getFullYear();
 

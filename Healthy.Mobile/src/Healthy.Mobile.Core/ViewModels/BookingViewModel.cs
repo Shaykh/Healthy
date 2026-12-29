@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Healthy.Mobile.Core.Appointments;
 using Healthy.Mobile.Core.Authentication;
@@ -52,6 +51,19 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
     [NotifyPropertyChangedFor(nameof(CanConfirm))]
     [NotifyPropertyChangedFor(nameof(IsConfirmed))]
     private AppointmentModel? _confirmed;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    [NotifyPropertyChangedFor(nameof(IsPendingPayment))]
+    private AppointmentModel? _pendingPayment;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    [NotifyPropertyChangedFor(nameof(IsOnline))]
+    private string? _paymentMode;
+    [ObservableProperty] private bool _onSiteAllowed;
+    [ObservableProperty] private bool _onlineAllowed;
+    [ObservableProperty] private int? _onlineAmountXof;
+    [ObservableProperty] private string? _onlineAmountKind;
+    [ObservableProperty] private bool _depositRetainedWhenLate;
 
     /// <summary>Crée l'écran ; les clés d'idempotence sont partagées par toute l'application.</summary>
     public BookingViewModel(IAppointmentApi api, IDirectoryApi directory, IPatientAccountApi patients, IAccessTokenSource tokens, IdempotencyKeys keys,
@@ -74,16 +86,33 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
     }
 
     /// <summary>Titulaire et proches (vide tant que le patient n'est pas connecté).</summary>
-    public ObservableCollection<PersonChoice> Persons { get; } = [];
+    public ItemList<PersonChoice> Persons { get; } = [];
 
     /// <summary>Créneaux proposés quand le créneau choisi vient d'être pris.</summary>
-    public ObservableCollection<SlotDayModel> AlternativeDays { get; } = [];
+    public ItemList<SlotDayModel> AlternativeDays { get; } = [];
 
     /// <summary>Vrai si le serveur a confirmé le rendez-vous.</summary>
     public bool IsConfirmed => Confirmed is not null;
 
+    /// <summary>Vrai si le créneau est retenu et le paiement en ligne attendu.</summary>
+    public bool IsPendingPayment => PendingPayment is not null;
+
+    /// <summary>Vrai si le paiement en ligne est choisi.</summary>
+    public bool IsOnline => PaymentMode == PaymentModes.Online;
+
     /// <summary>Vrai si la confirmation peut être demandée.</summary>
-    public bool CanConfirm => HasConditions && IsSignedIn && SelectedPerson is not null && !IsSlotTaken && !IsConfirmed && !IsBusy;
+    public bool CanConfirm => HasConditions && IsSignedIn && SelectedPerson is not null && !IsSlotTaken && !IsConfirmed
+        && !IsPendingPayment && !IsBusy;
+
+    /// <summary>Choisit le mode de paiement, parmi ceux que le serveur propose.</summary>
+    public void SelectPaymentMode(string mode)
+    {
+        if (mode == PaymentModes.Online ? OnlineAllowed : OnSiteAllowed)
+        {
+            PaymentMode = mode;
+            ClearMessages();
+        }
+    }
 
     /// <summary>Affiche le récapitulatif ; revenir avec la même demande (après la connexion) garde le choix en cours.</summary>
     public async Task LoadAsync(BookingRequest request)
@@ -92,6 +121,8 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
         {
             _source = _current = request;
             Confirmed = null;
+            PendingPayment = null;
+            PaymentMode = null;
             IsSlotTaken = false;
             HasConditions = false;
             Persons.Clear();
@@ -150,9 +181,16 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
             return;
         }
 
+        // Deux modes proposés et aucun choisi : on le demande, sans rien envoyer.
+        if (PaymentMode is null)
+        {
+            FailWith("appointment.choose_payment_mode");
+            return;
+        }
+
         var current = _current!;
         var person = SelectedPerson!;
-        var draft = new BookingDraft(current.Slot, person.BookingPatientId, current.OfferId);
+        var draft = new BookingDraft(current.Slot, person.BookingPatientId, current.OfferId, PaymentMode);
         var owner = _tokens.CacheOwner();
         ClearMessages();
         IsBusy = true;
@@ -165,7 +203,15 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
             {
                 var confirmed = outcome.Result.Value!;
                 await _cache.ApplyAsync(owner, _tokens, confirmed.Id, confirmed, person.Name, _clock.GetUtcNow());
-                Confirmed = confirmed;
+                if (confirmed.Status == AppointmentStatuses.PendingPayment)
+                {
+                    // Créneau retenu : rien n'est confirmé avant la vérification du paiement par le serveur.
+                    PendingPayment = confirmed;
+                }
+                else
+                {
+                    Confirmed = confirmed;
+                }
             }
             else if (problem.IsConnectivity())
             {
@@ -177,10 +223,7 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
                 if (problem.Code == "appointment.slot_unavailable")
                 {
                     IsSlotTaken = true;
-                    foreach (var day in SlotDayModel.Group(outcome.Alternatives))
-                    {
-                        AlternativeDays.Add(day);
-                    }
+                    AlternativeDays.ReplaceWith(SlotDayModel.Group(outcome.Alternatives));
                 }
             }
         }
@@ -212,6 +255,15 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
         DurationMinutes = value.DurationMinutes;
         FeeXof = value.FeeXof;
         FreeCancellationHours = value.FreeCancellationHours;
+        OnSiteAllowed = value.OnSiteAllowed;
+        OnlineAllowed = value.OnlineAllowed;
+        OnlineAmountXof = value.OnlineAmountXof;
+        OnlineAmountKind = value.OnlineAmountKind;
+        DepositRetainedWhenLate = value.DepositRetainedWhenLate;
+        // Un seul mode proposé : il est retenu ; deux : le patient choisit.
+        PaymentMode = value.OnlineAllowed
+            ? value.OnSiteAllowed ? null : PaymentModes.Online
+            : PaymentModes.OnSite;
         HasConditions = true;
 
         var profile = await _directory.GetProfessionalAsync(slot.ProfessionalId);
@@ -247,10 +299,7 @@ public sealed partial class BookingViewModel : BookingRefusalViewModel
             return;
         }
 
-        foreach (var person in persons.Value!)
-        {
-            Persons.Add(person);
-        }
+        Persons.ReplaceWith(persons.Value!);
 
         SelectedPerson = Persons.FirstOrDefault(p => p.RealId == preferred) ?? Persons[0];
     }

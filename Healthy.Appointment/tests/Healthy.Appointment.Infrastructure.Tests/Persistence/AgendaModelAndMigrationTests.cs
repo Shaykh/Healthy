@@ -89,15 +89,15 @@ public sealed class AgendaModelAndMigrationTests
     }
 
     [Fact]
-    public void Given_SystemContext_When_ReadingItsModel_Then_ItMapsExactlyTheTwoFrozenViews()
+    public void Given_SystemContext_When_ReadingItsModel_Then_ItMapsExactlyTheThreeFrozenViews()
     {
         var options = new DbContextOptionsBuilder<AppointmentSystemDbContext>().UseNpgsql("Host=localhost;Database=model-only;Username=x;Password=x").Options;
         using var context = new AppointmentSystemDbContext(options);
 
-        context.Model.GetEntityTypes().Select(type => type.GetViewName()).Order(StringComparer.Ordinal).ShouldBe(["professional_availability_windows", "professional_occupied_periods"]);
+        context.Model.GetEntityTypes().Select(type => type.GetViewName()).Order(StringComparer.Ordinal).ShouldBe(["professional_availability_windows", "professional_occupied_periods", "support_patient_appointments"]);
         context.Model.GetEntityTypes().Select(type => type.GetTableName()).Where(name => name is not null).ShouldBeEmpty();
         context.Model.GetEntityTypes().SelectMany(type => type.GetProperties()).Select(property => property.GetColumnName()).Order(StringComparer.Ordinal)
-            .ShouldBe(["End", "EndTime", "EstablishmentId", "ProfessionalId", "ProfessionalId", "Start", "StartTime", "ValidFrom", "ValidTo", "Weekday"]);
+            .ShouldBe(["Code", "End", "EndTime", "EstablishmentId", "PatientId", "ProfessionalDisplayName", "ProfessionalId", "ProfessionalId", "SiteName", "Start", "Start", "StartTime", "Status", "ValidFrom", "ValidTo", "Weekday"]);
     }
 
     [Fact]

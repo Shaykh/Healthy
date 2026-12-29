@@ -252,6 +252,18 @@ Décisions D1 à D20 du plan : ancien modèle retiré (D1), contrat d'abord (D2)
 
 Note : [implementation-notes/iteration-16.md](implementation-notes/iteration-16.md) ; cahier de recette : [recette/iteration-16.md](recette/iteration-16.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
 
+## Iteration 17 - Paiement en ligne
+
+Plan : [planning/iteration-17-paiement-en-ligne.md](../../planning/iteration-17-paiement-en-ligne.md). Contrats :
+
+- [docs/cadrage/HEALTHY-Specifications-Fonctionnelles-Paiement.md](../cadrage/HEALTHY-Specifications-Fonctionnelles-Paiement.md) (US-060, US-063, US-064, US-068, US-069, RG-060 à RG-064, RG-069 à RG-072, codes `payment.*`) et [Rendez-vous](../cadrage/HEALTHY-Specifications-Fonctionnelles-RendezVous.md) (RG-034, RG-036, RG-037) ;
+- [docs/api-reference/openapi.yaml](../api-reference/openapi.yaml) et [catalogue](../events/catalogue-evenements.md) § 4 et § 6 ;
+- [sécurité](../cadrage/HEALTHY-Securite.md) § 4 et § 7 ; [DAT](../cadrage/HEALTHY-Architecture-Technique.md) § 5.1, § 7, § 10.
+
+Décisions D1 à D20 du plan : service Payment et simulateur (D1, D2), événements seulement (D3), retenue et montant (D4 à D6), vérification et paiement tardif (D7 à D9), remboursements (D10, D11), notifications et données minimales (D12, D13), contrat, supervision et support (D14 à D16), écrans et reprises (D17, D18), jeu et traçabilité (D19, D20).
+
+Note : [implementation-notes/iteration-17.md](implementation-notes/iteration-17.md) ; cahier de recette : [recette/iteration-17.md](recette/iteration-17.md) ; matrice : [recette/matrice-tracabilite.md](recette/matrice-tracabilite.md).
+
 ## Statut
 
 | Itération | Sujet | Statut | Note |
@@ -273,3 +285,4 @@ Note : [implementation-notes/iteration-16.md](implementation-notes/iteration-16.
 | 14 | Annuaire | 🟡 En cours : Tasks 1 à 12 et Task 13 Step 1 réalisées, revues de fin d'itération traitées (REV-14-001 à 015) ; recette jouée avant la fusion (18 et 21/12/2026, web sur k3s, mobile sur téléphone USB), sauf CT-14-023 et CT-14-024 ; amorçage de Flux, CT-13-026 partie 1 et clôture des itérations 13 et 14 après la fusion ; branche `iteration/14_annuaire` (base du diff `65457a0`) | [iteration-14](implementation-notes/iteration-14.md) |
 | 15 | Agenda et disponibilités | 🟡 En recette : Tasks 1 à 10 réalisées (points d'arrêt 1 à 4 commités) et Task 11 étape 1 (documentation, seuils) ; **non close** : campagne manuelle, revue de fin d'itération, CI de la PR ; D17 (clôture des itérations 13 et 14) à relever par l'utilisateur ; branche `iteration/15_agenda` (base du diff `3dcdc08`) | [iteration-15](implementation-notes/iteration-15.md) |
 | 16 | Réservation et notifications | 🟡 En recette : Tasks 1 à 10 et 12 réalisées (points d'arrêt 1 à 4 commités), Task 11 en cours ; campagne mobile jouée le 24/12/2026 ; **non close** : campagne web, revue de fin d'itération, CI de la PR | [iteration-16](implementation-notes/iteration-16.md) |
+| 17 | Paiement en ligne | 🟡 Recette acceptée avec trois réserves le 29/12/2026, revue traitée, CI de la PR verte ; **close à la fusion** de la PR #78 ; volet k3s ensuite ; branche `iteration/17_paiement_en_ligne` (base du diff `bd6bc418`) | [iteration-17](implementation-notes/iteration-17.md) |

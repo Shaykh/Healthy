@@ -22,6 +22,7 @@ declare -A DOCKERFILE=(
   [staff-api]=Healthy.Staff/src/Healthy.Staff.Api/Dockerfile
   [directory-api]=Healthy.Directory/src/Healthy.Directory.Api/Dockerfile
   [compliance-api]=Healthy.Compliance/src/Healthy.Compliance.Api/Dockerfile
+  [payment-api]=Healthy.Payment/src/Healthy.Payment.Api/Dockerfile
   [gateway]=Healthy.Gateway/src/Healthy.Gateway/Dockerfile
   [backoffice]=Healthy.Web/projects/backoffice/Dockerfile
   [patient-web]=Healthy.Web/projects/patient-web/Dockerfile

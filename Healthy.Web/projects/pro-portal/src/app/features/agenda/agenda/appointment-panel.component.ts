@@ -10,7 +10,7 @@ import { ActionFeedback } from '../../../core/action-feedback';
 
 /**
  * Rendez-vous ouvert depuis l'agenda (US-041, D9) : statut, horaire, praticien, lieu, acte, « Patient » et code, jamais le nom ni
- * l'identifiant du patient. Un professionnel autorisé (POL-152) annule un rendez-vous confirmé et à venir, après confirmation ; le
+ * l'identifiant du patient. Un professionnel autorisé (POL-152) annule un rendez-vous confirmé ou en attente de paiement et à venir, après confirmation ; le
  * motif est libre et facultatif, sans information médicale (V11). Le motif d'un rendez-vous annulé n'est rendu que par le détail
  * (`getAppointment`) : il est lu à l'ouverture, jamais porté par l'agenda.
  */
@@ -158,7 +158,8 @@ export class AppointmentPanelComponent implements AfterViewInit {
 
   protected cancellable(): boolean {
     const { status, start } = this.appointment();
-    return this.canCancel() && status === 'confirmed' && Date.parse(start as string) > Date.now();
+    // Un rendez-vous en attente de paiement s'annule aussi (contrat de `cancelAppointment`, D4).
+    return this.canCancel() && (status === 'confirmed' || status === 'pending_payment') && Date.parse(start as string) > Date.now();
   }
 
   private async readCancellationReason(appointmentId: string, stale: () => boolean): Promise<void> {

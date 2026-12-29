@@ -1,4 +1,5 @@
 using Healthy.Appointment.Application.Agenda;
+using Healthy.Appointment.Application.Booking;
 using Healthy.Appointment.Domain.Agenda;
 using Healthy.Appointment.Domain.Repositories;
 using Healthy.Shared.Application.Common;
@@ -280,6 +281,8 @@ public sealed class AgendaWorld
     /// <summary>Unité de travail propre au recalcul : les enregistrements du handler testé restent comptés par <see cref="UnitOfWork"/>.</summary>
     public FakeUnitOfWork RecalcUnitOfWork { get; } = new();
     public FakeOutboxWriter Outbox { get; } = new();
+    /// <summary>Réglages du paiement en ligne : désactivé par défaut, activable par le test.</summary>
+    public IOptions<BookingOptions> Booking { get; } = Microsoft.Extensions.Options.Options.Create(new BookingOptions());
     public NextAvailabilityRecalculator Recalculator { get; private set; } = null!;
     public FixedTimeProvider Clock { get; } = new(Now);
     public IOptions<AgendaOptions> Options { get; } = Microsoft.Extensions.Options.Options.Create(new AgendaOptions());
@@ -288,7 +291,7 @@ public sealed class AgendaWorld
     {
         Repository = new FakeAgendaRepository(Context);
         Windows = new FakeWindowsReader(Repository);
-        Recalculator = new NextAvailabilityRecalculator(Repository, Windows, Context, Context, Outbox, RecalcUnitOfWork, Options, Clock, NullLogger<NextAvailabilityRecalculator>.Instance);
+        Recalculator = new NextAvailabilityRecalculator(Repository, Windows, Context, Context, Outbox, RecalcUnitOfWork, Options, Booking, Clock, NullLogger<NextAvailabilityRecalculator>.Instance);
         foreach (var (establishment, site) in new[] { (Clinic, ClinicSite), (Cabinet, CabinetSite) })
         {
             Repository.AllSites.Add(AgendaSite.Create(site, establishment, "Site", true, Now));

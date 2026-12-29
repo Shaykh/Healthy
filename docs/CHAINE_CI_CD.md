@@ -49,7 +49,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | --- | --- | --- | --- |
 | `changes` | `ci.yml` | Détection des jobs concernés par les fichiers modifiés de la PR (`.github/scripts/detect-changes.sh`, précédé de son test `test-detect-changes.sh`) ; tous les jobs sur `push` et `workflow_dispatch` | Oui |
 | `backend (<solution>)` x11 | `ci.yml` | `dotnet test` hors intégration, couverture de lignes, seuil par solution | Oui |
-| `integration` | `ci.yml` | Tests d'intégration Testcontainers (8 solutions), couverture publiée dans le résumé | Oui (tests) ; couverture non bloquante |
+| `integration` | `ci.yml` | Synthèse des groupes `integration (<groupe>)` joués en parallèle (job `integration-tests`, 11 solutions, Testcontainers) : `platform` (Shared, Compliance), `accounts` (Patient, Staff), `booking` (Appointment, Payment), `services` (Directory, Notification, Billing, Inventory, MedicalRecords). Groupes définis par `INTEGRATION_GROUPS` dans `detect-changes.sh` ; un projet `*.IntegrationTests` sans groupe fait échouer `changes`. Seul `integration` est à déclarer obligatoire : les noms des groupes varient selon les fichiers modifiés | Oui (tests) ; couverture publiée par groupe, non bloquante |
 | `web` (ex-`frontend`, itération 10) | `ci.yml` | Workspace `Healthy.Web` : contrôle du client Angular généré, `ng build` et `ng test` des quatre projets (`shared`, `backoffice`, `patient-web`, `pro-portal`) avec seuils de couverture, `ng lint`, script des couleurs en dur | Oui |
 | `design-system` (itération 10) | `ci.yml` | `npm ci`, `npm run check` (58 paires de contraste) puis `git diff --exit-code -- dist` dans `Healthy.DesignSystem` : `dist/` à jour | Oui |
 | `keycloak` (itération 11, D15) | `ci.yml` (Ubuntu) | Authenticator « OTP SMS » de `Healthy.Keycloak/healthy-keycloak-sms-otp` : JDK 21, cache `~/.m2`, `./mvnw -B verify` (tests JUnit et test d'intégration Testcontainers avec l'image Keycloak épinglée et le fournisseur chargé : inscription par OTP, essais, limite d'envois, absence de code dans les journaux, claims et audience, TOTP) ; rapports en artefact. Entrée Dependabot `maven` (les artefacts `org.keycloak:*` sont ignorés : leur version suit celle de l'image) | Oui (à déclarer par le propriétaire après la fusion de l'itération 11) |
@@ -57,7 +57,7 @@ Tous les workflows ont `permissions: contents: read` au niveau racine et déclar
 | `mobile-ios` (itération 10, D12) | `mobile-ios.yml` (macOS) | Construction **non signée** des deux applications pour le simulateur iOS (`maui-ios` ensemble **10.0.401** = .NET for iOS 26.5.10318, Xcode **26.6** sélectionné sur l'image nommée `macos-26` ; l'ensemble Android reste 10.0.404, dont le .NET for iOS exige Xcode 27.2, absent des images ; versions de Xcode et des charges de travail affichées ; premier déclenchement à constater) ; déclenchement manuel (`workflow_dispatch`) et hebdomadaire (`schedule`, lundi 05:00 UTC) ; fichier séparé de `ci.yml` car ses déclencheurs s'appliquent à tout le fichier | **Non** (minutes macOS facturées dix fois sur un dépôt privé ; signature à décider avant l'itération 20) |
 | `quality` | `ci.yml` | `dotnet format --verify-no-changes` (solutions concernées, parmi 10) et `ng lint` (si `Healthy.Web` est concerné) | Oui |
 | `audit` | `ci.yml` | Vulnérabilités NuGet et npm de niveau High ou Critical, hors exceptions datées. Les dépendances de `Healthy.Mobile` (Kiota, CommunityToolkit.Mvvm, MAUI) sont auditées **dans le job `mobile`** (rapport `nuget-Mobile.json`, même script `check-audit.sh`), car leur restauration exige la charge de travail MAUI | Oui |
-| `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32 ; image Keycloak construite avec le fournisseur, **deux realms** `patients` et `professionals` importés) puis `Healthy.E2E` | Oui |
+| `e2e` | `ci.yml` | Pile complète (`docker compose` « full », mode Keycloak, D32 ; image Keycloak construite avec le fournisseur, **deux realms** `patients` et `professionals` importés) puis `Healthy.E2E` ; l'étape de démarrage pose `HEALTHY_PAYMENT_HOLD_MINUTES=2` et `HEALTHY_SIMULATOR_LATE_SUCCESS_SECONDS=210` (défauts de la pile : 15 et 960) pour le paiement tardif, comme `ci-local-wsl.sh` | Oui |
 | `semgrep` | `code-security.yml` | Image `semgrep/semgrep` épinglée par digest, règles `p/default`, échec sur `ERROR` ; SARIF en artefact | Oui |
 | `gitleaks` | `code-security.yml` | Binaire à version fixe et somme SHA-256 vérifiée, historique complet, `.gitleaks.toml` | Oui |
 | `scan (<composant>)` x11 | `images.yml` | Construction locale puis Trivy (`CRITICAL`, `HIGH`, `--ignore-unfixed`) ; SARIF en artefact | Oui : signale l'image vulnérable (chaque `publish` refait son propre scan bloquant) |
@@ -92,6 +92,12 @@ Sur une pull request, le job `changes` compare le commit de fusion à son premie
 - Les workflows `code-security.yml` (Semgrep, gitleaks) et `mobile-ios.yml` ne sont pas concernés ; `images.yml` garde son filtre `paths`.
 
 Durée cible : PR complète hors `images` en moins de 20 minutes (D15) ; caches NuGet (clé sur `Directory.Packages.props` et les `.csproj` ; clé propre `nuget-mobile-…` pour le job `mobile`, dont les paquets MAUI et Android sont volumineux), npm et couches Docker (`type=gha`, une portée par composant).
+
+**Cache des images dans `e2e`** (itération 17) : les images de la pile sont construites par `docker/bake-action` à partir des deux fichiers compose et d'une surcharge produite par `.github/scripts/e2e-bake-override.sh` (nom d'image attendu par compose, portée de cache du composant, `APK_REFRESH`), puis la pile démarre avec `--no-build`.
+
+- **Lecture seule** : seul `images.yml` écrit le cache. Un service du compose et son composant dans `images.yml` portent le **même nom** ; un écart de nom ou un cache absent ne fait pas échouer le job, l'image est construite sans cache.
+- `images.yml` et `ci.yml` démarrent ensemble : `e2e` profite surtout du cache du push précédent de la PR, ou de `develop`. Seules les couches dont les fichiers ont changé sont reconstruites ; une modification de `Healthy.Shared` reconstruit tous les services .NET.
+- Référence avant le cache : 16 min 30, dont 10 min 10 de construction et de démarrage (28/12/2026, avant les tests de paiement).
 
 ## CI en local avant la PR
 
@@ -228,3 +234,10 @@ La branche `main` doit exister sur le dépôt distant avant la première release
 - **Déploiement continu (D14)** : Flux CD, dans le cluster, tire le dépôt (branche `deploy/recette`) et les images GHCR ; à chaque publication sur `develop`, son automatisation d'images met à jour les digests de l'overlay de recette **sur `deploy/recette`**, jamais sur `develop`, puis applique. Aucun accès entrant au cluster depuis GitHub. Procédure d'amorçage (action de l'utilisateur) : [RUNBOOKS](RUNBOOKS.md). Les manifestes ne sont lus que sur `deploy/recette` : une évolution de `deploy/` sur `develop` n'arrive en recette qu'après fusion de `develop` dans cette branche.
 - **Smoke test** : `deploy/scripts/smoke-recette.sh` (santé de la Gateway et des services, découverte OIDC des deux realms, pages des trois applications web).
 - **CI en local** : le job `k8s` est rejoué dans la passe WSL de `ci-local` (sauté avec `--no-wsl`).
+
+## Itération 17 : Payment
+
+- **Matrices** : `Payment` ajouté au job `backend` (12 solutions), au job `integration`, à l'audit NuGet et à `detect-changes.sh` ; `images.yml` publie **17 composants** (`payment-api`).
+- **Couverture** : seuil `Payment` 57, 47 à la création (couverture unitaire mesurée ; l'essentiel est couvert par les tests d'intégration), à relever par le cliquet.
+- **Smoke test** : base `HealthyPayment`, rôle `healthy_payment_system` et ses droits sur les vues de supervision.
+- **CI en local** : `Healthy.Shared` est compilé seul avant les passes parallèles (Windows et WSL) ; les fichiers Kiota sont reconvertis en LF avant le contrôle.

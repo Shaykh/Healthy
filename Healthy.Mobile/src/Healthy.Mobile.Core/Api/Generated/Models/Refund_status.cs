@@ -5,12 +5,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     #pragma warning disable CS1591
-    public enum Payment_status
+    public enum Refund_status
     #pragma warning restore CS1591
     {
-        [EnumMember(Value = "initiated")]
+        [EnumMember(Value = "requested")]
         #pragma warning disable CS1591
-        Initiated,
+        Requested,
         #pragma warning restore CS1591
         [EnumMember(Value = "pending")]
         #pragma warning disable CS1591
@@ -23,10 +23,6 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         [EnumMember(Value = "failed")]
         #pragma warning disable CS1591
         Failed,
-        #pragma warning restore CS1591
-        [EnumMember(Value = "refunded")]
-        #pragma warning disable CS1591
-        Refunded,
         #pragma warning restore CS1591
     }
 }

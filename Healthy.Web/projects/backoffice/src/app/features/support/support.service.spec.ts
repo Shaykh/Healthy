@@ -1,6 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 
-import { Api, supportChangePatientPhone, supportGetAccount, supportGetEstablishments, supportSearchAccounts, supportSearchProfessionals } from '@healthy/shared/api';
+import {
+  Api,
+  supportChangePatientPhone,
+  supportGetAccount,
+  supportGetEstablishments,
+  supportListPatientAppointments,
+  supportSearchAccounts,
+  supportSearchProfessionals,
+} from '@healthy/shared/api';
 import { SupportService } from './support.service';
 
 class FakeApi {
@@ -72,6 +80,15 @@ describe('SupportService (comptes patients)', () => {
     await TestBed.inject(SupportService).getPatientAccount('a1');
 
     expect(calls).toEqual([{ fn: supportGetAccount, params: { patientId: 'a1' } }]);
+  });
+
+  it('Given_PatientId_When_GetPatientAppointments_Then_CallsSupportListPatientAppointments', async () => {
+    const api = new FakeApi();
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
+
+    await TestBed.inject(SupportService).getPatientAppointments('a1', 2);
+
+    expect(api.calls).toEqual([{ fn: supportListPatientAppointments, params: { patientId: 'a1', page: 2, pageSize: 20 } }]);
   });
 
   it('Given_NewPhoneAndIdentityCheck_When_ChangePatientPhone_Then_PostsTheBody', async () => {

@@ -14,7 +14,7 @@ namespace Healthy.Shared.Web.Idempotency;
 
 /// <summary>
 /// Filtre d'idempotence des actions annotées <see cref="IdempotentAttribute"/> (D8). Exige l'en-tête <c>Idempotency-Key</c> (UUID), réserve la clé
-/// <c>idem:&lt;sub&gt;:&lt;établissement ou none&gt;:&lt;méthode&gt;:&lt;SHA-256 hexadécimal du chemin et de la chaîne de requête&gt;:&lt;clé&gt;</c> de façon atomique avec l'empreinte SHA-256 du corps, puis conserve la réponse
+/// <c>idem:&lt;sub&gt;:&lt;établissement ou none&gt;:&lt;méthode&gt;:&lt;SHA-256 hexadécimal du chemin et de la chaîne de requête&gt;:&lt;clé&gt;</c> de façon atomique avec l'empreinte du corps (SHA-256, ou HMAC-SHA256 si <see cref="IdempotencyOptions.FingerprintKey"/> est posée), puis conserve la réponse
 /// (2xx et 4xx) pour la rejouer. Une réponse 5xx ou une exception libère la clé.
 /// Erreurs : <c>400 idempotency.key_required</c>, <c>400 idempotency.key_invalid</c>, <c>409 idempotency.in_progress</c>, <c>422 idempotency.key_reused</c>.
 /// </summary>
@@ -57,7 +57,7 @@ public sealed class IdempotencyFilter : IAsyncResourceFilter
         // Clé : utilisateur, établissement actif (« none » sans contexte), méthode, chemin et chaîne de requête, puis la clé du client (REV-09-005).
         var establishment = _establishment.EstablishmentId?.ToString("D") ?? "none";
         var storeKey = $"idem:{Subject(http.User)}:{establishment}:{http.Request.Method}:{HashTarget(http.Request)}:{keyValue:D}";
-        var fingerprint = await ComputeFingerprintAsync(http.Request, cancellationToken);
+        var fingerprint = await ComputeFingerprintAsync(http.Request, _options.FingerprintKey, cancellationToken);
 
         var reservation = await _store.TryReserveAsync(storeKey, fingerprint, _options.ReservationTtl, cancellationToken);
         switch (reservation.Outcome)
@@ -147,11 +147,13 @@ public sealed class IdempotencyFilter : IAsyncResourceFilter
     private static string HashTarget(HttpRequest request) =>
         Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{request.Path.Value}{request.QueryString.Value}")));
 
-    private static async Task<string> ComputeFingerprintAsync(HttpRequest request, CancellationToken cancellationToken)
+    private static async Task<string> ComputeFingerprintAsync(HttpRequest request, byte[]? key, CancellationToken cancellationToken)
     {
         request.EnableBuffering();
         request.Body.Position = 0;
-        var hash = await SHA256.HashDataAsync(request.Body, cancellationToken);
+        var hash = key is { Length: > 0 }
+            ? await HMACSHA256.HashDataAsync(key, request.Body, cancellationToken)
+            : await SHA256.HashDataAsync(request.Body, cancellationToken);
         request.Body.Position = 0;
         return Convert.ToHexString(hash);
     }

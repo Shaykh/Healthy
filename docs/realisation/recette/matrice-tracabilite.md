@@ -249,3 +249,38 @@ Contrat posé à la Task 3 (point d'arrêt 1) ; les statuts de tests sont rensei
 | US-006 c2 | Suppression du compte : proposition d'annuler les rendez-vous à venir | CT-16-039 | Vitest, Core ; manuel | Manuel à jouer |
 | US-016 (volet rendez-vous), RG-019 | Le support voit les rendez-vous d'un patient sans motif, consultation journalisée : **reporté à l'itération 17** (décision du 24/12/2026) | – | – | Itération 17 |
 | US-039 c2 (volet secrétariat), US-042 | Réservation par le secrétariat et patients d'établissement : **renvoyés à l'itération 18** (D9, D20) | – | – | Itération 18 |
+
+## Iteration 17 - Paiement en ligne
+
+Contrat posé à la Task 3 (point d'arrêt 1) ; tests et statuts renseignés à la clôture. Détail des classes de test par cas : [cahier 17](iteration-17.md#cas-de-test). Campagne manuelle jouée le 29/12/2026 ; CI de la PR #78 verte (constaté par l'utilisateur). **Renvois à l'itération 18** : US-062, US-065 à US-067, volet « reçu » de US-063, RG-065 à RG-068, factures des paiements déjà encaissés (D20).
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| US-031 c2, RG-034, D4 | Réservation en ligne : créneau retenu 15 minutes, « en attente de paiement », compte à rebours | CT-17-001 | `OnlinePaymentTests`, `OnlinePaymentIntegrationTests`, `payment.component.spec`, `OnlineBookingViewModelTests` | OK (29/12/2026) |
+| US-060 c1, RG-061, D7 | Confirmation et SMS seulement après vérification du paiement | CT-17-002 | `PaymentFlowTests`, `OnlinePaymentIntegrationTests`, `PaymentNotificationTests`, `PaymentJourneyE2ETests` | OK (29/12/2026) |
+| US-060 c2, D7 | Notification invalide, périmée ou rejouée : aucune transition indue | CT-17-003 | `SimulatorTests`, `PaymentWebhooksControllerTests`, `PaymentApiTests` (`Given_Webhook_When_SignatureProviderOrReferenceIsWrong_…`) | OK (CI verte, 29/12/2026) |
+| US-060 c3, D17 | État réel après fermeture de l'écran | CT-17-004 | `payment.component.spec`, `PaymentViewModelTests`, `PaymentApiTests` (Core) | OK (29/12/2026) |
+| US-060 c4, RG-062, D8 | Nouvel essai après échec ; second paiement concurrent refusé | CT-17-005 | `PaymentApiTests` (`Given_TwoInitiationsAtOnce_…`), `PaymentFlowTests`, `PaymentJourneyE2ETests` | OK (29/12/2026) |
+| RG-034 | Expiration, créneau libéré, liste d'attente | CT-17-006 | `PaymentHoldExpiryHostedServiceTests`, `OnlinePaymentIntegrationTests` | OK (29/12/2026) |
+| RG-063, D9 | Paiement tardif : confirmé ou remboursé | CT-17-007 | `OnlinePaymentIntegrationTests` (`Given_LatePaymentAgainstAnotherBookingOfTheSlot_…`), `PaymentFlowTests`, `PaymentJourneyE2ETests` | OK (29/12/2026) |
+| RG-060, D5 | Montant et nature calculés et figés | CT-17-008 | `PaymentModeRuleTests`, `OnlinePaymentTests` | OK (29/12/2026) |
+| US-061 c1, D6 | Modes proposés ; interrupteur désactivé comme à l'itération 16 | CT-17-009 | `PaymentModeRuleTests`, `booking.component.spec`, `OnlineBookingViewModelTests` | OK (29/12/2026) |
+| US-063 (hors reçu), RG-004 | Payer pour un proche, historique, isolation | CT-17-010 | `PaymentApiTests` (`Given_GuardianAndDependent_…`), `my-payments.component.spec`, `MyPaymentsViewModelTests` | OK (29/12/2026) |
+| US-035 c1, US-064 | Annulation dans le délai : remboursement intégral et SMS | CT-17-011 | `PaymentApiTests`, `UnconfirmedCancellationTests`, `PaymentNotificationTests`, `PaymentJourneyE2ETests` | OK (29/12/2026) |
+| US-035 c2, RG-036, D10 | Annulation tardive : acompte retenu et annoncé, tarif entier remboursé | CT-17-012 | `PaymentApiTests` (`Given_LateDepositCancellation_…`), `appointment-detail.component.spec` | OK (29/12/2026) |
+| US-036 c2, RG-037, D10 | Paiement reporté au déplacement, sans rouvrir le délai | CT-17-013 | `OnlinePaymentTests`, `PaymentJourneyE2ETests` | OK (29/12/2026) |
+| US-064, RG-038, RG-064 | Annulation ou suspension par l'établissement : remboursement intégral | CT-17-014 | `PaymentApiTests`, `OnlinePaymentTests`, `PaymentNotificationTests` | OK (29/12/2026) |
+| US-068, RG-072, D11 | Remboursement manuel borné au montant payé | CT-17-015 | `PaymentApiTests` (`Given_PartialRefund_…`, `Given_TwoFullRefundsAtOnce_…`, `Given_ManualRefund_When_ReadByEachCaller_…`), pro-portal `payments.component.spec` | OK (29/12/2026) |
+| US-069, RG-070, D15 | Rattrapage et signalement avec transitions | CT-17-016 | `PaymentApiTests` (`Given_NotificationLost_When_Reconciled_…`, `Given_Supervision_…`), backoffice `platform-payment-detail.component.spec` | OK (29/12/2026) |
+| D11, D15 | Remboursement refusé : trois essais puis alerte | CT-17-017 | `PaymentApiTests` (`Given_RefundRefusedByTheProvider_When_TriedThreeTimes_…`), `platform-payment-list.component.spec` | OK (29/12/2026) |
+| RG-069, D1 | Journal des transitions non modifiable | CT-17-018 | `PaymentRlsAndConstraintTests` (`Given_TheTransitionLog_When_UpdatingOrDeleting_…`) | OK (CI verte, 29/12/2026) |
+| US-016 (volet rendez-vous), RG-019, D16 | Support : rendez-vous sans acte ni motif, consultation journalisée | CT-17-019 | `SupportListPatientAppointmentsTests`, `SupportAppointmentsViewTests`, `SupportAccountsControllerTests`, `support-appointments.component.spec`, `AdminActionRecordedHandlersTests` | OK (29/12/2026) |
+| D1, D15, D16 | Isolation de chaque table et des vues système | CT-17-020 | `PaymentRlsAndConstraintTests`, `PaymentSystemAccessArchitectureTests`, `BookingArchitectureTests`, `SupportAppointmentsViewTests` | OK (CI verte, 29/12/2026) |
+| POL-101, 120, 160 à 162, 192, 193 | Politiques, `x-policy`, `Idempotency-Key`, Gateway | CT-17-021 | `ContractCoverageTests` (Payment, Appointment, Gateway), `BookingControllersTests`, `PlatformRoutingTests`, `AnonymousRateLimitingTests`, `SupportRoutingTests` | OK (CI verte, 29/12/2026) |
+| D13, catalogue § 6 | Événements conformes, aucune donnée de paiement sensible | CT-17-022 | `PlatformEventContractTests`, `EventClassificationRulesTests`, `PaymentConsumedEventsContractTests`, `PaymentApiTests` (`Given_Card_When_Reading_…`) | OK (CI verte, 29/12/2026) |
+| D2, D7 | Simulateur et secret par défaut refusés en Production | CT-17-023 | `SimulatorTests` (`Given_Production_When_ValidatingTheSimulatorOrTheDefaultSecret_Then_Refused`) | OK (CI verte, 29/12/2026) |
+| US-031, 035, 036, 060, 064 | Parcours de bout en bout | CT-17-024 | `PaymentJourneyE2ETests` | OK (CI verte, 29/12/2026) |
+| D17, D18, ANO-16-010 | Écrans, `fr` et `en`, menu sur petit écran | CT-17-025 | Specs Angular (`shell.component.spec`, `i18n-currency.spec`), `CurrencyDisplayTests` ; pas-à-pas | OK (29/12/2026) |
+| D17 | Hors connexion : paiement refusé | CT-17-026 | `PaymentViewModelTests`, `payment.component.spec` (hors connexion) | OK (29/12/2026) |
+| US-069, D15 | Succès jamais confirmé par le rendez-vous signalé après 15 minutes | CT-17-027 | `SuccessNotAppliedTests`, `PaymentFlowTests`, `AppointmentConsumedEventsContractTests` | OK (CI verte, 29/12/2026) |
+| US-062, US-065 à US-067, reçu de US-063 | Factures, reçus, encaissement sur place, clôture : **renvoyés à l'itération 18** (D20) | – | – | Itération 18 |

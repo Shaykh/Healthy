@@ -4,7 +4,8 @@ using Healthy.Shared.Domain.Common;
 namespace Healthy.Notification.Domain.Entities;
 
 /// <summary>
-/// SMS à envoyer (<c>scheduled_notifications</c>, DAT § 7, D11) : confirmation, rappel, annulation, déplacement ou offre de liste d'attente. Ne contient <b>aucun texte</b> :
+/// Envoi planifié (<c>scheduled_notifications</c>, DAT § 7, D11) : SMS (confirmation, rappel, annulation, déplacement, offre de liste d'attente, remboursement) ou notification de
+/// l'application seule (<see cref="NotificationKinds.IsInApplicationOnly"/>). Ne contient <b>aucun texte</b> :
 /// les gabarits sont rendus à l'envoi. Table transverse (la tâche périodique la lit sans contexte), hors RLS et jamais exposée par l'API.
 /// </summary>
 public sealed class ScheduledNotification : Entity
@@ -55,6 +56,23 @@ public sealed class ScheduledNotification : Entity
     /// <summary>Échéance de l'offre (UTC) ; nulle hors offre.</summary>
     public DateTime? ExpiresAt { get; private set; }
 
+    /// <summary>Montant remboursé (FCFA), gardé le temps de l'envoi seulement (D13) ; nul pour les autres natures et une fois l'envoi terminé.</summary>
+    public int? AmountXof { get; private set; }
+
+    /// <summary>Crée l'envoi d'un message de paiement ou d'expiration, sans praticien ni site (aucun acte ni spécialité dans le texte, D12).</summary>
+    public static ScheduledNotification CreateForPayment(
+        string kind, Guid recipientPatientId, DateTime occurredAt, Guid appointmentId, string code, int? amountXof = null) => new()
+        {
+            Kind = kind,
+            RecipientPatientId = recipientPatientId,
+            DueAt = occurredAt,
+            NextAttemptAt = occurredAt,
+            Start = occurredAt,
+            AppointmentId = appointmentId,
+            Code = code,
+            AmountXof = amountXof
+        };
+
     /// <summary>Crée un envoi planifié à l'échéance donnée.</summary>
     public static ScheduledNotification Create(
         string kind, Guid recipientPatientId, DateTime dueAt, Guid professionalId, Guid siteId, DateTime start,
@@ -82,6 +100,7 @@ public sealed class ScheduledNotification : Entity
         Attempts++;
         Status = ScheduledStatus.Sent;
         SentAt = now;
+        AmountXof = null;
         UpdatedAt = now;
     }
 
@@ -91,6 +110,7 @@ public sealed class ScheduledNotification : Entity
         if (Status == ScheduledStatus.Scheduled)
         {
             Status = ScheduledStatus.Cancelled;
+            AmountXof = null;
             UpdatedAt = DateTime.UtcNow;
         }
     }
@@ -122,6 +142,7 @@ public sealed class ScheduledNotification : Entity
         if (Attempts > retryDelays.Count)
         {
             Status = ScheduledStatus.Failed;
+            AmountXof = null;
             return true;
         }
 

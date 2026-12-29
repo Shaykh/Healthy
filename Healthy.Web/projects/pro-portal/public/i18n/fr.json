@@ -15,7 +15,8 @@
     "nav": {
       "profile": "Mon profil",
       "establishment": "Mon établissement",
-      "agenda": "Agenda"
+      "agenda": "Agenda",
+      "payments": "Paiements"
     }
   },
   "breadcrumb": {
@@ -29,7 +30,8 @@
     "invitation": "Invitation",
     "notFound": "Page introuvable",
     "agenda": "Agenda",
-    "availability": "Disponibilités"
+    "availability": "Disponibilités",
+    "payments": "Paiements"
   },
   "home": {
     "title": "Portail professionnel Seneya",
@@ -269,8 +271,8 @@
       "professional": "Praticien",
       "professionalPlaceholder": "Choisir un praticien",
       "duration": "Durée (minutes)",
-      "fee": "Tarif (XOF)",
-      "deposit": "Acompte (XOF)",
+      "fee": "Tarif (FCFA)",
+      "deposit": "Acompte (FCFA)",
       "cmu": "Pris en charge par la CMU",
       "onlineBooking": "Réservable en ligne"
     },
@@ -449,6 +451,50 @@
       "confirmHeader": "Annuler le rendez-vous",
       "confirmMessage": "Le patient sera prévenu par SMS et l'horaire sera de nouveau proposé. N'indiquez aucune information médicale dans le motif. Confirmer l'annulation ?",
       "cancelled": "Rendez-vous annulé."
+    }
+  },
+  "payments": {
+    "title": "Paiements",
+    "intro": "Paiements en ligne des rendez-vous de l’établissement.",
+    "loading": "Chargement des paiements…",
+    "empty": "Aucun paiement.",
+    "filters": {
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "code": "Code du rendez-vous",
+      "from": "Du",
+      "to": "Au",
+      "apply": "Filtrer",
+      "invalidPeriod": "La date de fin doit être égale ou postérieure à la date de début."
+    },
+    "appointmentCode": "Rendez-vous {{code}}",
+    "refunded": "Remboursé : {{amount}}",
+    "open": "Détail",
+    "openLabel": "Détail du paiement de {{amount}}, rendez-vous {{code}}",
+    "pages": {
+      "label": "Pages",
+      "previous": "Précédente",
+      "next": "Suivante",
+      "position": "Page {{page}} sur {{pages}}"
+    },
+    "detail": {
+      "title": "Paiement du rendez-vous {{code}}",
+      "refresh": "Actualiser",
+      "close": "Fermer",
+      "refunds": "Remboursements",
+      "reason": "Motif : {{reason}}"
+    },
+    "refund": {
+      "title": "Rembourser",
+      "remaining": "Reste remboursable : {{amount}}",
+      "amount": "Montant (FCFA)",
+      "reason": "Motif (obligatoire)",
+      "reasonHint": "N’indiquez aucune donnée de santé. Le rendez-vous n’est pas annulé.",
+      "submit": "Rembourser",
+      "done": "Remboursement demandé. Il sera effectif après traitement par l’opérateur.",
+      "amountRequired": "Saisissez un montant entier supérieur à 0.",
+      "unknownOutcome": "La demande a peut-être été traitée. Vérifiez les remboursements listés avant de recommencer.",
+      "reasonRequired": "Le motif est obligatoire."
     }
   }
 }

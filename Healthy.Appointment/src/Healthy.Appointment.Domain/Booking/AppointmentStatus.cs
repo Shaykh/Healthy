@@ -1,6 +1,6 @@
 namespace Healthy.Appointment.Domain.Booking;
 
-/// <summary>Statut d'un rendez-vous (spécifications § 3). À l'itération 16, seuls <see cref="Confirmed"/> et <see cref="Cancelled"/> sont produits ; les autres arrivent avec le paiement (17) et l'accueil (18).</summary>
+/// <summary>Statut d'un rendez-vous (spécifications § 3). <see cref="PendingPayment"/> et <see cref="Expired"/> viennent du paiement en ligne (itération 17) ; les statuts d'accueil arrivent à l'itération 18.</summary>
 public enum AppointmentStatus
 {
     /// <summary>Réservé, paiement en ligne attendu (itération 17).</summary>

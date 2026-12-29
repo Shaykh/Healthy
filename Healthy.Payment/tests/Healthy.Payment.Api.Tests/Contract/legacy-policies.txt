@@ -1,0 +1,1 @@
+# Aucune route héritée : le service est né avec le contrat. Cette liste ne fait que décroître.

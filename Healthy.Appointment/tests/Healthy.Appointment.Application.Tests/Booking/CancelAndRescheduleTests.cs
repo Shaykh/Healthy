@@ -276,9 +276,9 @@ public sealed class CancelAndRescheduleTests
         onlyDependent.Value.Items.Single().Id.ShouldBe(dependents.Id);
         stranger.Error.Code.ShouldBe("appointment.patient_not_found");
 
-        var get = new GetAppointmentQueryHandler(_w.User, _w.Guard, _w.Appointments);
+        var get = new GetAppointmentQueryHandler(_w.User, _w.Guard, _w.Appointments, _w.Agenda.Clock);
         (await get.HandleAsync(new GetAppointmentQuery(mine.Id), CancellationToken.None)).IsSuccess.ShouldBeTrue();
         _w.As(_w.Stranger);
-        (await new GetAppointmentQueryHandler(_w.User, _w.Guard, _w.Appointments).HandleAsync(new GetAppointmentQuery(mine.Id), CancellationToken.None)).Error.Code.ShouldBe("appointment.not_found");
+        (await new GetAppointmentQueryHandler(_w.User, _w.Guard, _w.Appointments, _w.Agenda.Clock).HandleAsync(new GetAppointmentQuery(mine.Id), CancellationToken.None)).Error.Code.ShouldBe("appointment.not_found");
     }
 }

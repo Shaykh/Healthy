@@ -22,10 +22,14 @@ public class SlotPickerViewModelTests
 
         public List<(Guid ProfessionalId, Guid ActId, Guid? SiteId, DateTimeOffset From, DateTimeOffset To)> Calls { get; } = [];
 
-        public Task<ApiResult<IReadOnlyList<SlotModel>>> ListSlotsAsync(Guid professionalId, Guid actId, Guid? siteId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default)
+        public TaskCompletionSource? Gate { get; set; }
+
+        public async Task<ApiResult<IReadOnlyList<SlotModel>>> ListSlotsAsync(Guid professionalId, Guid actId, Guid? siteId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default)
         {
             Calls.Add((professionalId, actId, siteId, from, to));
-            return Task.FromResult(Handler());
+            var answer = Handler();
+            await (Gate?.Task ?? Task.CompletedTask);
+            return answer;
         }
     }
 
@@ -42,6 +46,20 @@ public class SlotPickerViewModelTests
         var api = new FakeAvailabilityApi();
         var settings = new Settings();
         return (new SlotPickerViewModel(api, settings, new FixedTimeProvider(Now)), api, settings);
+    }
+
+    /// <summary>ANO-17-011 : la page reconstruit tous les créneaux à chaque annonce ; une annonce par jour figeait l'écran.</summary>
+    [Fact]
+    public async Task Given_SlotsOnSeveralDays_When_Loading_Then_TheDaysAreAnnouncedOnce()
+    {
+        var (model, api, _) = Create();
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([.. Enumerable.Range(0, 5).Select(day => Slot(Consultation.Id, Now.AddDays(day)))]);
+        var announced = new List<int>();
+        model.Days.CollectionChanged += (_, _) => announced.Add(model.Days.Count);
+
+        await model.InitializeAsync(Professional, [Consultation]);
+
+        announced.ShouldBe([5]);
     }
 
     [Fact]
@@ -362,4 +380,106 @@ public class SlotPickerViewModelTests
         model.Days.SelectMany(d => d.Slots).ShouldHaveSingleItem().ShouldBe(kept);
     }
 
+
+    /// <summary>ANO-17-011 : au retour du récapitulatif, les créneaux inchangés restent affichés sans être redessinés.</summary>
+    [Fact]
+    public async Task Given_UnchangedSlots_When_Refreshing_Then_NothingIsAnnouncedAndTheChoiceIsReleased()
+    {
+        var (model, api, _) = Create();
+        var slot = Slot(Consultation.Id, Now.AddDays(1));
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([slot with { }]);
+        await model.InitializeAsync(Professional, [Consultation, Followup]);
+        await model.SelectActAsync(Consultation);
+        model.SelectSlot(slot);
+        var announced = 0;
+        var loading = false;
+        model.Days.CollectionChanged += (_, _) => announced++;
+        model.PropertyChanged += (_, _) => loading |= model.IsLoading;
+
+        await model.RefreshAsync();
+
+        api.Calls.Count.ShouldBe(2);
+        announced.ShouldBe(0);
+        loading.ShouldBeFalse("an indicator would shift the slots already shown");
+        model.SelectedAct.ShouldBe(Consultation);
+        model.SelectedSlot.ShouldBeNull();
+        model.Days[0].GetHashCode().ShouldBe(new SlotDayModel(model.Days[0].Date, [slot]).GetHashCode());
+        model.Days[0].Equals(null).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Given_ASlotTakenMeanwhile_When_Refreshing_Then_ItDisappears()
+    {
+        var (model, api, _) = Create();
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([Slot(Consultation.Id, Now.AddDays(1))]);
+        await model.InitializeAsync(Professional, [Consultation]);
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([]);
+
+        await model.RefreshAsync();
+
+        model.Days.ShouldBeEmpty();
+        model.HasNoSlots.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Given_AFailure_When_Refreshing_Then_NoStaleSlotRemains(bool offline)
+    {
+        var (model, api, _) = Create();
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([Slot(Consultation.Id, Now.AddDays(1))]);
+        await model.InitializeAsync(Professional, [Consultation]);
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Failure(offline ? BookingData.Offline : BookingData.Problem("common.internal", 500));
+
+        await model.RefreshAsync();
+
+        model.Days.ShouldBeEmpty();
+        model.IsOffline.ShouldBe(offline);
+        model.HasError.ShouldBe(!offline);
+    }
+
+    [Fact]
+    public async Task Given_ReducedDataTurnedOn_When_Refreshing_Then_TheShorterWindowIsLoadedAfresh()
+    {
+        var (model, api, settings) = Create();
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([Slot(Consultation.Id, Now.AddDays(1))]);
+        await model.InitializeAsync(Professional, [Consultation]);
+        settings.ReducedData = true;
+
+        await model.RefreshAsync();
+
+        model.WindowDays.ShouldBe(SlotPickerViewModel.ReducedDays);
+        (api.Calls[^1].To - api.Calls[^1].From).ShouldBe(TimeSpan.FromDays(SlotPickerViewModel.ReducedDays));
+    }
+
+    [Fact]
+    public async Task Given_NoActChosen_When_Refreshing_Then_NothingIsRequested()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation, Followup]);
+
+        await model.RefreshAsync();
+
+        api.Calls.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_AnotherActChosenMeanwhile_When_TheFirstAnswerArrivesLate_Then_ItIsIgnored()
+    {
+        var (model, api, _) = Create();
+        await model.InitializeAsync(Professional, [Consultation, Followup]);
+        var gate = new TaskCompletionSource();
+        api.Gate = gate;
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([Slot(Consultation.Id, Now.AddDays(1))]);
+        var late = model.SelectActAsync(Consultation);
+        api.Gate = null;
+        api.Handler = () => ApiResult<IReadOnlyList<SlotModel>>.Success([Slot(Followup.Id, Now.AddDays(2))]);
+        await model.SelectActAsync(Followup);
+
+        gate.SetResult();
+        await late;
+
+        model.Days.Single().Slots.Single().ActId.ShouldBe(Followup.Id);
+        model.IsLoading.ShouldBeFalse();
+    }
 }

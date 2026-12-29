@@ -183,6 +183,10 @@ public sealed class FakeAppointmentRepository(TestEstablishmentContext context) 
             .Where(a => a.EstablishmentId == context.EstablishmentId && (professionalIds is null || professionalIds.Contains(a.ProfessionalId)) && a.Start < to && from < a.End)
             .OrderBy(a => a.Start).ToList());
 
+    public Task<IReadOnlyList<(Guid AppointmentId, Guid EstablishmentId)>> ListExpiredHoldsAsync(DateTime now, int batchSize, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<(Guid, Guid)>>(All.Where(a => a.Status == AppointmentStatus.PendingPayment && a.HoldExpiresAt <= now)
+            .OrderBy(a => a.HoldExpiresAt).Take(batchSize).Select(a => (a.Id, a.EstablishmentId)).ToList());
+
     public Task<IReadOnlyList<AppointmentAggregate>> ListUpcomingActiveAsync(Guid? professionalId, DateTime now, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<AppointmentAggregate>>(All
             .Where(a => a.EstablishmentId == context.EstablishmentId && a.IsActive && a.Start > now && (professionalId is null || a.ProfessionalId == professionalId))
@@ -242,6 +246,9 @@ public sealed class FakeWaitlistRepository : IWaitlistRepository
 
     public Task<WaitlistOffer?> GetOfferAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Offers.FirstOrDefault(o => o.Id == id));
 
+    public Task<WaitlistOffer?> GetConsumedOfferAsync(Guid patientId, Guid slotId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Offers.LastOrDefault(o => o.PatientId == patientId && o.SlotId == slotId && o.Status == WaitlistOffer.ConsumedStatus));
+
     public Task<WaitlistEntry?> GetStoredActiveEntryAsync(Guid patientId, Guid professionalId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Entries.FirstOrDefault(e => e.PatientId == patientId && e.ProfessionalId == professionalId && e.Status == WaitlistEntry.ActiveStatus));
 
@@ -288,6 +295,15 @@ public sealed class RoutingDomainEventDispatcher(FakeOutboxWriter outbox, ILogge
                 break;
             case Healthy.Appointment.Domain.Events.AppointmentRescheduledEvent rescheduled:
                 await new Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentRescheduledEventHandler(outbox, _loggers.CreateLogger<Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentRescheduledEventHandler>()).HandleAsync(rescheduled, cancellationToken);
+                break;
+            case Healthy.Appointment.Domain.Events.AppointmentPaymentRequestedEvent requested:
+                await new Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentPaymentRequestedEventHandler(outbox, _loggers.CreateLogger<Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentPaymentRequestedEventHandler>()).HandleAsync(requested, cancellationToken);
+                break;
+            case Healthy.Appointment.Domain.Events.AppointmentExpiredEvent expired:
+                await new Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentExpiredEventHandler(outbox, _loggers.CreateLogger<Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentExpiredEventHandler>()).HandleAsync(expired, cancellationToken);
+                break;
+            case Healthy.Appointment.Domain.Events.AppointmentPaymentUnappliedEvent unapplied:
+                await new Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentPaymentUnappliedEventHandler(outbox, _loggers.CreateLogger<Healthy.Appointment.Application.DomainEvents.Handlers.AppointmentPaymentUnappliedEventHandler>()).HandleAsync(unapplied, cancellationToken);
                 break;
             default:
                 throw new InvalidOperationException($"No handler for {domainEvent.GetType().Name}.");

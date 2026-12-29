@@ -20,6 +20,7 @@ resources:
   - staff-api
   - directory-api
   - compliance-api
+  - payment-api
   - gateway
   - backoffice
   - patient-web

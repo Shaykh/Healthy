@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
-    /// <summary>`online` est refusé à l&apos;itération 16 (`409` `appointment.payment_mode_unavailable`, D5)</summary>
+    /// <summary>Mode choisi parmi les `paymentModes` des conditions de réservation ; un mode non proposé est refusé (`409` `appointment.payment_mode_unavailable`, D6)</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum BookingInput_paymentMode
     {

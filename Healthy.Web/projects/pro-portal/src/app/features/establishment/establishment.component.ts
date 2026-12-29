@@ -43,6 +43,7 @@ import {
   SectionCardComponent,
   StatusBadgeComponent,
   statusSeverity,
+  openingHoursLines,
 } from '@healthy/shared/ui';
 
 import { MapComponent, MapPosition } from '@healthy/shared/map';
@@ -82,18 +83,6 @@ function addressOrLandmarkValidator(group: AbstractControl): ValidationErrors | 
 /** Texte non vide une fois les espaces retirés (`Validators.required` accepte une saisie faite d'espaces). */
 function notBlankValidator(control: AbstractControl): ValidationErrors | null {
   return (control.value as string).trim() === '' ? { required: true } : null;
-}
-
-/** Horaires d'un site enregistré, lisibles : le texte saisi (`{ text }`), sinon chaque entrée « clé : valeur ». */
-export function openingHoursText(openingHours: Site['openingHours']): string {
-  if (!openingHours) {
-    return '';
-  }
-  const text = (openingHours as { text?: unknown }).text;
-  if (typeof text === 'string') {
-    return text;
-  }
-  return Object.entries(openingHours as Record<string, unknown>).map(([key, value]) => `${key} : ${String(value)}`).join(' · ');
 }
 
 /**
@@ -154,7 +143,10 @@ export class EstablishmentComponent {
   protected readonly createFormOpen = signal(false);
   /** Formulaire des informations affiché à la demande (bouton « Modifier les informations »), à la place de la lecture. */
   protected readonly infoFormOpen = signal(false);
-  protected readonly openingHoursText = openingHoursText;
+  /** Horaires d'un site enregistré, une ligne par jour dans la langue active. */
+  protected hoursOf(site: Site): string[] {
+    return openingHoursLines(site.openingHours, this.transloco.getActiveLang());
+  }
   /** Sévérité du badge d'un statut (règle 4 de la présentation des écrans). */
   protected readonly severity = statusSeverity;
 

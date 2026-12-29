@@ -16,18 +16,26 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>Montant en francs CFA (XOF), entier</summary>
         public int? AmountXof { get; set; }
+        /// <summary>Origine du remboursement : `cancellation` (rendez-vous annulé), `unapplied_payment` (paiement que le rendez-vous n&apos;a pas pu appliquer, RG-063) ou `manual` (établissement, D11)</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.RefundCause? Cause { get; set; }
+        /// <summary>The completedAt property</summary>
+        public DateTimeOffset? CompletedAt { get; set; }
+        /// <summary>The createdAt property</summary>
+        public DateTimeOffset? CreatedAt { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
         /// <summary>The paymentId property</summary>
         public Guid? PaymentId { get; set; }
-        /// <summary>The status property</summary>
+        /// <summary>Motif saisi d&apos;un remboursement manuel ; rendu **aux rôles de l&apos;établissement actif seulement** (`getPayment`, `listEstablishmentPayments`, `refundPayment`) ; absent pour le patient et en supervision ; jamais dans un événement, un journal ni un SMS</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? Status { get; set; }
+        public string? Reason { get; set; }
 #nullable restore
 #else
-        public string Status { get; set; }
+        public string Reason { get; set; }
 #endif
+        /// <summary>The status property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Refund_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Refund"/> and sets the default values.
         /// </summary>
@@ -54,9 +62,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "amountXof", n => { AmountXof = n.GetIntValue(); } },
+                { "cause", n => { Cause = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.RefundCause>(); } },
+                { "completedAt", n => { CompletedAt = n.GetDateTimeOffsetValue(); } },
+                { "createdAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "paymentId", n => { PaymentId = n.GetGuidValue(); } },
-                { "status", n => { Status = n.GetStringValue(); } },
+                { "reason", n => { Reason = n.GetStringValue(); } },
+                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Refund_status>(); } },
             };
         }
         /// <summary>
@@ -67,9 +79,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteIntValue("amountXof", AmountXof);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.RefundCause>("cause", Cause);
+            writer.WriteDateTimeOffsetValue("completedAt", CompletedAt);
+            writer.WriteDateTimeOffsetValue("createdAt", CreatedAt);
             writer.WriteGuidValue("id", Id);
             writer.WriteGuidValue("paymentId", PaymentId);
-            writer.WriteStringValue("status", Status);
+            writer.WriteStringValue("reason", Reason);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Refund_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

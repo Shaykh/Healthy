@@ -13,14 +13,15 @@ let nextId = 0;
   template: `
     <section class="hy-section-card" [attr.aria-labelledby]="headingId">
       <mat-card appearance="outlined">
-        <mat-card-header class="hy-section-card__header">
+        <!-- Pas de mat-card-header : il ajoute un bloc vide devant le titre, qui le décale vers le centre (ANO-17-009). -->
+        <div class="hy-section-card__header">
           @if (level() === 2) {
             <h2 class="hy-section-card__title" [id]="headingId">{{ title() }}@if (required()) {<span class="hy-required-marker" aria-hidden="true">*</span>}</h2>
           } @else {
             <h3 class="hy-section-card__title" [id]="headingId">{{ title() }}@if (required()) {<span class="hy-required-marker" aria-hidden="true">*</span>}</h3>
           }
           <div class="hy-section-card__actions"><ng-content select="[actions]" /></div>
-        </mat-card-header>
+        </div>
         <mat-card-content>
           @if (intro()) {
             <p class="hy-section-card__intro">{{ intro() }}</p>

@@ -39,6 +39,11 @@ public interface IAppointmentRepository
     /// <summary><b>Sous la portée système, motif <c>AccountDeletion</c></b> : établissements où le patient a au moins un rendez-vous, quel qu'en soit le statut.</summary>
     Task<IReadOnlyList<Guid>> ListEstablishmentsOfPatientAsync(Guid patientId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// <b>Sous la portée système, motif <c>PaymentHoldExpiry</c></b> : rendez-vous <c>pending_payment</c> dont la retenue est échue, tous établissements confondus, les plus anciens d'abord.
+    /// </summary>
+    Task<IReadOnlyList<(Guid AppointmentId, Guid EstablishmentId)>> ListExpiredHoldsAsync(DateTime now, int batchSize, CancellationToken cancellationToken = default);
+
     /// <summary>Tous les rendez-vous du patient dans l'établissement donné, du plus ancien au plus récent (suppression de compte).</summary>
     Task<IReadOnlyList<AppointmentAggregate>> ListOfPatientAsync(Guid patientId, Guid establishmentId, CancellationToken cancellationToken = default);
 }

@@ -25,23 +25,26 @@ expect() {
   done
 }
 
-ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff","Compliance","Directory"]'
-NONE=(backend=[] integration=false format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false)
+ALL_BACKEND='backend=["Shared","Gateway","Appointment","Billing","Inventory","MedicalRecords","Notification","Patient","Staff","Compliance","Directory","Payment"]'
+NONE=(backend=[] integration=false integration_groups=[] format= web=false design_system=false mobile=false keycloak=false e2e=false audit=false k8s=false)
+
+ALL_GROUPS='integration_groups=[{"group":"platform","solutions":"Shared Compliance"},{"group":"accounts","solutions":"Patient Staff"},{"group":"booking","solutions":"Appointment Payment"},{"group":"services","solutions":"Directory Notification Billing Inventory MedicalRecords"}]'
 
 expect "documentation only" "docs/CHAINE_CI_CD.md planning/iteration-12.md README.md" "${NONE[@]}"
 expect "other workflow" ".github/workflows/images.yml .github/dependabot.yml" "${NONE[@]}"
-expect "push or dispatch" "--all" "$ALL_BACKEND" integration=true "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E" \
+expect "push or dispatch" "--all" "$ALL_BACKEND" integration=true "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory Payment E2E" \
   web=true design_system=true mobile=true keycloak=true e2e=true audit=true k8s=true
 expect "ci.yml itself" ".github/workflows/ci.yml" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true audit=true k8s=true
 expect "unknown root file" ".gitattributes" "$ALL_BACKEND" web=true mobile=true keycloak=true e2e=true
 expect "one service" "Healthy.Billing/src/Healthy.Billing.Domain/Invoice.cs" 'backend=["Billing"]' integration=true format=Billing \
   e2e=true web=false mobile=false keycloak=false audit=false
 expect "compliance and directory" "Healthy.Compliance/src/Healthy.Compliance.Api/Program.cs Healthy.Directory/src/Healthy.Directory.Api/Program.cs" 'backend=["Compliance","Directory"]' integration=true "format=Compliance Directory" e2e=true
+expect "payment" "Healthy.Payment/src/Healthy.Payment.Api/Program.cs" 'backend=["Payment"]' integration=true format=Payment e2e=true
 expect "gateway only" "Healthy.Gateway/src/Healthy.Gateway/Program.cs" 'backend=["Gateway"]' integration=false format=Gateway e2e=true
 expect "shared" "Healthy.Shared/src/Healthy.Shared.Web/Foo.cs" "$ALL_BACKEND" integration=true e2e=true web=false mobile=false
 expect "service csproj" "Healthy.Staff/src/Healthy.Staff.Api/Healthy.Staff.Api.csproj" 'backend=["Staff"]' audit=true
 expect "central packages" "Directory.Packages.props" "$ALL_BACKEND" mobile=true audit=true e2e=true \
-  "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory E2E"
+  "format=Shared Gateway Appointment Billing Inventory MedicalRecords Notification Patient Staff Compliance Directory Payment E2E"
 expect "contract" "docs/api-reference/openapi.yaml" "$ALL_BACKEND" web=true mobile=true e2e=false keycloak=false
 expect "event catalogue" "docs/events/catalogue-evenements.md" "$ALL_BACKEND" web=false mobile=false
 expect "web" "Healthy.Web/projects/patient-web/src/app/app.ts" backend=[] web=true e2e=true mobile=false audit=false format=
@@ -62,10 +65,29 @@ expect "service without manifests" "Healthy.Billing/src/Healthy.Billing.Domain/I
 expect "minio image" "docker/minio/Dockerfile" 'backend=["Shared","Compliance"]' integration=true e2e=true keycloak=false web=false
 expect "compose" "docker-compose.full.yml" e2e=true keycloak=false backend=[]
 expect "e2e project" "Healthy.E2E/tests/Healthy.E2E.Tests/FooTests.cs" e2e=true format=E2E backend=[]
+expect "e2e image build" ".github/scripts/e2e-bake-override.sh" e2e=true web=false mobile=false backend=[]
 expect "audit exceptions" ".github/audit-exceptions.md" audit=true mobile=true backend=[]
 expect "coverage thresholds" ".github/coverage-thresholds.json" "$ALL_BACKEND" mobile=true web=false
 expect "hardcoded colors" ".github/hardcoded-colors-allowlist.txt" web=true mobile=true backend=[]
 expect "crlf input" $'Healthy.Patient/src/Foo.cs\r' 'backend=["Patient"]'
+
+# Groupes d'intégration : réduits aux solutions concernées, groupe absent si aucune ne l'est.
+expect "all integration groups" "--all" "$ALL_GROUPS"
+expect "shared runs every integration group" "Healthy.Shared/src/Healthy.Shared.Web/Foo.cs" "$ALL_GROUPS"
+expect "one integration group" "Healthy.Payment/src/Foo.cs" 'integration_groups=[{"group":"booking","solutions":"Payment"}]'
+expect "two integration groups" "Healthy.Staff/src/Foo.cs Healthy.Billing/src/Foo.cs" \
+  'integration_groups=[{"group":"accounts","solutions":"Staff"},{"group":"services","solutions":"Billing"}]'
+expect "no integration group for the gateway" "Healthy.Gateway/src/Foo.cs" integration_groups=[]
+
+# Tout projet *.IntegrationTests du dépôt est joué par un groupe, et un seul : un projet oublié ne serait jamais exécuté.
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+on_disk="$(cd "$root" && for d in Healthy.*/tests/*.IntegrationTests; do s="${d%%/*}"; echo "${s#Healthy.}"; done | sort)"
+in_groups="$(GITHUB_OUTPUT=/dev/stdout GITHUB_STEP_SUMMARY='' bash "$script" --all | grep '^integration_groups=' | grep -o '"solutions":"[^"]*"' | cut -d'"' -f4 | tr ' ' '\n' | sort)"
+if [[ "$on_disk" != "$in_groups" ]]; then
+  echo "FAIL [integration projects] INTEGRATION_GROUPS differs from the *.IntegrationTests projects (< repository, > groups):"
+  diff <(echo "$on_disk") <(echo "$in_groups") | sed 's/^/    /'
+  failures=$((failures + 1))
+fi
 
 if [[ "$failures" -gt 0 ]]; then
   echo "${failures} assertion(s) failed"
