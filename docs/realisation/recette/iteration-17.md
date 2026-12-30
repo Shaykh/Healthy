@@ -328,7 +328,7 @@ Numéros payeurs : point d'attention 2. P1 se connecte par SMS (bloc 0).
 
 **Décision : recette acceptée avec trois réserves**, prononcée par l'utilisateur le 29/12/2026, pour une fusion vers `develop` :
 
-- cluster k3s non joué (après la fusion : base, rôle et secrets de Payment à créer) ;
+- cluster k3s non joué (après la fusion : base, rôle et secrets de Payment à créer) ; **levée le 30/12/2026** : déploiement, `smoke-recette.sh` et recette manuelle courte OK sur `f15f2d78` ([note](../implementation-notes/iteration-17.md)) ;
 - application Patient figée environ 5 secondes au lancement (Xiaomi, Android 12, APK Debug optimisé) : à traiter au plus tard au durcissement (itération 19) ;
 - web patient : le compte à rebours peut sauter si l'horloge du serveur est instable, comme celle de WSL.
 

@@ -196,7 +196,7 @@ Rendre le paiement en ligne fiable de bout en bout avec un simulateur : aucun re
 
 - [x] **Step 1:** documentation, statuts du catalogue, matrice ; `ci-local.sh` complet. *(29/12/2026 : `ci-local.sh` remplacé par la CI GitHub, décision de l'utilisateur.)*
 - [ ] **Step 2:** revue de fin d'itération, puis campagne web et téléphone par l'utilisateur ; cluster k3s après la fusion. *(29/12/2026 : revue traitée, campagne jouée ; reste le cluster k3s.)*
-- [ ] **Step 3:** PR. **Point d'arrêt 5.**
+- [x] **Step 3:** PR. **Point d'arrêt 5.** *(#78, fusionnée le 30/12/2026.)*
 
 ## Dépendances
 

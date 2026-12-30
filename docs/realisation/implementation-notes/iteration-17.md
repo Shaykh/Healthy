@@ -599,6 +599,23 @@ Validations de ce lot : `dotnet build healthy.slnx` 0 erreur (2 avertissements X
 - **Couverture de `Mobile.Core`** : 97,2 % en CI après ANO-17-009 (seuil 98 %), parce que la mesure comptait le code que .NET génère pour les expressions régulières (`RegexGenerator.g.cs`). Ce fichier rejoint le client Kiota parmi le code généré exclu (`COVERAGE_FILE_FILTERS`, `ci.yml` et `ci-local.sh`) ; seuil inchangé, 98,8 % sur le code écrit (4 424 lignes sur 4 477).
 - **RUNBOOKS** : `"AppliedAt"` ajouté aux droits de rattrapage de `PaymentTransactions` (oubli trouvé en préparant la pile).
 
+## Volet k3s après la fusion (30/12/2026)
+
+PR #78 fusionnée (`f15f2d78`). Déploiement par images locales construites depuis ce commit (17 images), Flux non installé.
+
+- Sauvegarde préalable des neuf bases ; rôle `healthy_payment_system` et base `HealthyPayment` créés à la main, **avant** la migration ; Job `migrations` terminé en 32 secondes.
+- Rattrapages joués dans l'ordre, ceux de l'itération 16 compris (cluster resté à une version antérieure) : `republish-directory`, `publish-sites`, `rebuild-search --republish`, `republish-consents`, `republish-profiles`, `publish-settings` ; files et files mortes vides ensuite.
+- `smoke-recette.sh` : **OK**, base, rôle et vues de Payment compris.
+- **Keycloak** : la base est persistante sur k3s, contrairement à ce que disait le runbook. Les realms du cluster datent du 18/12/2026 et n'avaient pas le thème `seneya-pro`.
+- **Remise à neuf** (décision de l'utilisateur, 30/12/2026) : volumes `data-postgres-0`, `keycloak-data` et `minio-data` supprimés (RabbitMQ conservé, files vides), redéploiement en 1 min 45, realms réimportés, thème `seneya-pro` servi, `smoke-recette.sh` **OK**. Vingt anciens pods en échec retenaient les volumes : supprimés.
+- **Jeu de recette** chargé par `PaymentSeedTests` (6 min 31), avec le client temporaire `healthy-e2e` (procédure de l'[itération 14](iteration-14.md)), supprimé et absence vérifiée après chaque passage. En base : 18 professionnels, 7 établissements, 3 patients, 7 rendez-vous (5 confirmés, 1 en attente de paiement, 1 annulé), 3 paiements (réussi, en attente, remboursé) ; files et files mortes vides. `RecetteSeedTests` et `AgendaSeedTests` ensuite : 4 sur 4, comptes inchangés (aucun doublon). `BookingSeedTests` non joué (limite de codes SMS).
+- Un premier passage avait échoué : l'adresse de retour du client web patient était écrite en dur dans `PatientOtpLogin` (`localhost:4201`), refusée par le realm de recette. Les volets réservation et paiement ne pouvaient donc pas être chargés sur k3s. Réglage `E2E__PatientRedirectUri` ajouté, défaut inchangé (`PatientOtpLoginTests`, rouge puis vert).
+- Reprise du nœud bloquée après `k3s-killall.sh` (cgroups vides) : dépannage ajouté aux [RUNBOOKS](../../RUNBOOKS.md).
+- Défaut de déploiement constaté : un service peut démarrer avant la fin des migrations quand le témoin de la passe précédente existe encore (11 erreurs de Notification en 10 secondes, sans suite). Non corrigé.
+- **Recette manuelle courte sur le cluster : OK** (utilisateur, 30/12/2026, sept étapes : connexion et paiements du jeu, paiement réussi, SMS, paiement refusé, annulation, « Paiements » du portail pro et du back-office).
+- WSL nettoyé ensuite (demande de l'utilisateur) : copies, images, journaux et sauvegarde d'avant la remise à neuf supprimés ; k3s arrêté et désactivé au démarrage, données du cluster conservées. Avant Flux : `sudo systemctl enable --now k3s`, puis ramener les services à une instance (ils sont à zéro) en réappliquant les manifestes ; les images locales sont à reconstruire si le nœud ne les a plus.
+- Reste : Flux et `deploy/recette`.
+
 ## Limites restantes
 
 - Simulateur seul : rien n'est prouvé contre un agrégateur réel ; ni reçu ni facture (itération 18).
