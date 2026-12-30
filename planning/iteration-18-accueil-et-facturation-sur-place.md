@@ -29,7 +29,7 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 
 **Inclus :** US-039 c2 (volet secrétariat), US-042, US-043, US-044, US-062, US-065, US-066, US-067, reçu de US-063 ; RG-008, RG-042, RG-044, RG-046, RG-065 à RG-068 ; écran des actes (US-011) ; « fil de la journée » ; reprises ANO-17-003 et 006.
 
-**Exclus :** adaptateur réel de l'agrégateur de paiement ; export comptable et statistiques (FIN-010, FIN-011) ; abonnements et commissions ; tiers payant CMU ; appel du patient depuis la file (`called_at`) ; fusion de dossiers patients en double ; chiffrement, charge et AIPD (itération 19).
+**Exclus :** adaptateur réel de l'agrégateur de paiement ; export comptable et statistiques (FIN-010, FIN-011) ; abonnements et commissions ; tiers payant CMU ; appel du patient depuis la file (`called_at`)  ; fusion de dossiers d'adultes ; chiffrement, charge et AIPD (itération 19).
 
 ### Choix de cadrage
 
@@ -60,6 +60,23 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 | P4 | `getQueue` : `siteId` obligatoire. |
 | P5 | Nom affiché : champ `DisplayName` additif de `patient.registered`, `patient.profile-updated`, `patient.dependent-added` et `patient.dependent-updated` ; `patient.registered-by-establishment` porte aussi le téléphone. |
 | P6 | `billing.invoice.settled` : notification de l'application seulement, aucun SMS. |
+| P7 | **Dossier déjà connu** (décision du 30/12/2026) : téléphone, nom et date de naissance exactement identiques, l'établissement est lié au dossier existant ; sinon, nouveau dossier. Réponse identique dans les deux cas. La fiche lue par l'établissement est réduite : ni couverture, ni adresse, ni existence d'un compte. |
+| P8 | **Mineur** (décision du 30/12/2026) : le secrétariat crée l'enfant **avec son responsable** (nom, prénom, téléphone, lien) ; l'enfant est une personne à charge (RG-003), le responsable suit P7. |
+| P9 | **SMS d'une réservation du secrétariat pour une personne à charge** (décision du 30/12/2026) : envoyés à **chaque** responsable actif ; le dédoublonnage de Notification tient donc compte du destinataire. Une réservation faite par un responsable reste notifiée à lui seul. |
+| P10 | **Créneaux du secrétariat** : `listEstablishmentSlots`, `GET /api/v1/agenda/slots`, POL-153, sans délai minimal ni condition de réservation en ligne, créneau en cours compris (D7). La fiche du praticien peut ne pas être publiée ; une suspension bloque toujours. |
+| P11 | **Auteur d'un encaissement** : `recordedBy` (identifiant) conservé sur chaque écriture, rendu par `getInvoice` aux rôles de l'établissement, jamais au patient. |
+| P12 | **Noms des établissements et des sites** dans Billing : projections de `directory.listing-changed` et `directory.site-changed` ; rattrapage par les commandes existantes. |
+| P13 | Règles retenues : une écriture inverse et un paiement en ligne ne s'annulent pas par `reverseSettlement` ; `billing.invoice.settled` n'est pas publié par une reprise ; remboursements de `payment.snapshot` identifiés par `RefundId`. |
+| P14 | **Responsable créé par le secrétariat** : date de naissance obligatoire, rôle de représentant légal. S'il a déjà un compte, il est prévenu dans l'application de l'ajout de l'enfant (cas couvert par le CR du DPO, selon l'utilisateur). |
+| P15 | **Horizon** de réservation de l'établissement maintenu pour le secrétariat. |
+| P16 | **Annulation d'une erreur de saisie** : `cancelArrival` (`POST /api/v1/appointments/{appointmentId}/arrive/cancel`, POL-155, `arrived` vers `confirmed`) et `cancelNoShow` (`POST …/no-show/cancel`, POL-157, `no_show` vers `confirmed`), **le jour du rendez-vous seulement**, journalisées. Événements `appointment.arrival-cancelled` et `appointment.noshow-cancelled` : Billing annule la facture sur place sans somme reçue, la garde sinon, la rouvre à une nouvelle arrivée (même numéro), et rétablit le tarif après une absence annulée. Aucun encaissement n'est effacé. |
+| P17 | **Enfant déjà lié à l'établissement** (même nom, prénom et date de naissance) : `409` `patient.possible_duplicate` avec les fiches réduites déjà visibles ; l'agent ajoute le responsable à l'enfant existant (`addEstablishmentPatientGuardian`, `POST /api/v1/patients/{patientId}/guardians`, POL-131, deux responsables au plus) ou confirme une autre personne (`confirmNewPatient: true`). L'autre responsable est prévenu dans l'application. |
+| P18 | **Enfant connu ailleurs** : le dossier est créé sous B sans attendre et **rien n'est dit à l'agent ni à B**. Une demande est adressée aux représentants légaux A de chaque enfant identique ayant moins de deux responsables ; à l'inscription de A s'il n'a pas de compte. Validité 30 jours. A voit l'enfant concerné et B par son prénom et l'initiale de son nom, jamais l'établissement ; l'écran dit que B verra les rendez-vous de l'enfant et que l'accord est définitif. `listMyGuardianRequests`, `acceptGuardianRequest`, `declineGuardianRequest` (POL-120) ; événement `patient.guardian-requested` (application seulement, aucun SMS). Refus ou silence : les dossiers restent séparés, sans information de B ni de l'établissement. |
+| P19 | **Fusion** à l'accord de A : le dossier de A est conservé et prévaut, B devient second responsable, le dossier créé sous B est vidé de ses données et gardé comme **alias**. Événement `patient.merged` (`SourcePatientId`, `TargetPatientId`, `MergedAt`), consommé par Appointment, Billing, Payment, Notification et Compliance, qui rattachent leurs données au dossier conservé et résolvent l'alias pour tout événement tardif. Rejeu sans effet. Deux rendez-vous qui se chevauchent sont conservés (exception marquée dans `appointments_patient_no_overlap`). Motif de portée système `PatientMerge`. Preuves de consentement et journaux ne sont pas réécrits. **Irréversible**, journalisée. |
+| P20 | **Échéance d'une demande** : 30 jours à compter de sa création, ou de l'inscription de A s'il n'avait pas de compte ; `patient.guardian-requested` est alors publié à cette inscription. |
+| P21 | **Droits après fusion** : B, représentant légal, gère aussi les consentements de l'enfant ; chacun voit les rendez-vous pris par l'autre. L'écran d'accord le dit. |
+| P22 | **Limite de deux responsables** : le refus `patient.guardian_limit_reached` rendu à l'agent est accepté, l'enfant étant déjà lié à l'établissement. |
+| P23 | **Autre personne confirmée** par l'agent (`confirmNewPatient`) : aucune demande au responsable de l'homonyme lié à l'établissement. |
 
 ## Livrables
 
@@ -79,8 +96,8 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 
 **Files:** Create: `docs/realisation/implementation-notes/iteration-18.md` ; Modify: `planning/README.md`
 
-- [ ] **Step 1:** note : référence de base (`git rev-parse HEAD`), D1 à D14, décisions de l'utilisateur, P1 à P6, validations attendues.
-- [ ] **Step 2:** consigner l'état de Flux (non installé au 30/12/2026).
+- [x] **Step 1:** note : référence de base (`git rev-parse HEAD`), D1 à D14, décisions de l'utilisateur, P1 à P6, validations attendues.
+- [x] **Step 2:** consigner l'état de Flux (non installé au 30/12/2026).
 
 ### Task 2: Rédiger le cahier de recette
 
@@ -110,15 +127,25 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 | CT-18-018 | « Fil de la journée » : blocs libres, « Hors plage », annulés repliés, filtre de site, clavier, lecteur d'écran, thème sombre, `en` | D14, ANO-17-005 | Auto + Manuel (web, téléphone) |
 | CT-18-019 | Application Patient : liens vers les fiches, non lues, factures et reçu | ANO-17-003, 006, US-062 | Auto (Core) + Manuel (téléphone) |
 | CT-18-020 | Journée complète : réservation, arrivée, consultation, encaissement, reçu, clôture | US-042 à 044, 065, 067 | Auto (E2E) + Manuel |
+| CT-18-021 | Créneaux du secrétariat ; suspension bloquante | US-039 c2, D7, P10 | Auto + Manuel |
+| CT-18-022 | Enfant créé avec son responsable ; SMS à chaque responsable | RG-003, RG-039, P8, P9 | Auto + Manuel |
+| CT-18-023 | Auteur d'un encaissement ; noms sur le reçu et la clôture | P11, P12 | Auto + Manuel |
+| CT-18-024 | Annulation d'une arrivée, sans puis avec encaissement ; nouvelle arrivée : même numéro de facture | P16, RG-041, RG-065 | Auto + Manuel |
+| CT-18-025 | Annulation d'une absence le jour même, tarif rétabli ; refusée le lendemain ou si le créneau est repris | P16, RG-042 | Auto (horloge simulée) + Manuel |
+| CT-18-026 | Homonyme dans l'établissement : refus « doublon possible », ajout du responsable ou confirmation ; troisième responsable refusé | P17, RG-004 | Auto + Manuel |
+| CT-18-027 | Enfant connu ailleurs : aucune réponse à l'établissement ni au demandeur ne le révèle ni ne signale la demande | P18, D2 | Auto |
+| CT-18-028 | Demande : ce que voit le responsable ; refus et silence de 30 jours laissent les dossiers séparés | P18, US-084 | Auto (horloge simulée) + Manuel |
+| CT-18-029 | Accord et fusion : rendez-vous, factures, paiements, envois, consentements sous le dossier conservé ; rejeu sans effet ; événement tardif résolu | P19 | Auto + Manuel |
+| CT-18-030 | Fusion avec deux rendez-vous qui se chevauchent : les deux sont conservés ; isolation entre établissements après fusion | P19, RG-035 | Auto (croisé) |
 
 ### Task 3: Mettre le contrat à jour
 
 **Files:** Modify: `openapi.yaml`, catalogue, sécurité, DAT, spécifications ; clients générés
 
-- [ ] **Step 1:** OpenAPI : routes manquantes (détail de facture, écriture inverse), schémas `Invoice`, `Settlement`, `QueueEntry`, `DailyClosing`, `Appointment` (nom du patient pour l'établissement) complétés, codes `billing.*`, `appointment.*`, `patient.*`.
-- [ ] **Step 2:** catalogue : `patient.registered-by-establishment`, nom affiché (D5), `appointment.patient-arrived`, `appointment.completed`, `appointment.noshow`, `appointment.snapshot`, `payment.snapshot`, `billing.invoice.settled` ; retrait de `billing.invoice.created` et `.updated`.
-- [ ] **Step 3:** sécurité, DAT, spécifications : D3, D6, D8, D9, POL-150, 152, 156, 157, ligne 18 du planning (US-011).
-- [ ] **Step 4:** régénérer les deux clients ; couverture du contrat verte. **Point d'arrêt 1.**
+- [x] **Step 1:** OpenAPI : routes manquantes (détail de facture, écriture inverse), schémas `Invoice`, `Settlement`, `QueueEntry`, `DailyClosing`, `Appointment` (nom du patient pour l'établissement) complétés, codes `billing.*`, `appointment.*`, `patient.*`.
+- [x] **Step 2:** catalogue : `patient.registered-by-establishment`, nom affiché (D5), `appointment.patient-arrived`, `appointment.completed`, `appointment.noshow`, `appointment.snapshot`, `payment.snapshot`, `billing.invoice.settled` ; retrait de `billing.invoice.created` et `.updated`.
+- [x] **Step 3:** sécurité, DAT, spécifications : D3, D6, D8, D9, POL-150, 152, 156, 157, ligne 18 du planning (US-011).
+- [x] **Step 4:** régénérer les deux clients ; couverture du contrat verte. **Point d'arrêt 1.**
 
 ### Task 4: Patient non réclamé et lectures de l'établissement (D2, D4, D5)
 
@@ -152,6 +179,14 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 - [ ] **Step 2:** `listMyInvoices`, `getInvoiceReceipt` ; rendu du PDF vérifié dans le conteneur Linux.
 - [ ] **Step 3:** `getDailyClosing` ; `billing.invoice.settled` consommé par Notification. **Point d'arrêt 3.**
 
+### Task 7 bis: Demandes de responsable et fusion (P17 à P19)
+
+**Files:** Modify: `Healthy.Patient/`, `Healthy.Appointment/`, `Healthy.Billing/`, `Healthy.Payment/`, `Healthy.Notification/`, `Healthy.Compliance/`
+
+- [ ] **Step 1:** détection dans l'établissement, ajout d'un responsable, demande, accord, refus, échéance ; test : aucune réponse ne révèle un dossier d'ailleurs.
+- [ ] **Step 2:** `patient.merged` : alias et rattachement dans chaque service ; tests de rejeu, d'ordre et de chevauchement ; test croisé après fusion.
+- [ ] **Step 3:** runbook : contrôle d'une fusion et reprise d'un service en retard. **Point d'arrêt 3 bis.**
+
 ### Task 8: Exploitation
 
 **Files:** Modify: compose, `.env.example`, `docker/`, `deploy/`, `.github/`, `scripts/ci-local/`, `docs/RUNBOOKS.md`
@@ -164,7 +199,7 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 
 **Files:** Modify: `Healthy.Web/projects/pro-portal/`, `shared/`
 
-- [ ] **Step 1:** « Accueil » (rendez-vous du jour, « Arrivé », file), prise de rendez-vous et création de patient.
+- [ ] **Step 1:** « Accueil » (rendez-vous du jour, « Arrivé », file), prise de rendez-vous et création de patient (mineur avec responsable, « doublon possible » : ajouter le responsable ou confirmer une autre personne), annulation d'une arrivée ou d'une absence.
 - [ ] **Step 2:** « Caisse » et « Clôture ».
 - [ ] **Step 3:** modification d'un acte ; « fil de la journée » et commandes de fin de rendez-vous.
 - [ ] **Step 4:** rendu contrôlé en image à 390, 768 et 1 280 pixels. **Point d'arrêt 4.**
@@ -173,7 +208,7 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 
 **Files:** Modify: `Healthy.Web/projects/patient-web/`, `Healthy.Mobile/`
 
-- [ ] **Step 1:** « Mes paiements et reçus » (web et application Patient), téléchargement et partage du PDF.
+- [ ] **Step 1:** « Mes paiements et reçus » (web et application Patient), téléchargement et partage du PDF ; « Demandes de responsable » (accepter, refuser, avertissement avant l'accord).
 - [ ] **Step 2:** application Patient : liens vers les fiches, notifications non lues.
 - [ ] **Step 3:** Seneya Pro : « fil de la journée », nom du patient ; aucun nom dans le cache hors connexion sans chiffrement.
 
@@ -196,7 +231,7 @@ Couvrir une journée d'établissement de bout en bout : appel, réservation, arr
 
 - **Itération 17** : close. Aucune dépendance au contrat d'agrégateur (simulateur).
 - **Utilisateur** : validation du contrat au point d'arrêt 1 ; téléphone de recette.
-- **DPO** : saisie par le secrétariat (D3) et noms dans les événements (D5) **validés, CR du 18/12/2026** (référence donnée par l'utilisateur, CR non versé au dépôt). Les autres avis demandés à l'itération 17 (vue du support, conservation des transactions) ne sont pas couverts par cette mention.
+- **DPO** : saisie par le secrétariat (D3) et noms dans les événements (D5) **validés, CR du 18/12/2026** (l'utilisateur confirme le 30/12/2026 que le CR couvre l'attestation de l'agent et la copie des noms dans Appointment et Billing ; CR non versé au dépôt). Le CR couvre aussi la demande adressée à A et la fusion (P18, P19), selon l'utilisateur (30/12/2026). Les autres avis demandés à l'itération 17 (vue du support, conservation des transactions) ne sont pas couverts par cette mention.
 - **Comptabilité** : mentions obligatoires d'une facture et d'un reçu en Côte d'Ivoire, traitement de l'acompte retenu (D9). Non vérifié à ce jour.
 
 ## Critères d'acceptation
@@ -232,7 +267,9 @@ kustomize build deploy/k8s/overlays/recette | kubeconform -strict -summary
 | Facture manquante ou en double (ordre des événements, rejeu) | Élevé | Index unique par rendez-vous, inbox, tests de chaque ordre, rattrapages |
 | Diffusion des noms de patients dans deux nouvelles bases | Élevé | Nom seul, RLS, purge, test ; validé par le DPO (CR du 18/12/2026) |
 | Rattachement d'un dossier à la mauvaise personne | Élevé | Téléphone vérifié par code, nom et date exacts, journalisation |
-| Doublons de patients non réclamés | Moyen | Recherche dans l'établissement avant création ; fusion hors périmètre |
+| Doublons de patients adultes non réclamés | Moyen | Rapprochement exact (P7) ; fusion des adultes hors périmètre |
+| **Fusion à tort** (homonyme) : B accède aux rendez-vous de l'enfant d'un autre | Élevé | Accord explicite et informé de A ; aucun rapprochement automatique ; validé par le DPO (CR du 18/12/2026) |
+| **Fusion partielle** entre services | Élevé | Alias dans chaque service, rejeu sans effet, tests de chaque ordre d'arrivée, reprise au runbook |
 | Retrait de l'ancien Billing : factures existantes supprimées (accepté) | Moyen | Sauvegarde de la base avant migration, vérifiée ; aucune production |
 | Police ou rendu PDF absents dans le conteneur | Moyen | Police embarquée, test sous Linux dès la Task 7 |
 
@@ -247,13 +284,14 @@ L'itération est close quand les critères 1 à 9 sont remplis, la recette joué
 | 1 | 1 à 3 | Trace, cahier, **contrat** validé avant tout code |
 | 2 | 4 et 5 | Patient, secrétariat, accueil |
 | 3 | 6 et 7 | Billing |
+| 3 bis | 7 bis | Demandes de responsable et fusion |
 | 4 | 8 et 9 | Exploitation, portail pro |
 | 5 | 10 et 11 | Web patient, mobile, E2E |
 | 6 | 12 | Documentation, revue de fin, campagne, PR |
 
 Chaque point d'arrêt : implémenteur neuf, point d'avancement toutes les 5 minutes environ, délégation parallèle permise ; tests unitaires des solutions touchées, intégration sous WSL en une passe ; relecteur en contexte vierge **une seule fois, en fin d'itération** ; message de commit et `git add` exacts proposés, commit par l'utilisateur.
 
-**Charge estimée : ≈ 18 j/h** (contre 6 au découpage initial), par comparaison avec les itérations 16 et 17.
+**Charge estimée : ≈ 26 j/h** (contre 6 au découpage initial) : 18 au plan, 2 pour les mineurs et les SMS multiples, 1 pour P16, 4 à 5 pour la fusion.
 
 ## Décisions de l'utilisateur (30/12/2026)
 
@@ -274,3 +312,6 @@ Chaque point d'arrêt : implémenteur neuf, point d'avancement toutes les 5 minu
 | 30/12/2026 | Six points tranchés par l'utilisateur ; une seule itération |
 | 30/12/2026 | D3 (réservation par le secrétariat) et D5 (noms dans les événements) validées par le DPO (CR du 18/12/2026, selon l'utilisateur) |
 | 30/12/2026 | **Plan validé par l'utilisateur** ; D13 corrigée (événements de reprise dédiés), précisions P1 à P6, attente des migrations déplacée en Task 8 |
+| 30/12/2026 | Après la rédaction du contrat : P7 à P13 (décisions de l'utilisateur sur les dossiers connus, les mineurs, les SMS et les ajouts techniques) |
+| 30/12/2026 | P14 à P19 (décisions de l'utilisateur) : annulation d'une arrivée ou d'une absence, fusion des dossiers d'enfant avec accord ; Task 7 bis ; charge ≈ 26 j/h |
+| 30/12/2026 | **Contrat validé par l'utilisateur (point d'arrêt 1)**, avec P20 à P23 ; Tasks 4 et 5 à lancer après les commits, Task 6 après l'avis de la comptabilité |

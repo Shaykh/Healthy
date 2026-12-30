@@ -284,3 +284,38 @@ Contrat posé à la Task 3 (point d'arrêt 1) ; tests et statuts renseignés à 
 | D17 | Hors connexion : paiement refusé | CT-17-026 | `PaymentViewModelTests`, `payment.component.spec` (hors connexion) | OK (29/12/2026) |
 | US-069, D15 | Succès jamais confirmé par le rendez-vous signalé après 15 minutes | CT-17-027 | `SuccessNotAppliedTests`, `PaymentFlowTests`, `AppointmentConsumedEventsContractTests` | OK (CI verte, 29/12/2026) |
 | US-062, US-065 à US-067, reçu de US-063 | Factures, reçus, encaissement sur place, clôture : **renvoyés à l'itération 18** (D20) | – | – | Itération 18 |
+
+## Iteration 18 - Accueil et facturation sur place
+
+| Identifiant | Exigence | CT | Test automatisé | Statut |
+| --- | --- | --- | --- | --- |
+| US-042 c1, RG-044, D2, D3 | Appelant inconnu : création, réservation, SMS | CT-18-001 | E2E (à écrire) | Prévu |
+| US-042 c2, D2, D4, P7 | Patient d'un autre établissement invisible, sans révélation | CT-18-002 | Tests croisés de Patient (à écrire) | Prévu |
+| RG-008 | Rattachement d'un dossier non réclamé à l'inscription | CT-18-003 | Tests de Patient (à écrire) | Prévu |
+| US-039 c2, D6 | Conflit refusé, déplacement par le secrétariat | CT-18-004 | Tests d'Appointment (à écrire) | Prévu |
+| US-043, RG-046, D7 | Arrivée, file d'attente, patient sans rendez-vous | CT-18-005 | Tests d'Appointment (à écrire) | Prévu |
+| US-044, RG-041, RG-042 | Absence à 15 minutes, démarrage, fin, transitions | CT-18-006 | Tests d'Appointment, horloge simulée (à écrire) | Prévu |
+| RG-065, D8 | Facture à l'arrivée, numérotation par établissement | CT-18-007 | Tests d'intégration de Billing (à écrire) | Prévu |
+| RG-065, D8, D13 | Facture d'un paiement en ligne, ordre et rejeu | CT-18-008 | Tests de Billing (à écrire) | Prévu |
+| US-065 c1, D10 | Encaissements partiels, dépassement refusé | CT-18-009 | Tests de Billing (à écrire) | Prévu |
+| US-065 c2, RG-066 | Écriture inverse motivée, journal non modifiable | CT-18-010 | Tests de Billing (à écrire) | Prévu |
+| US-066 | Filtre des impayées | CT-18-011 | Tests de Billing et du portail (à écrire) | Prévu |
+| D9 | État de la facture : annulation, acompte, absence, remboursement | CT-18-012 | Tests de Billing (à écrire) | Prévu |
+| US-062, US-063, RG-067 | Reçu PDF pour soi et un proche | CT-18-013 | Tests de Billing (à écrire) | Prévu |
+| US-067, RG-068, D12 | Clôture par moyen et par site | CT-18-014 | Tests de Billing, horloge simulée (à écrire) | Prévu |
+| POL-130, 131, 150 à 157, 170 | Isolation et politiques | CT-18-015 | Tests croisés, architecture et couverture du contrat (à écrire) | Prévu |
+| D5, catalogue § 6 | Événements conformes, noms purgés et jamais journalisés | CT-18-016 | Tests de contrat et d'intégration (à écrire) | Prévu |
+| US-011, ANO-17-002 | Modification d'un acte | CT-18-017 | Specs du portail pro (à écrire) | Prévu |
+| D14, ANO-17-005 | « Fil de la journée » | CT-18-018 | Specs Angular et tests Core (à écrire) | Prévu |
+| US-062, ANO-17-003, ANO-17-006 | Application Patient : liens, non lues, reçus | CT-18-019 | Tests Core (à écrire) | Prévu |
+| US-042 à US-044, US-065, US-067 | Journée complète | CT-18-020 | `ReceptionDayE2ETests` (à écrire) | Prévu |
+| US-039 c2, D7, P10 | Créneaux du secrétariat | CT-18-021 | Tests d'Appointment (à écrire) | Prévu |
+| RG-003, RG-039, P8, P9 | Enfant et responsable, SMS à chaque responsable | CT-18-022 | Tests de Patient et de Notification (à écrire) | Prévu |
+| P11, P12 | Auteur d'un encaissement, noms d'établissement et de site | CT-18-023 | Tests de Billing (à écrire) | Prévu |
+| P16, RG-041, RG-065 | Annulation d'une arrivée, sans puis avec encaissement ; nouvelle arrivée : même numéro de facture | CT-18-024 | Tests d'Appointment et de Billing (à écrire) | Prévu |
+| P16, RG-042 | Annulation d'une absence le jour même, tarif rétabli ; refusée le lendemain ou si le créneau est repris | CT-18-025 | Tests d'Appointment et de Billing (à écrire) | Prévu |
+| P17, RG-004 | Homonyme dans l'établissement : refus « doublon possible », ajout du responsable ou confirmation ; troisième responsable refusé | CT-18-026 | Tests de Patient (à écrire) | Prévu |
+| P18, D2 | Enfant connu ailleurs : aucune réponse à l'établissement ni au demandeur ne le révèle ni ne signale la demande | CT-18-027 | Tests de Patient (à écrire) | Prévu |
+| P18, US-084 | Demande : ce que voit le responsable ; refus et silence de 30 jours laissent les dossiers séparés | CT-18-028 | Tests de Patient (à écrire) | Prévu |
+| P19 | Accord et fusion : rendez-vous, factures, paiements, envois, consentements sous le dossier conservé ; rejeu sans effet ; événement tardif résolu | CT-18-029 | Tests de Patient, Appointment, Billing, Payment, Notification, Compliance (à écrire) | Prévu |
+| P19, RG-035 | Fusion avec deux rendez-vous qui se chevauchent : les deux sont conservés ; isolation entre établissements après fusion | CT-18-030 | Tests d'intégration d'Appointment et de Billing (à écrire) | Prévu |
