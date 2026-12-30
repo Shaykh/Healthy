@@ -612,7 +612,9 @@ PR #78 fusionnée (`f15f2d78`). Déploiement par images locales construites depu
 - Un premier passage avait échoué : l'adresse de retour du client web patient était écrite en dur dans `PatientOtpLogin` (`localhost:4201`), refusée par le realm de recette. Les volets réservation et paiement ne pouvaient donc pas être chargés sur k3s. Réglage `E2E__PatientRedirectUri` ajouté, défaut inchangé (`PatientOtpLoginTests`, rouge puis vert).
 - Reprise du nœud bloquée après `k3s-killall.sh` (cgroups vides) : dépannage ajouté aux [RUNBOOKS](../../RUNBOOKS.md).
 - Défaut de déploiement constaté : un service peut démarrer avant la fin des migrations quand le témoin de la passe précédente existe encore (11 erreurs de Notification en 10 secondes, sans suite). Non corrigé.
-- Reste : campagne manuelle sur le cluster, puis Flux et `deploy/recette`.
+- **Recette manuelle courte sur le cluster : OK** (utilisateur, 30/12/2026, sept étapes : connexion et paiements du jeu, paiement réussi, SMS, paiement refusé, annulation, « Paiements » du portail pro et du back-office).
+- WSL nettoyé ensuite (demande de l'utilisateur) : copies, images, journaux et sauvegarde d'avant la remise à neuf supprimés ; k3s arrêté et désactivé au démarrage, données du cluster conservées. Avant Flux : `sudo systemctl enable --now k3s`, puis ramener les services à une instance (ils sont à zéro) en réappliquant les manifestes ; les images locales sont à reconstruire si le nœud ne les a plus.
+- Reste : Flux et `deploy/recette`.
 
 ## Limites restantes
 
