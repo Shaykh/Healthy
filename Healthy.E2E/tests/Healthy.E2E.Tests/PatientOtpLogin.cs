@@ -14,7 +14,12 @@ namespace Healthy.E2E.Tests;
 public static partial class PatientOtpLogin
 {
     private const string ClientId = "healthy-patient-web";
-    private const string RedirectUri = "http://localhost:4201/callback";
+
+    /// <summary>Adresse de retour du client web patient : <c>E2E__PatientRedirectUri</c>, sinon celle du développement ; elle doit être admise par le realm visé.</summary>
+    private static readonly string RedirectUri = ResolveRedirectUri(Environment.GetEnvironmentVariable);
+
+    internal static string ResolveRedirectUri(Func<string, string?> setting) =>
+        setting("E2E__PatientRedirectUri") ?? "http://localhost:4201/callback";
 
     [GeneratedRegex("<form[^>]*action=\"([^\"]*)\"")]
     private static partial Regex FormAction();
