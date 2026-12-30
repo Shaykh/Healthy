@@ -22,7 +22,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Queue
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public QueueRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/queue{?siteId*}", pathParameters)
+        public QueueRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/queue?siteId={siteId}", pathParameters)
         {
         }
         /// <summary>
@@ -30,17 +30,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Queue
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public QueueRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/queue{?siteId*}", rawUrl)
+        public QueueRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/queue?siteId={siteId}", rawUrl)
         {
         }
         /// <summary>
-        /// File d&apos;attente d&apos;un site
+        /// Patients arrivés du jour (date d&apos;Abidjan) du site demandé, en attente (`arrived`) ou en consultation (`in_consultation`), triés par **heure de rendez-vous puis heure d&apos;arrivée** (RG-046). `siteId` est obligatoire (P4). Le nom du patient n&apos;est rendu qu&apos;aux rôles de l&apos;établissement, seuls autorisés ici. Refus : `400` `appointment.invalid_query` (`siteId` absent) ; `404` `appointment.site_not_found` (site inconnu ou d&apos;un autre établissement).
         /// </summary>
         /// <returns>A List&lt;global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<List<global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry>?> GetAsync(Action<RequestConfiguration<global::Healthy.Mobile.Core.Api.Generated.Api.V1.Queue.QueueRequestBuilder.QueueRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -53,14 +55,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Queue
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             var collectionResult = await RequestAdapter.SendCollectionAsync<global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// File d&apos;attente d&apos;un site
+        /// Patients arrivés du jour (date d&apos;Abidjan) du site demandé, en attente (`arrived`) ou en consultation (`in_consultation`), triés par **heure de rendez-vous puis heure d&apos;arrivée** (RG-046). `siteId` est obligatoire (P4). Le nom du patient n&apos;est rendu qu&apos;aux rôles de l&apos;établissement, seuls autorisés ici. Refus : `400` `appointment.invalid_query` (`siteId` absent) ; `404` `appointment.site_not_found` (site inconnu ou d&apos;un autre établissement).
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -88,7 +92,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Queue
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Queue.QueueRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// File d&apos;attente d&apos;un site
+        /// Patients arrivés du jour (date d&apos;Abidjan) du site demandé, en attente (`arrived`) ou en consultation (`in_consultation`), triés par **heure de rendez-vous puis heure d&apos;arrivée** (RG-046). `siteId` est obligatoire (P4). Le nom du patient n&apos;est rendu qu&apos;aux rôles de l&apos;établissement, seuls autorisés ici. Refus : `400` `appointment.invalid_query` (`siteId` absent) ; `404` `appointment.site_not_found` (site inconnu ou d&apos;un autre établissement).
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class QueueRequestBuilderGetQueryParameters 

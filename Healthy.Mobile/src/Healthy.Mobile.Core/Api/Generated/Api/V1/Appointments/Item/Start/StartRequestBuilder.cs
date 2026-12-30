@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item.Start
         {
         }
         /// <summary>
-        /// Démarrer la consultation
+        /// `arrived` devient `in_consultation` (RG-041). Praticien et remplaçant sur leur seul agenda. Refus : `403` `appointment.agenda_not_allowed` (rendez-vous d&apos;un confrère de l&apos;établissement) ; `404` `appointment.not_found` ; `409` `appointment.invalid_transition`.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Appointment"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -43,6 +43,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item.Start
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment?> PostAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -59,11 +60,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Appointments.Item.Start
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.Appointment>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.Appointment.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Démarrer la consultation
+        /// `arrived` devient `in_consultation` (RG-041). Praticien et remplaçant sur leur seul agenda. Refus : `403` `appointment.agenda_not_allowed` (rendez-vous d&apos;un confrère de l&apos;établissement) ; `404` `appointment.not_found` ; `409` `appointment.invalid_transition`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

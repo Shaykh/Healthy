@@ -749,10 +749,44 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+  /api/v1/invoices/{invoiceId}:
+    get:
+      operationId: getInvoice
+      summary: Consulter une facture et ses encaissements
+      description: |-
+        Facture de l'établissement actif avec ses écritures (`settlements`), écritures inverses comprises (US-065 c2). C'est la **seule** lecture qui rend le motif (`reason`) d'une écriture inverse et l'auteur (`recordedBy`) de chaque écriture ; elle est réservée aux rôles de l'établissement. `404` `billing.invoice_not_found` : facture inconnue ou d'un autre établissement.
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-170
+      x-abac: active-establishment
+      parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
   /api/v1/invoices/{invoiceId}/receipt:
     get:
       operationId: getInvoiceReceipt
       summary: Télécharger le reçu (PDF) d'une facture soldée
+      description: |-
+        Reçu PDF généré à la demande pour une facture **soldée** (`paid`), pour soi ou une personne à charge (RG-067, D11) : numéro, établissement, patient, date, montant en FCFA et moyens de paiement ; **ni acte ni motif**. `404` `billing.invoice_not_found` : facture inconnue ou hors portée (existence non révélée) ; `409` `billing.receipt_unavailable` : facture non soldée ou annulée.
       tags:
       - Facturation
       x-service: Billing
@@ -777,6 +811,8 @@ paths:
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/admin/professionals:
     get:
@@ -1929,6 +1965,8 @@ paths:
     get:
       operationId: searchEstablishmentPatients
       summary: Rechercher les patients de l'établissement actif (nom, téléphone, identifiant)
+      description: |-
+        Recherche limitée aux patients **liés à l'établissement actif** (projection `establishment_patients`, itération 18, D4) : ceux que le secrétariat a créés et ceux qui y ont un rendez-vous. Un patient sans lien n'apparaît jamais, même à l'identique (US-042 c2). Téléphone masqué (`phoneMasked`). Fiche réduite : ni couverture, ni adresse, ni existence d'un compte (`status` n'est pas rendu à l'établissement). `400` `patient.invalid_query` : paramètre de recherche ou de pagination invalide.
       tags:
       - Patients
       x-service: Patient
@@ -1950,6 +1988,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedPatientSummaries'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
@@ -1957,6 +1997,20 @@ paths:
     post:
       operationId: registerPatientForEstablishment
       summary: Créer un patient depuis le secrétariat (rendez-vous pris par téléphone ou sur place)
+      description: |-
+        Crée un patient **non réclamé** (sans compte, RG-008) et le lie à l'établissement actif (D2, D4). Une inscription ultérieure avec le même téléphone, le nom et la date de naissance confirmés rattache le dossier au compte.
+
+        **Adulte** : nom, prénom, date de naissance et `phone`. Si un dossier porte **exactement** le même téléphone, le même nom, le même prénom et la même date de naissance, l'établissement est lié à ce dossier, qui n'est pas modifié ; sinon un nouveau dossier est créé.
+
+        **Mineur** (moins de 18 ans, RG-003) : l'enfant est créé comme **personne à charge** avec son responsable (`guardian` : nom, prénom, téléphone, lien). Le responsable, adulte, est rapproché d'un dossier existant selon la même règle (sa date de naissance est obligatoire, son rôle est représentant légal, P14) ; s'il a un compte, il est prévenu dans l'application. `phone` n'est pas attendu pour l'enfant. L'enfant et le responsable sont liés à l'établissement.
+
+        **Enfant déjà lié à l'établissement** (même nom, prénom et date de naissance, P17), sous un autre responsable : `409` `patient.possible_duplicate` avec, dans `candidates`, les seules fiches réduites déjà visibles de l'établissement. L'agent ajoute alors le responsable à l'enfant existant (`addEstablishmentPatientGuardian`) ou confirme qu'il s'agit d'une autre personne (`confirmNewPatient: true`, avec une nouvelle `Idempotency-Key`) ; le responsable de l'homonyme lié à l'établissement n'est alors pas sollicité (P23). Un enfant identique déjà à la charge du responsable rapproché est réutilisé.
+
+        Un dossier identique **hors** de l'établissement ne change pas la réponse : le dossier demandé est créé, et la suite (P18) se traite hors de cette route, sans que l'établissement ni le demandeur en soient informés.
+
+        **Aucune révélation** (D2) : la réponse est la même, par son statut, sa forme et son contenu, que les dossiers aient existé ou non. Elle ne contient que les informations saisies du patient et son identifiant : ni compte, ni couverture, ni adresse, ni responsable, ni indication d'un rattachement. Aucun code d'erreur ne dépend de l'existence d'un dossier hors de l'établissement.
+
+        Publie `patient.registered-by-establishment`, et `patient.dependent-added` pour un mineur nouvellement rattaché à son responsable. `Idempotency-Key` obligatoire. Refus `400` : `patient.invalid_registration` (nom, prénom ou date de naissance absent ou incohérent ; `phone` absent pour un adulte ; responsable incomplet ; `guardian` pour un adulte), `patient.invalid_phone` (numéro non ivoirien, RG-001), `patient.underage` (mineur **sans** responsable, ou responsable mineur) ; `409` `patient.possible_duplicate` et `idempotency.in_progress` ; `422` `idempotency.key_reused`.
       tags:
       - Patients
       x-service: Patient
@@ -1970,24 +2024,114 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatientProfileInput'
+              $ref: '#/components/schemas/EstablishmentPatientInput'
       responses:
         '201':
           description: Succès
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientProfile'
+                $ref: '#/components/schemas/EstablishmentPatient'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
-        '400':
+        '409':
+          description: '`patient.possible_duplicate` (avec `candidates`) ou `idempotency.in_progress`'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PossibleDuplicateProblem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/guardian-requests:
+    get:
+      operationId: listMyGuardianRequests
+      summary: Lister les demandes de responsable qui me sont adressées
+      description: |-
+        Demandes **en attente** et non échues adressées à l'appelant en tant que représentant légal d'un enfant (P18), valables 30 jours à compter de leur création, ou de l'inscription de l'appelant s'il n'avait pas de compte (P20). Chaque demande désigne l'enfant concerné et le demandeur par son **prénom et l'initiale de son nom** seulement : jamais l'établissement, le téléphone ni le nom complet. L'écran indique, avant l'accord, que le demandeur deviendra second responsable (représentant légal), verra les rendez-vous de l'enfant et gérera ses consentements, que chacun verra les rendez-vous pris par l'autre, et que l'accord est définitif (P21).
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuardianRequests'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/guardian-requests/{requestId}/accept:
+    post:
+      operationId: acceptGuardianRequest
+      summary: Accepter une demande de responsable (fusion des dossiers, définitive)
+      description: |-
+        Le dossier de l'appelant est conservé et prévaut, le demandeur devient second responsable, le dossier créé sous lui est vidé de ses données et gardé comme alias (P19). **Irréversible**, journalisé (`merge-patient-records`). Publie `patient.dependent-guardian-added` puis `patient.merged`. Accepter de nouveau une demande déjà acceptée rend `204` sans effet. Refus : `404` `patient.guardian_request_not_found` (inconnue ou adressée à un autre) ; `409` `patient.guardian_request_expired`, `patient.guardian_request_closed` (refusée ou devenue sans objet) et `patient.guardian_limit_reached`.
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Sans contenu
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/me/guardian-requests/{requestId}/decline:
+    post:
+      operationId: declineGuardianRequest
+      summary: Refuser une demande de responsable
+      description: |-
+        Les dossiers restent séparés ; ni le demandeur ni l'établissement n'en sont informés (P18). Refuser de nouveau rend `204` sans effet. Refus : `404` `patient.guardian_request_not_found` ; `409` `patient.guardian_request_expired` et `patient.guardian_request_closed` (déjà acceptée ou devenue sans objet).
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-120
+      x-abac: self
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Sans contenu
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/patients/{patientId}:
     get:
       operationId: getEstablishmentPatient
       summary: Consulter un patient de l'établissement actif
+      description: |-
+        Lecture limitée aux patients liés à l'établissement actif (D4). **Fiche réduite** (`EstablishmentPatient`) : identifiant, nom, prénom, date de naissance et téléphone ; ni couverture, ni adresse, ni existence d'un compte. `404` `patient.not_found` pour un patient inconnu **ou sans lien** (les deux cas ne se distinguent pas). Chaque consultation est journalisée (`patient.admin-action-recorded`, action `view-establishment-patient`).
       tags:
       - Patients
       x-service: Patient
@@ -2007,12 +2151,57 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PatientProfile'
+                $ref: '#/components/schemas/EstablishmentPatient'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
         '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/patients/{patientId}/guardians:
+    post:
+      operationId: addEstablishmentPatientGuardian
+      summary: Ajouter un responsable à un enfant déjà lié à l'établissement
+      description: |-
+        Après un `409` `patient.possible_duplicate`, l'agent ajoute le responsable à l'enfant existant (P17) au lieu de créer un nouveau dossier. Le responsable est rapproché d'un dossier existant selon la même règle qu'à la création (téléphone, nom, prénom et date de naissance identiques) ou créé ; il est représentant légal ; deux responsables au plus (RG-004). Un responsable déjà présent est rendu tel quel, sans nouvel événement. La réponse est la fiche réduite de l'**enfant** : aucun responsable, aucun compte, aucune indication sur le dossier du responsable. L'autre responsable et le responsable ajouté sont prévenus dans l'application. Journalisé (`add-establishment-guardian`). Publie `patient.dependent-guardian-added`. `Idempotency-Key` obligatoire. Refus : `400` `patient.invalid_registration`, `patient.invalid_phone`, `patient.underage` (responsable mineur) ; `404` `patient.not_found` (patient inconnu ou sans lien avec l'établissement) ; `409` `patient.not_a_dependent` (le patient n'est pas une personne à charge), `patient.guardian_limit_reached` (deux responsables) et `idempotency.in_progress` ; `422` `idempotency.key_reused`.
+      tags:
+      - Patients
+      x-service: Patient
+      x-policy: POL-131
+      x-abac: active-establishment
+      parameters:
+      - name: patientId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EstablishmentGuardianInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstablishmentPatient'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
           $ref: '#/components/responses/Problem'
   /api/v1/support/accounts:
     get:
@@ -2146,18 +2335,20 @@ paths:
       operationId: bookAppointment
       summary: Réserver un créneau (pour soi ou pour un proche)
       description: |-
-        Réserve le créneau désigné par `professionalId`, `siteId`, `actId` et `start` ; `slotId` est un **identifiant de contrôle** : le serveur recalcule l'UUID v5 déterministe (praticien, site, acte, début) et refuse un écart (`400` `appointment.invalid_slot`). Le rendez-vous et sa période occupée sont créés **en une transaction** sous la contrainte d'exclusion `slots_no_overlap` (RG-032, RG-033) ; le serveur revalide le créneau (plage réservable en ligne, durée de l'acte, délai minimal et horizon, fiche publiée, praticien et établissement non suspendus, D3, D8, D10). `Idempotency-Key` obligatoire : une même clé rend le même rendez-vous (US-031 c4). Sans `patientId` : le patient connecté ; avec `patientId` : une personne à charge dont le patient connecté est responsable (RG-043), sinon `404` `appointment.patient_not_found` (US-032 c2, existence non révélée) ; le rendez-vous est au nom de la personne à charge, `bookedByPatientId` garde le responsable.
+        Réserve le créneau désigné par `professionalId`, `siteId`, `actId` et `start` ; `slotId` est un **identifiant de contrôle** : le serveur recalcule l'UUID v5 déterministe (praticien, site, acte, début) et refuse un écart (`400` `appointment.invalid_slot`). Le rendez-vous et sa période occupée sont créés **en une transaction** sous la contrainte d'exclusion `slots_no_overlap` (RG-032, RG-033) ; le serveur revalide le créneau (plage réservable en ligne, durée de l'acte, délai minimal et horizon, fiche publiée, praticien et établissement non suspendus, D3, D8, D10 ; pour le secrétariat, voir ci-dessous). `Idempotency-Key` obligatoire : une même clé rend le même rendez-vous (US-031 c4). Sans `patientId` : le patient connecté ; avec `patientId` : une personne à charge dont le patient connecté est responsable (RG-043), sinon `404` `appointment.patient_not_found` (US-032 c2, existence non révélée) ; le rendez-vous est au nom de la personne à charge, `bookedByPatientId` garde le responsable.
 
         **Paiement** (RG-034, D4, D6). `paymentMode = on_site` : le rendez-vous est `confirmed` immédiatement et publie `appointment.booked`. `paymentMode = online` : le rendez-vous est `pending_payment`, le créneau est retenu (période `held`) pendant 15 minutes (`Booking:PaymentHoldMinutes`), sans dépasser le début du rendez-vous ; le montant et sa nature (acompte ou tarif, D5) sont figés sur le rendez-vous ; publie `appointment.payment-requested`, et `appointment.booked` ne part qu'à la confirmation, après vérification du paiement (D3, RG-061). Avec `waitlistOfferId`, l'offre est utilisée à la réservation ; l'inscription en liste d'attente n'est soldée qu'à la **confirmation** du rendez-vous (immédiate sur place) : en ligne elle reste active pendant `pending_payment`, après expiration ou annulation avant paiement. Le client paie ensuite par `initiatePayment`. Sans paiement dans le délai, le rendez-vous passe à `expired` et le créneau est libéré. Un rendez-vous en attente de paiement compte dans la limite de 3 rendez-vous et dans les chevauchements. Le paiement en ligne est gouverné par l'interrupteur `Booking:OnlinePaymentEnabled`, désactivé par défaut et en Production tant qu'aucun agrégateur réel n'est branché (D6). Désactivé, `online` est refusé `409` `appointment.payment_mode_unavailable` et le comportement est celui de la réservation sur place seule.
 
-        `type` absent : `first`. `waitlistOfferId` (facultatif) rattache la réservation à l'offre de la liste d'attente (RG-040) ; `questionnaire` est ignoré (phase 2). La réservation par le secrétariat (`active-establishment`) est livrée à l'itération 18 (US-042).
+        `type` absent : `first`. `waitlistOfferId` (facultatif) rattache la réservation à l'offre de la liste d'attente (RG-040) ; `questionnaire` est ignoré (phase 2). La réservation par le secrétariat est décrite ci-dessous (US-042, itération 18).
 
-        Refus : `400` `appointment.invalid_slot` (identifiant de contrôle différent, créneau ne correspondant pas à une plage) ; `403` pour un rôle sans droit ; `404` `appointment.patient_not_found` ; `409` `appointment.slot_unavailable` (créneau pris, `23P01` : l'extension `alternatives` donne les trois créneaux suivants du même acte, RG-032), `appointment.too_many_upcoming` (plus de 3 rendez-vous futurs actifs avec le même praticien, RG-035), `appointment.patient_overlap` (le patient a déjà un rendez-vous actif qui se chevauche, **tous établissements confondus**, RG-035), `appointment.not_bookable` (fiche non publiée, plage non réservable en ligne, praticien ou établissement suspendu, délai minimal ou horizon dépassé, acte inconnu ou supprimé, aucun mode de paiement proposé), `appointment.payment_mode_unavailable` (le mode demandé n'est pas proposé pour cet acte dans cet établissement), `appointment.offer_expired` et `appointment.offer_taken` (offre de liste d'attente échue ou créneau déjà obtenu par un autre patient, US-037 c2) ; `appointment.consent_required` (le patient **connecté** n'a pas de consentement au traitement des données `data_processing` en vigueur, RG-009, US-005 c1) ; `appointment.profile_incomplete` (le profil du patient **concerné**, soi ou proche, est incomplet ou pas encore connu, RG-005, US-003 c1 : l'extension `missingFields` donne les noms des champs manquants, vide si le profil n'est pas encore connu). Ces deux refus suivent le contrôle de portée (`404` inchangé) et précèdent toute écriture.
+        **Secrétariat** (POL-150, `secretary` et `reception`, `active-establishment`, `X-Establishment-Id` obligatoire ; D3, RG-044). `patientId` (patient lié à l'établissement) et `patientInformed: true` sont obligatoires : l'agent atteste avoir informé le patient, l'attestation est journalisée (`appointment.admin-action-recorded`, action `book-for-patient`). `paymentMode` vaut `on_site` seulement. Ni consentement ni profil complet ne sont exigés ; le délai minimal ne s'applique pas (RG-031), les plages non réservables en ligne sont ouvertes (US-039 c2), la fiche du praticien peut ne pas être publiée (une suspension bloque toujours) et les limites de RG-035 restent. Les créneaux se lisent par `listEstablishmentSlots`. Pour une personne à charge, `patientId` est celui de la personne à charge et les SMS vont à chaque responsable actif (RG-039). `bookedByPatientId` est absent du rendez-vous et de `appointment.booked`. Refus propres : `400` `appointment.patient_required` (`patientId` absent) et `appointment.patient_information_required` (`patientInformed` absent ou faux) ; `404` `appointment.patient_not_found` (patient inconnu ou sans lien avec l'établissement) ; `409` `appointment.payment_mode_unavailable` (`online`).
+
+        Refus : `400` `appointment.invalid_slot` (identifiant de contrôle différent, créneau ne correspondant pas à une plage) ; `403` pour un rôle sans droit ; `404` `appointment.patient_not_found` ; `409` `appointment.slot_unavailable` (créneau pris, `23P01` : l'extension `alternatives` donne les trois créneaux suivants du même acte, RG-032), `appointment.too_many_upcoming` (plus de 3 rendez-vous futurs actifs avec le même praticien, RG-035), `appointment.patient_overlap` (le patient a déjà un rendez-vous actif qui se chevauche, **tous établissements confondus**, RG-035), `appointment.not_bookable` (fiche non publiée, plage non réservable en ligne, praticien ou établissement suspendu, délai minimal ou horizon dépassé, acte inconnu ou supprimé, aucun mode de paiement proposé), `appointment.payment_mode_unavailable` (le mode demandé n'est pas proposé pour cet acte dans cet établissement), `appointment.offer_expired` et `appointment.offer_taken` (offre de liste d'attente échue ou créneau déjà obtenu par un autre patient, US-037 c2) ; `appointment.consent_required` (parcours patient : le patient **connecté** n'a pas de consentement au traitement des données `data_processing` en vigueur, RG-009, US-005 c1) ; `appointment.profile_incomplete` (parcours patient : le profil du patient **concerné**, soi ou proche, est incomplet ou pas encore connu, RG-005, US-003 c1 : l'extension `missingFields` donne les noms des champs manquants, vide si le profil n'est pas encore connu). Ces deux refus suivent le contrôle de portée (`404` inchangé) et précèdent toute écriture.
       tags:
       - Rendez-vous
       x-service: Appointment
       x-policy: POL-150
-      x-abac: self-or-guardian
+      x-abac: self-or-guardian | active-establishment
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -2231,7 +2422,7 @@ paths:
       operationId: getAppointment
       summary: Consulter un rendez-vous
       description: |-
-        Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l'établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée). C'est la **seule** lecture qui rend `cancellationReason` (motif libre d'annulation), au patient, à son responsable ou à l'établissement du rendez-vous : jamais dans les listes, l'agenda, un événement, un journal ni un SMS. Pour un rendez-vous `pending_payment`, `holdExpiresAt` et `holdRemainingSeconds` donnent l'échéance de la retenue : l'écran de paiement, retrouvable après fermeture, relit ce rendez-vous (D17).
+        Le patient (ou son responsable, D7) lit un rendez-vous de sa portée ; un professionnel de l'établissement actif (`X-Establishment-Id`, rôles de POL-151) lit ceux de son établissement. `404` `appointment.not_found` pour un rendez-vous inconnu ou hors portée (existence non révélée). `patientDisplayName` n'est rendu qu'aux rôles de l'établissement, jamais au patient ni à son responsable. C'est la **seule** lecture qui rend `cancellationReason` (motif libre d'annulation), au patient, à son responsable ou à l'établissement du rendez-vous : jamais dans les listes, l'agenda, un événement, un journal ni un SMS. Pour un rendez-vous `pending_payment`, `holdExpiresAt` et `holdRemainingSeconds` donnent l'échéance de la retenue : l'écran de paiement, retrouvable après fermeture, relit ce rendez-vous (D17).
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2268,7 +2459,7 @@ paths:
 
         **Remboursement** (D10, RG-064) : il est automatique et asynchrone (Payment, sur `appointment.cancelled.v2`). Le champ `RefundEligible` de l'événement n'est faux que si le **patient** annule **hors délai** un rendez-vous payé par **acompte** : l'acompte est alors retenu. Tout autre cas rembourse le reste dû, y compris un tarif entier annulé tard. La suppression du compte suit la règle du patient. Sans paiement en ligne, l'annulation n'entraîne aucun frais.
 
-        `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l'établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n'y indiquer aucune information médicale. Refus `400` `appointment.invalid_cancellation` : motif de plus de 500 caractères ; `409` `appointment.invalid_transition` : rendez-vous déjà annulé, expiré, terminé, absent ou passé (RG-041), ou modifié au même moment par une autre demande ; `404` `appointment.not_found` : inconnu ou hors portée.
+        `reason` : texte libre facultatif (500 caractères au plus), conservé avec le rendez-vous et lisible par le patient et l'établissement seulement ; jamais publié dans un événement, écrit dans un journal ni envoyé par SMS (RG-039) ; le client invite à n'y indiquer aucune information médicale. Refus `400` `appointment.invalid_cancellation` : motif de plus de 500 caractères ; `409` `appointment.invalid_transition` : rendez-vous déjà annulé, expiré, arrivé, en consultation, terminé, absent ou passé (RG-041), ou modifié au même moment par une autre demande ; `404` `appointment.not_found` : inconnu ou hors portée.
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2308,7 +2499,7 @@ paths:
     post:
       operationId: rescheduleAppointment
       summary: Déplacer un rendez-vous vers un autre créneau
-      description: 'Le nouveau créneau est désigné comme à la réservation (`newSlot` : `professionalId`, `siteId`, `actId`, `start`, `slotId` de contrôle). Une seule transaction (RG-037, D3) : nouvelle période `booked` insérée puis ancienne supprimée ; en cas d''échec le rendez-vous initial reste intact (US-036 c1). Le rendez-vous garde son identifiant et son code, publie `appointment.rescheduled.v2` ; le nouveau créneau est du même praticien, du même acte et d''un site du même établissement, sinon `400` `appointment.invalid_slot` ; l''ancien créneau est libéré (et peut produire `appointment.slot-released`). Un paiement déjà fait est **reporté** sur le rendez-vous déplacé (RG-037), sans nouveau paiement ni remboursement, même si le tarif a changé ; déplacer après la fin du délai gratuit **ne rouvre pas** ce délai : `cancellableFreeUntil` reste dépassé (D10). Un rendez-vous `pending_payment` ne se déplace pas (D4). Mêmes refus que la réservation pour le nouveau créneau (`400` `appointment.invalid_slot`, `409` `appointment.slot_unavailable` avec `alternatives`, `appointment.patient_overlap`, `appointment.not_bookable`) ; `409` `appointment.invalid_transition` si le rendez-vous n''est plus `confirmed` ; `404` `appointment.not_found`. Le déplacement par un professionnel est livré à l''itération 18 (US-042) : à cette itération, seul le patient (ou son responsable) déplace : tout appelant sans compte patient reçoit `404` `appointment.not_found`. Un « nouveau » créneau identique au créneau actuel (même site, même début) est refusé `400` `appointment.invalid_slot` ; `409` `appointment.invalid_transition` aussi si le rendez-vous est modifié au même moment par une autre demande. `409` `appointment.consent_required` : le patient connecté n''a pas de consentement au traitement des données en vigueur (RG-009, US-005 c1) ; le profil n''est pas recontrôlé au déplacement. L''annulation et les lectures restent toujours possibles.'
+      description: 'Le nouveau créneau est désigné comme à la réservation (`newSlot` : `professionalId`, `siteId`, `actId`, `start`, `slotId` de contrôle). Une seule transaction (RG-037, D3) : nouvelle période `booked` insérée puis ancienne supprimée ; en cas d''échec le rendez-vous initial reste intact (US-036 c1). Le rendez-vous garde son identifiant et son code, publie `appointment.rescheduled.v2` ; le nouveau créneau est du même praticien, du même acte et d''un site du même établissement, sinon `400` `appointment.invalid_slot` ; l''ancien créneau est libéré (et peut produire `appointment.slot-released`). Un paiement déjà fait est **reporté** sur le rendez-vous déplacé (RG-037), sans nouveau paiement ni remboursement, même si le tarif a changé ; déplacer après la fin du délai gratuit **ne rouvre pas** ce délai : `cancellableFreeUntil` reste dépassé (D10). Un rendez-vous `pending_payment` ne se déplace pas (D4). Mêmes refus que la réservation pour le nouveau créneau (`400` `appointment.invalid_slot`, `409` `appointment.slot_unavailable` avec `alternatives`, `appointment.patient_overlap`, `appointment.not_bookable`) ; `409` `appointment.invalid_transition` si le rendez-vous n''est plus `confirmed` ; `404` `appointment.not_found`. Depuis l''itération 18 (US-042, D6), un professionnel de l''établissement actif (`X-Establishment-Id` ; `practitioner`, `replacement`, `secretary`, `reception`, POL-152) déplace aussi un rendez-vous de son établissement, aux conditions de la réservation par le secrétariat (sans consentement, hors délai minimal) ; un rendez-vous d''un autre établissement : `404` `appointment.not_found`. Un « nouveau » créneau identique au créneau actuel (même site, même début) est refusé `400` `appointment.invalid_slot` ; `409` `appointment.invalid_transition` aussi si le rendez-vous est modifié au même moment par une autre demande. `409` `appointment.consent_required` (parcours patient) : le patient connecté n''a pas de consentement au traitement des données en vigueur (RG-009, US-005 c1) ; le profil n''est pas recontrôlé au déplacement. L''annulation et les lectures restent toujours possibles.'
       tags:
       - Rendez-vous
       x-service: Appointment
@@ -2473,7 +2664,7 @@ paths:
     get:
       operationId: getAgenda
       summary: Agenda d'un ou plusieurs praticiens (jour, semaine, mois)
-      description: 'Pour la période et les praticiens demandés de l''établissement actif : plages de disponibilité (`availability`, y compris celles non réservables en ligne), blocages (`blocks`) et rendez-vous (`appointments` : actifs et annulés de la période, **sans nom de patient** jusqu''à l''itération 18, D9 : identifiant, code, statut, acte, heures). `professionalIds` : liste séparée par des virgules ; absente, elle désigne le praticien connecté (`practitioner`, `replacement`) ou tous les praticiens de l''établissement (`secretary`, `reception`, `establishment_admin`). Droits (RG-047, D7) : `practitioner` et `replacement` ne voient que leur agenda, un confrère de l''établissement renvoie `403` `appointment.agenda_not_allowed` ; un praticien étranger à l''établissement actif renvoie `404` `appointment.professional_not_found`. Heures en `Africa/Abidjan` (RG-048). `from` et `to` sont obligatoires, fenêtre de 42 jours au plus (vue mois sur 6 semaines) ; refus `400` `appointment.invalid_agenda_query` : paramètre absent, `to` avant `from` ou fenêtre de plus de 42 jours. Un rendez-vous en attente de paiement (`pending_payment`) y figure, affiché « En attente de paiement » (D17) ; un rendez-vous expiré n''y figure pas.'
+      description: 'Pour la période et les praticiens demandés de l''établissement actif : plages de disponibilité (`availability`, y compris celles non réservables en ligne), blocages (`blocks`) et rendez-vous (`appointments` : actifs et annulés de la période, avec `patientDisplayName` depuis l''itération 18, D5 : identifiant, code, statut, acte, heures ; `siteId` filtre les plages **et** les rendez-vous, D14). `professionalIds` : liste séparée par des virgules ; absente, elle désigne le praticien connecté (`practitioner`, `replacement`) ou tous les praticiens de l''établissement (`secretary`, `reception`, `establishment_admin`). Droits (RG-047, D7) : `practitioner` et `replacement` ne voient que leur agenda, un confrère de l''établissement renvoie `403` `appointment.agenda_not_allowed` ; un praticien étranger à l''établissement actif renvoie `404` `appointment.professional_not_found`. Heures en `Africa/Abidjan` (RG-048). `from` et `to` sont obligatoires, fenêtre de 42 jours au plus (vue mois sur 6 semaines) ; refus `400` `appointment.invalid_agenda_query` : paramètre absent, `to` avant `from` ou fenêtre de plus de 42 jours. Un rendez-vous en attente de paiement (`pending_payment`) y figure, affiché « En attente de paiement » (D17) ; un rendez-vous expiré n''y figure pas.'
       tags:
       - Agenda
       x-service: Appointment
@@ -2554,6 +2745,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgendaResources'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /api/v1/agenda/slots:
+    get:
+      operationId: listEstablishmentSlots
+      summary: Lister les créneaux libres d'un praticien de l'établissement actif (secrétariat)
+      description: |-
+        Créneaux libres calculés à la demande pour la réservation et le déplacement par l'établissement (itération 18, D7, US-039 c2). À la différence de `listAvailableSlots` (publique) : **toutes les plages** de l'établissement actif, réservables en ligne ou non, pour tout acte non supprimé du praticien ; **sans délai minimal** (RG-031) ; le **créneau en cours** est servi (début passé, fin à venir) ; la fiche du praticien **peut ne pas être publiée**. L'horizon de réservation et les périodes occupées, tous établissements confondus, restent appliqués ; un praticien ou un établissement **suspendu** ne sert aucun créneau. Seul l'état `free` est servi. Fenêtre `from` à `to` : par défaut les 7 jours à partir de maintenant, au plus 31 jours.
+
+        `practitioner` et `replacement` ne lisent que leurs créneaux (`403` `appointment.agenda_not_allowed`). Refus `400` `appointment.invalid_slot_query` : paramètre obligatoire absent ou fenêtre incohérente ; `404` `appointment.professional_not_found` : praticien étranger à l'établissement actif. Liste vide pour un acte inconnu, supprimé ou d'un autre praticien.
+      tags:
+      - Agenda
+      x-service: Appointment
+      x-policy: POL-153
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - name: professionalId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: actId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: siteId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+        description: 'Début de la fenêtre (défaut : maintenant)'
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+        description: 'Fin de la fenêtre (défaut : `from` + 7 jours ; au plus `from` + 31 jours)'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Slots'
         '400':
           $ref: '#/components/responses/Problem'
         '401':
@@ -2766,6 +3016,44 @@ paths:
     post:
       operationId: markPatientArrived
       summary: Enregistrer l'arrivée du patient
+      description: |-
+        `confirmed` devient `arrived`, **le jour du rendez-vous seulement** (date d'Abidjan, RG-046). Le patient entre dans la file d'attente du site. Publie `appointment.patient-arrived` (facture sur place, D8). Refus : `404` `appointment.not_found` (inconnu ou d'un autre établissement) ; `409` `appointment.arrival_not_today` (autre jour) et `appointment.invalid_transition` (rendez-vous non `confirmed`, arrivée déjà enregistrée comprise).
+      tags:
+      - Accueil
+      x-service: Appointment
+      x-policy: POL-155
+      x-abac: active-establishment
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/arrive/cancel:
+    post:
+      operationId: cancelArrival
+      summary: Annuler une arrivée saisie par erreur
+      description: |-
+        `arrived` redevient `confirmed`, **le jour du rendez-vous seulement** (date d'Abidjan) ; le patient quitte la file d'attente. Journalisé (`appointment.admin-action-recorded`, action `cancel-arrival`). Publie `appointment.arrival-cancelled` : Billing annule la facture sur place sans somme reçue et la garde sinon ; une nouvelle arrivée la rouvre sous le même numéro. Aucun encaissement n'est effacé. Refus : `404` `appointment.not_found` ; `409` `appointment.correction_not_today` (autre jour) et `appointment.invalid_transition` (rendez-vous non `arrived`, consultation commencée comprise).
       tags:
       - Accueil
       x-service: Appointment
@@ -2792,12 +3080,14 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
-        '400':
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/queue:
     get:
       operationId: getQueue
       summary: File d'attente d'un site
+      description: |-
+        Patients arrivés du jour (date d'Abidjan) du site demandé, en attente (`arrived`) ou en consultation (`in_consultation`), triés par **heure de rendez-vous puis heure d'arrivée** (RG-046). `siteId` est obligatoire (P4). Le nom du patient n'est rendu qu'aux rôles de l'établissement, seuls autorisés ici. Refus : `400` `appointment.invalid_query` (`siteId` absent) ; `404` `appointment.site_not_found` (site inconnu ou d'un autre établissement).
       tags:
       - Accueil
       x-service: Appointment
@@ -2807,6 +3097,7 @@ paths:
       - $ref: '#/components/parameters/EstablishmentHeader'
       - name: siteId
         in: query
+        required: true
         schema:
           type: string
           format: uuid
@@ -2817,14 +3108,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/QueueEntries'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
+          $ref: '#/components/responses/Problem'
+        '404':
           $ref: '#/components/responses/Problem'
   /api/v1/appointments/{appointmentId}/start:
     post:
       operationId: startConsultation
       summary: Démarrer la consultation
+      description: |-
+        `arrived` devient `in_consultation` (RG-041). Praticien et remplaçant sur leur seul agenda. Refus : `403` `appointment.agenda_not_allowed` (rendez-vous d'un confrère de l'établissement) ; `404` `appointment.not_found` ; `409` `appointment.invalid_transition`.
       tags:
       - Agenda
       x-service: Appointment
@@ -2845,18 +3142,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
-        '400':
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/appointments/{appointmentId}/complete:
     post:
       operationId: completeAppointment
       summary: Terminer le rendez-vous
+      description: |-
+        `arrived` ou `in_consultation` devient `completed` (RG-041). Publie `appointment.completed`. Mêmes droits et refus que `startConsultation` : `403` `appointment.agenda_not_allowed`, `404` `appointment.not_found`, `409` `appointment.invalid_transition`.
       tags:
       - Agenda
       x-service: Appointment
@@ -2877,22 +3178,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
-        '400':
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/appointments/{appointmentId}/no-show:
     post:
       operationId: markNoShow
       summary: Déclarer le patient absent
+      description: |-
+        `confirmed` devient `no_show`, **à partir de 15 minutes après le début** du rendez-vous (RG-042, D6). Déclarée par le praticien ou le remplaçant sur leur agenda, ou par l'accueil et le secrétariat de l'établissement (POL-157). Publie `appointment.noshow` (facture ramenée aux sommes reçues, D9). Refus : `403` `appointment.agenda_not_allowed` (praticien, rendez-vous d'un confrère) ; `404` `appointment.not_found` ; `409` `appointment.no_show_too_early` (moins de 15 minutes) et `appointment.invalid_transition` (rendez-vous non `confirmed`, patient arrivé compris).
       tags:
       - Agenda
       x-service: Appointment
-      x-policy: POL-156
+      x-policy: POL-157
+      x-abac: active-establishment, own-agenda
+      parameters:
+      - name: appointmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /api/v1/appointments/{appointmentId}/no-show/cancel:
+    post:
+      operationId: cancelNoShow
+      summary: Annuler une absence déclarée par erreur
+      description: |-
+        `no_show` redevient `confirmed`, **le jour du rendez-vous seulement** (date d'Abidjan). Journalisé (`appointment.admin-action-recorded`, action `cancel-no-show`). Publie `appointment.noshow-cancelled` : Billing rétablit le tarif de la facture ; aucun encaissement n'est effacé. `practitioner` et `replacement` sur leur agenda seulement. Refus : `403` `appointment.agenda_not_allowed` ; `404` `appointment.not_found` ; `409` `appointment.correction_not_today`, `appointment.invalid_transition` (rendez-vous non `no_show`), `appointment.slot_unavailable` (le créneau a été repris) et `appointment.patient_overlap`.
+      tags:
+      - Accueil
+      x-service: Appointment
+      x-policy: POL-157
       x-abac: active-establishment, own-agenda
       parameters:
       - name: appointmentId
@@ -2915,7 +3256,7 @@ paths:
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
-        '400':
+        '409':
           $ref: '#/components/responses/Problem'
   /api/v1/payments:
     post:
@@ -3173,6 +3514,8 @@ paths:
     get:
       operationId: listInvoices
       summary: Lister les factures de l'établissement actif
+      description: |-
+        Factures de l'établissement actif, de la plus récente à la plus ancienne. `from` et `to` bornent la date d'émission. `unpaid=true` ne garde que les **impayées** (solde positif : `issued` et `partially_paid`, US-066). Refus `400` `billing.invalid_query` : statut inconnu, période incohérente ou pagination invalide.
       tags:
       - Facturation
       x-service: Billing
@@ -3188,11 +3531,14 @@ paths:
         schema:
           type: string
           enum:
-          - draft
           - issued
           - partially_paid
           - paid
           - cancelled
+      - name: unpaid
+        in: query
+        schema:
+          type: boolean
       - name: from
         in: query
         schema:
@@ -3210,6 +3556,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedInvoices'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
@@ -3218,6 +3566,8 @@ paths:
     get:
       operationId: listMyInvoices
       summary: Lister mes factures et reçus
+      description: |-
+        Factures du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (US-062), de la plus récente à la plus ancienne. Sans les écritures d'encaissement : le patient ne reçoit **jamais** le motif d'une écriture inverse.
       tags:
       - Facturation
       x-service: Billing
@@ -3234,6 +3584,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PagedInvoices'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
@@ -3241,7 +3593,9 @@ paths:
   /api/v1/invoices/{invoiceId}/settlements:
     post:
       operationId: recordOnSiteSettlement
-      summary: Enregistrer un encaissement sur place (espèces, Mobile Money au guichet)
+      summary: Enregistrer un encaissement sur place (espèces, Mobile Money au guichet, carte)
+      description: |-
+        Ajoute une écriture (`cash`, `mobile_money`, `card` ; RG-066). Un encaissement partiel est permis, **jamais au-delà du solde** (verrou sur la facture) ; la facture est soldée quand le cumul atteint le montant et publie `billing.invoice.settled`. Une écriture n'est jamais modifiée ni supprimée. `Idempotency-Key` obligatoire. La réponse ne porte aucun motif. Refus : `400` `billing.invalid_settlement` (montant nul ou négatif, moyen inconnu) ; `404` `billing.invoice_not_found` ; `409` `billing.amount_exceeds_balance`, `billing.invoice_cancelled` et `idempotency.in_progress` ; `422` `idempotency.key_reused`.
       tags:
       - Facturation
       x-service: Billing
@@ -3268,19 +3622,76 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Invoice'
+                $ref: '#/components/schemas/InvoiceDetail'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
           $ref: '#/components/responses/Problem'
         '404':
           $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/Problem'
+  /api/v1/invoices/{invoiceId}/settlements/{settlementId}/reversal:
+    post:
+      operationId: reverseSettlement
+      summary: Annuler un encaissement par une écriture inverse motivée
+      description: |-
+        Ajoute une écriture inverse du montant entier de l'encaissement, avec un motif obligatoire (500 caractères au plus) ; l'encaissement d'origine reste visible (US-065 c2, RG-066, D10). **Une fois par encaissement.** Une écriture inverse et un paiement en ligne (`online`, corrigé par remboursement seulement) ne s'annulent pas. Le motif ne quitte pas le service de facturation : ni événement, ni journal technique, ni patient ; la réponse ne le porte pas (lecture par `getInvoice`). `Idempotency-Key` obligatoire. Refus : `400` `billing.invalid_reversal` (motif absent ou trop long) ; `404` `billing.invoice_not_found` et `billing.settlement_not_found` ; `409` `billing.settlement_already_reversed`, `billing.settlement_not_reversible` et `idempotency.in_progress` ; `422` `idempotency.key_reused`.
+      tags:
+      - Facturation
+      x-service: Billing
+      x-policy: POL-170
+      x-abac: active-establishment
+      parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: settlementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/EstablishmentHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettlementReversalInput'
+      responses:
+        '201':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceDetail'
         '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '422':
           $ref: '#/components/responses/Problem'
   /api/v1/billing/daily-closing:
     get:
       operationId: getDailyClosing
       summary: Synthèse des recettes de la journée
+      description: |-
+        Clôture **calculée à la lecture** sur la date d'enregistrement des écritures, en heure d'Abidjan (RG-068, D12), par site et par moyen de paiement ; les paiements en ligne sont comptés à part (`onlineXof`). `date` absente : la journée en cours ; une journée passée ne change plus (`closed`). Les montants sont nets : une écriture inverse (ou un remboursement) du jour se retranche du jour où elle est enregistrée, un total peut donc être négatif. `siteId` restreint à un site. Refus `400` `billing.invalid_query` : date mal formée.
       tags:
       - Facturation
       x-service: Billing
@@ -3305,6 +3716,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DailyClosing'
+        '400':
+          $ref: '#/components/responses/Problem'
         '401':
           $ref: '#/components/responses/Problem'
         '403':
@@ -4554,6 +4967,130 @@ components:
       - firstName
       - lastName
       - dateOfBirth
+    EstablishmentPatientInput:
+      type: object
+      description: Patient créé par le secrétariat (D2), données minimales ; `phone` pour un adulte, `guardian` pour un mineur
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phone:
+          type: string
+          description: E.164, ex. +2250700000001 ; obligatoire pour un adulte
+        guardian:
+          $ref: '#/components/schemas/EstablishmentGuardianInput'
+        confirmNewPatient:
+          type: boolean
+          description: Après `patient.possible_duplicate`, confirme qu'il s'agit d'une autre personne (P17) ; défaut `false`
+      required:
+      - firstName
+      - lastName
+      - dateOfBirth
+    EstablishmentGuardianInput:
+      type: object
+      description: Responsable d'un mineur créé par le secrétariat (RG-003, itération 18)
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        phone:
+          type: string
+          description: E.164 ; destinataire des SMS du mineur
+        relationship:
+          type: string
+          description: Lien avec l'enfant, comme `DependentInput.relationship`
+        dateOfBirth:
+          type: string
+          format: date
+          description: Sert au rapprochement avec un dossier existant et au rattachement à l'inscription (RG-008, P14)
+      required:
+      - firstName
+      - lastName
+      - dateOfBirth
+      - phone
+      - relationship
+    EstablishmentPatient:
+      type: object
+      description: Fiche réduite d'un patient lue par l'établissement ; ni couverture, ni adresse, ni existence d'un compte
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        phone:
+          type: string
+          description: Absent pour une personne à charge
+      required:
+      - id
+      - firstName
+      - lastName
+      - dateOfBirth
+    PossibleDuplicateProblem:
+      allOf:
+      - $ref: '#/components/schemas/Problem'
+      - type: object
+        properties:
+          candidates:
+            type: array
+            description: Présent pour `patient.possible_duplicate` ; fiches réduites d'enfants **déjà liés à l'établissement actif** seulement
+            items:
+              $ref: '#/components/schemas/EstablishmentPatient'
+    GuardianRequest:
+      type: object
+      description: Demande de second responsable adressée à un représentant légal (P18) ; aucun établissement
+      properties:
+        id:
+          type: string
+          format: uuid
+        childPatientId:
+          type: string
+          format: uuid
+          description: Enfant de l'appelant
+        childFirstName:
+          type: string
+        childLastName:
+          type: string
+        requesterFirstName:
+          type: string
+        requesterLastNameInitial:
+          type: string
+          maxLength: 1
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: 30 jours après la création
+      required:
+      - id
+      - childPatientId
+      - childFirstName
+      - childLastName
+      - requesterFirstName
+      - requesterLastNameInitial
+      - createdAt
+      - expiresAt
+    GuardianRequests:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuardianRequest'
+      required:
+      - items
     PatientProfile:
       type: object
       properties:
@@ -4694,6 +5231,9 @@ components:
           enum:
           - active
           - deletion_pending
+      required:
+      - id
+      - displayName
     PagedPatientSummaries:
       type: object
       properties:
@@ -4813,6 +5353,9 @@ components:
           type: string
           format: uuid
           description: Offre de la liste d'attente qui a conduit à la réservation (RG-040)
+        patientInformed:
+          type: boolean
+          description: 'Secrétariat seulement, obligatoire et vrai (D3) : l''agent atteste avoir informé le patient ; ignoré pour un patient'
         questionnaire:
           type: object
           description: Phase 2 (RDV-008) ; ignoré
@@ -4907,6 +5450,9 @@ components:
           type: string
           format: uuid
           description: 'Le patient qui a réservé (le responsable pour une personne à charge, RG-043) ; absent pour une réservation du secrétariat (itération 18)'
+        patientDisplayName:
+          type: string
+          description: 'Nom affiché du patient (projection des événements `patient.*`, D5) : **rendu aux rôles de l''établissement seulement**, jamais au patient ni à son responsable ; absent tant qu''il n''est pas connu ou après la suppression du compte'
         start:
           type: string
           format: date-time
@@ -4941,7 +5487,7 @@ components:
           description: 'Motif libre d''annulation. Rendu par `getAppointment` seulement (patient, responsable ou établissement du rendez-vous) ; nul ou absent ailleurs, et après la suppression du compte du patient.'
         status:
           type: string
-          description: '`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived` à `no_show` à l''itération 18'
+          description: '`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived`, `in_consultation`, `completed` et `no_show` depuis l''itération 18 (RG-041)'
           enum:
           - pending_payment
           - pending
@@ -4973,6 +5519,16 @@ components:
           type: integer
           minimum: 0
           description: 'Secondes restantes de la retenue, calculées par le serveur au moment de la réponse : le compte à rebours ne dépend pas de l''horloge de l''appareil (D17) ; présent en `pending_payment` seulement'
+      required:
+      - id
+      - code
+      - establishmentId
+      - professionalId
+      - siteId
+      - patientId
+      - start
+      - end
+      - status
     PagedAppointments:
       type: object
       properties:
@@ -5106,7 +5662,7 @@ components:
             $ref: '#/components/schemas/Block'
         appointments:
           type: array
-          description: 'Rendez-vous de la période (D9) : sans nom de patient jusqu''à l''itération 18 (identifiant, code, statut, acte, heures ; le client affiche « Patient » et le code)'
+          description: 'Rendez-vous de la période (D9) avec `patientDisplayName` depuis l''itération 18 (D5) ; à défaut de nom connu, le client affiche « Patient » et le code'
           items:
             $ref: '#/components/schemas/Appointment'
       required:
@@ -5392,14 +5948,42 @@ components:
         appointmentId:
           type: string
           format: uuid
-        patientDisplayName:
+        code:
           type: string
-        arrivedAt:
+        siteId:
           type: string
-          format: date-time
+          format: uuid
         professionalId:
           type: string
           format: uuid
+        professionalDisplayName:
+          type: string
+        patientId:
+          type: string
+          format: uuid
+        patientDisplayName:
+          type: string
+          description: 'Nom affiché du patient (rôles de l''établissement) ; absent tant qu''il n''est pas connu'
+        start:
+          type: string
+          format: date-time
+        arrivedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - arrived
+          - in_consultation
+      required:
+      - appointmentId
+      - code
+      - siteId
+      - professionalId
+      - patientId
+      - start
+      - arrivedAt
+      - status
     QueueEntries:
       type: array
       items:
@@ -5809,25 +6393,125 @@ components:
           format: uuid
         invoiceNumber:
           type: string
+          description: 'Numérotation annuelle par établissement (RG-065)'
+        establishmentId:
+          type: string
+          format: uuid
+        siteId:
+          type: string
+          format: uuid
         patientId:
           type: string
           format: uuid
+          description: 'Le patient concerné (la personne à charge pour un proche)'
+        patientDisplayName:
+          type: string
+          description: 'Nom affiché (projection des événements `patient.*`) ; absent tant qu''il n''est pas connu ou après la suppression du compte'
         appointmentId:
           type: string
           format: uuid
+        appointmentCode:
+          type: string
+        appointmentStart:
+          type: string
+          format: date-time
         amountXof:
           type: integer
           minimum: 0
-          description: Montant en francs CFA (XOF), entier
+          description: 'Montant dû en francs CFA (XOF), entier ; ramené aux sommes conservées en cas d''annulation, d''acompte retenu ou d''absence (D9)'
         paidXof:
           type: integer
           minimum: 0
-          description: Montant en francs CFA (XOF), entier
+          description: 'Cumul net des écritures (XOF)'
+        balanceXof:
+          type: integer
+          minimum: 0
+          description: 'Reste à payer (XOF) ; zéro pour une facture annulée'
         status:
           type: string
+          enum:
+          - issued
+          - partially_paid
+          - paid
+          - cancelled
         issueDate:
           type: string
           format: date
+      required:
+      - id
+      - invoiceNumber
+      - establishmentId
+      - siteId
+      - patientId
+      - appointmentId
+      - appointmentCode
+      - appointmentStart
+      - amountXof
+      - paidXof
+      - balanceXof
+      - status
+      - issueDate
+    InvoiceDetail:
+      description: Facture et ses écritures, pour les rôles de l'établissement seulement
+      allOf:
+      - $ref: '#/components/schemas/Invoice'
+      - type: object
+        properties:
+          settlements:
+            type: array
+            items:
+              $ref: '#/components/schemas/Settlement'
+        required:
+        - settlements
+    Settlement:
+      type: object
+      description: |-
+        Écriture d'encaissement, jamais modifiée ni supprimée (RG-066). Une écriture inverse (`reversal`) retranche son montant.
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - payment
+          - reversal
+        amountXof:
+          type: integer
+          minimum: 1
+          description: 'Montant positif en XOF ; le sens est donné par `kind`'
+        means:
+          type: string
+          description: '`online` : paiement en ligne (ou son remboursement), jamais saisi au guichet'
+          enum:
+          - cash
+          - mobile_money
+          - card
+          - online
+        recordedAt:
+          type: string
+          format: date-time
+        reversedSettlementId:
+          type: string
+          format: uuid
+          description: 'Écriture d''origine, pour `reversal`'
+        reversed:
+          type: boolean
+          description: 'Vrai quand une écriture inverse porte sur cette écriture'
+        reason:
+          type: string
+          maxLength: 500
+          description: 'Motif d''une écriture inverse manuelle ; rendu par `getInvoice` seulement, jamais au patient'
+        recordedBy:
+          type: string
+          format: uuid
+          description: 'Identifiant de l''auteur de l''écriture ; rendu par `getInvoice` seulement, aux rôles de l''établissement, jamais au patient ; absent d''une écriture automatique (paiement en ligne, remboursement, reprise)'
+      required:
+      - id
+      - kind
+      - amountXof
+      - means
+      - recordedAt
     PagedInvoices:
       type: object
       properties:
@@ -5851,35 +6535,100 @@ components:
       properties:
         amountXof:
           type: integer
-          minimum: 0
-          description: Montant en francs CFA (XOF), entier
+          minimum: 1
+          description: 'Montant en francs CFA (XOF), entier, au plus le solde de la facture'
         means:
           type: string
           enum:
           - cash
-          - mobile_money_counter
-          - card_counter
+          - mobile_money
+          - card
       required:
       - amountXof
       - means
+    SettlementReversalInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 'Motif obligatoire ; ne quitte pas le service de facturation'
+      required:
+      - reason
+    ClosingByMeans:
+      type: object
+      properties:
+        cash:
+          type: integer
+          description: 'Montant net en XOF (peut être négatif)'
+        mobile_money:
+          type: integer
+          description: 'Montant net en XOF (peut être négatif)'
+        card:
+          type: integer
+          description: 'Montant net en XOF (peut être négatif)'
+      required:
+      - cash
+      - mobile_money
+      - card
+    DailyClosingSite:
+      type: object
+      properties:
+        siteId:
+          type: string
+          format: uuid
+        totalXof:
+          type: integer
+          description: 'Total net encaissé sur place (XOF), somme de `byMeans`'
+        byMeans:
+          $ref: '#/components/schemas/ClosingByMeans'
+        onlineXof:
+          type: integer
+          description: 'Paiements en ligne nets de la journée (XOF), à part'
+        invoiceCount:
+          type: integer
+          minimum: 0
+          description: 'Factures distinctes portant une écriture dans la journée'
+      required:
+      - siteId
+      - totalXof
+      - byMeans
+      - onlineXof
+      - invoiceCount
     DailyClosing:
       type: object
       properties:
         date:
           type: string
           format: date
+        closed:
+          type: boolean
+          description: 'Vrai pour une journée passée, qui ne change plus'
         totalXof:
           type: integer
-          minimum: 0
-          description: Montant en francs CFA (XOF), entier
+          description: 'Total net encaissé sur place (XOF), somme de `byMeans`'
         byMeans:
-          type: object
-          additionalProperties:
-            type: integer
-            minimum: 0
-            description: Montant en francs CFA (XOF), entier
+          $ref: '#/components/schemas/ClosingByMeans'
+        onlineXof:
+          type: integer
+          description: 'Paiements en ligne nets de la journée (XOF), à part'
         invoiceCount:
           type: integer
+          minimum: 0
+          description: 'Factures distinctes portant une écriture dans la journée'
+        sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyClosingSite'
+      required:
+      - date
+      - closed
+      - totalXof
+      - byMeans
+      - onlineXof
+      - invoiceCount
+      - sites
     Notification:
       type: object
       properties:
@@ -5902,10 +6651,18 @@ components:
           - appointment_expired
           - payment_failed
           - payment_refunded
+          - invoice_settled
+          - guardian_request
+          - dependent_added
+          - guardian_added
         appointmentId:
           type: string
           format: uuid
-          description: Rendez-vous concerné ; absent pour `waitlist_offer`
+          description: Rendez-vous concerné ; absent pour `waitlist_offer`, `invoice_settled`, `guardian_request`, `dependent_added` et `guardian_added`
+        invoiceId:
+          type: string
+          format: uuid
+          description: Facture concernée, pour `invoice_settled` seulement
         waitlistOfferId:
           type: string
           format: uuid

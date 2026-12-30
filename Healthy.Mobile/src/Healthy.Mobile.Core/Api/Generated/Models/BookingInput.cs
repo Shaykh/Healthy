@@ -19,6 +19,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>Absent : le patient connecté ; sinon une personne à charge dont il est responsable (RG-043)</summary>
         public Guid? PatientId { get; set; }
+        /// <summary>Secrétariat seulement, obligatoire et vrai (D3) : l&apos;agent atteste avoir informé le patient ; ignoré pour un patient</summary>
+        public bool? PatientInformed { get; set; }
         /// <summary>Mode choisi parmi les `paymentModes` des conditions de réservation ; un mode non proposé est refusé (`409` `appointment.payment_mode_unavailable`, D6)</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode? PaymentMode { get; set; }
         /// <summary>The professionalId property</summary>
@@ -68,6 +70,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             {
                 { "actId", n => { ActId = n.GetGuidValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
+                { "patientInformed", n => { PatientInformed = n.GetBoolValue(); } },
                 { "paymentMode", n => { PaymentMode = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode>(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
                 { "questionnaire", n => { Questionnaire = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire>(global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire.CreateFromDiscriminatorValue); } },
@@ -87,6 +90,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("actId", ActId);
             writer.WriteGuidValue("patientId", PatientId);
+            writer.WriteBoolValue("patientInformed", PatientInformed);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_paymentMode>("paymentMode", PaymentMode);
             writer.WriteGuidValue("professionalId", ProfessionalId);
             writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.BookingInput_questionnaire>("questionnaire", Questionnaire);

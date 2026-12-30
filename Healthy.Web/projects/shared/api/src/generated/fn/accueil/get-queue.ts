@@ -15,7 +15,7 @@ export interface GetQueue$Params {
  * Établissement actif ; doit figurer dans le claim establishments
  */
   'X-Establishment-Id': string;
-  siteId?: string;
+  siteId: string;
 }
 
 export function getQueue(http: HttpClient, rootUrl: string, params: GetQueue$Params, context?: HttpContext): Observable<StrictHttpResponse<QueueEntries>> {

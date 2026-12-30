@@ -15,12 +15,12 @@
 | --- | --- |
 | RG-001 | Le numéro de téléphone d'un compte patient est un numéro ivoirien au format E.164 (`+225` suivi de 10 chiffres) ; il est **unique** parmi les comptes patients actifs. |
 | RG-002 | Code OTP : 6 chiffres, valable 5 minutes, 3 essais ; au plus 5 envois par heure et par numéro ; au-delà, nouvel envoi impossible pendant 1 heure, avec un message qui le dit. |
-| RG-003 | Un compte patient est ouvert par une personne d'au moins 18 ans ; un mineur n'existe que comme personne à charge. |
-| RG-004 | Une personne à charge a au plus 2 responsables. Le **représentant légal** gère tout (rendez-vous, paiements, consentements) ; l'**aidant** gère rendez-vous et paiements, pas les consentements. |
+| RG-003 | Un compte patient est ouvert par une personne d'au moins 18 ans ; un mineur n'existe que comme personne à charge. Le secrétariat crée un mineur **avec son responsable** (nom, prénom, téléphone, lien ; itération 18, P8). La date de naissance du responsable est obligatoire et il est représentant légal (P14). |
+| RG-004 | Une personne à charge a au plus 2 responsables. Le **représentant légal** gère tout (rendez-vous, paiements, consentements) ; l'**aidant** gère rendez-vous et paiements, pas les consentements. **Itération 18 (P17 à P19)** : la limite de 2 vaut pour l'ajout par le secrétariat, la demande et la fusion. |
 | RG-005 | Pour réserver, le profil du patient concerné doit contenir nom, prénom, date de naissance et sexe. |
 | RG-006 | La couverture CMU ou d'assurance est **déclarative** au MVP : elle est enregistrée et affichée avec la mention « non vérifiée ». |
 | RG-007 | Une demande de suppression de compte prend effet après 30 jours, annulables par une reconnexion ; les données administratives sont alors anonymisées ; les factures et paiements sont conservés selon les obligations légales. Une suppression est refusée tant que le compte est responsable légal d'une personne à charge sans autre responsable. |
-| RG-008 | Un patient créé par un secrétariat (sans compte) est **non réclamé** ; si une personne s'inscrit ensuite avec le même téléphone et confirme nom et date de naissance, le dossier lui est rattaché. |
+| RG-008 | Un patient créé par un secrétariat (sans compte) est **non réclamé** ; si une personne s'inscrit ensuite avec le même téléphone et confirme nom et date de naissance, le dossier lui est rattaché. **Itération 18 (D2, P7)** : le rattachement a lieu à l'inscription, sur le même téléphone vérifié par code, avec nom, prénom et date de naissance identiques. À la création par un secrétariat, un dossier identique sur ces quatre données est lié à l'établissement ; sinon un nouveau dossier est créé ; la réponse est la même dans les deux cas. La fiche lue par l'établissement est réduite. Codes : `patient.invalid_registration`, `patient.invalid_phone`, `patient.underage` (400 ; mineur sans responsable ou responsable mineur), `patient.invalid_query` (400, recherche), `patient.not_found` (404, hors lien avec l'établissement). **Enfant (P17, P18)** : identique et déjà lié à l'établissement, `patient.possible_duplicate` (codes ajoutés : `patient.possible_duplicate`, `patient.not_a_dependent`, `patient.guardian_limit_reached`, 409) ; identique ailleurs, créé sans rien dire, et une demande de 30 jours est adressée aux représentants légaux des dossiers identiques ayant moins de 2 responsables (à leur inscription s'ils n'ont pas de compte). Accord : fusion, dossier du sollicité conservé, irréversible ; refus ou silence : dossiers séparés. Codes : `patient.guardian_request_not_found` (404), `patient.guardian_request_expired`, `patient.guardian_request_closed` (409). |
 | RG-009 | À l'inscription, le patient accepte les conditions d'utilisation et le traitement de ses données (consentement versionné) ; sans ce consentement, il ne peut que rechercher. |
 | RG-010 | Pour soumettre son profil, un professionnel renseigne profession, spécialités, numéro d'inscription à l'Ordre (si sa profession en a un) et dépose : diplôme, justificatif d'inscription à l'Ordre ou autorisation d'exercer, pièce d'identité. |
 | RG-011 | Seul un professionnel **vérifié** peut être `practitioner` d'un établissement, avoir des actes réservables et apparaître dans l'annuaire. |
@@ -217,7 +217,14 @@ stateDiagram-v2
 **Critères d'acceptation**
 - Étant donné une borne abaissée sous la valeur d'un établissement, quand elle est enregistrée, alors l'établissement est ramené à la nouvelle borne et son administrateur est prévenu.
 
-### US-084 à US-089 — Réservées
+### US-084 — Répondre à une demande de responsable (itération 18)
+**En tant que** représentant légal **je veux** accepter ou refuser qu'une personne devienne second responsable de mon enfant **afin de** garder le contrôle de son dossier.
+**Règles** : RG-003, RG-004, RG-008 · **Politique** : POL-120 · **Contrats** : `listMyGuardianRequests`, `acceptGuardianRequest`, `declineGuardianRequest` · `patient.guardian-requested`, `patient.merged`
+**Critères d'acceptation**
+- Étant donné une demande, quand je l'ouvre, alors je vois mon enfant, le prénom et l'initiale du demandeur, jamais d'établissement, et je suis averti qu'il verra les rendez-vous de l'enfant et gérera ses consentements, que chacun verra les rendez-vous pris par l'autre, et que l'accord est définitif (P21).
+- Étant donné un refus ou mon silence pendant 30 jours (comptés de mon inscription si je n'avais pas de compte, P20), alors les dossiers restent séparés et le demandeur n'apprend rien.
+
+### US-085 à US-089 — Réservées
 
 ## 5. Écrans
 
@@ -225,6 +232,7 @@ stateDiagram-v2
 | --- | --- | --- | --- |
 | Inscription et OTP | App, web patient | Numéro, code à 6 chiffres (champ unique, collage automatique du SMS), compte à rebours | Code expiré, envois épuisés, numéro déjà inscrit (proposer la connexion) |
 | Profil et proches | App, web patient | Identité, couverture (« non vérifiée »), liste des proches avec leur relation | Profil incomplet (bandeau d'information) |
+| Demandes de responsable (itération 18) | App, web patient | Enfant concerné, prénom et initiale du demandeur, ce que l'accord permet (rendez-vous, paiements, factures, consentements) et son caractère définitif, « Accepter », « Refuser » | Aucune demande ; demande échue ou sans objet |
 | Consentements | App, web patient | Liste, date, version, bouton de retrait | Aidant : lecture seule |
 | Profil professionnel | Portail pro | Identité, profession, spécialités, justificatifs, statut de vérification | Refusé : motif en bandeau `danger` |
 | Mon établissement | Portail pro | Informations, sites (carte, point de repère), membres, actes, statut | Vérifié non publié : explication |

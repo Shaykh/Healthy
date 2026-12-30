@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PatientProfile } from '../../models/patient-profile';
+import { EstablishmentPatient } from '../../models/establishment-patient';
 
 export interface GetEstablishmentPatient$Params {
   patientId: string;
@@ -18,7 +18,7 @@ export interface GetEstablishmentPatient$Params {
   'X-Establishment-Id': string;
 }
 
-export function getEstablishmentPatient(http: HttpClient, rootUrl: string, params: GetEstablishmentPatient$Params, context?: HttpContext): Observable<StrictHttpResponse<PatientProfile>> {
+export function getEstablishmentPatient(http: HttpClient, rootUrl: string, params: GetEstablishmentPatient$Params, context?: HttpContext): Observable<StrictHttpResponse<EstablishmentPatient>> {
   const rb = new RequestBuilder(rootUrl, getEstablishmentPatient.PATH, 'get');
   if (params) {
     rb.path('patientId', params.patientId, {});
@@ -30,7 +30,7 @@ export function getEstablishmentPatient(http: HttpClient, rootUrl: string, param
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<PatientProfile>;
+      return r as StrictHttpResponse<EstablishmentPatient>;
     })
   );
 }

@@ -40,7 +40,7 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
     to: '',
     availability: [{ ruleId: 'r1', professionalId: 'p1', siteId: 's1', start: `${TODAY}T08:00:00Z`, end: `${TODAY}T12:00:00Z`, onlineBooking: true }],
     blocks: [{ id: 'b1', establishmentId: E, professionalId: 'p1', from: `${TODAY}T14:00:00Z`, to: `${TODAY}T15:00:00Z`, reason: 'Réunion' }],
-    appointments: [{ id: 'a1', professionalId: 'p1', siteId: 's1', start: `${TODAY}T09:00:00Z`, end: `${TODAY}T09:30:00Z`, status: 'confirmed' }],
+    appointments: [{ id: 'a1', professionalId: 'p1', siteId: 's1', start: `${TODAY}T09:00:00Z`, end: `${TODAY}T09:30:00Z`, status: 'confirmed' } as Appointment],
   });
 
   let confirmations: ConfirmOptions[];
@@ -247,7 +247,7 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
   it('Given_AMonthWithBlocksAndAppointments_When_Rendered_Then_TheTodayCellShowsTheirCounts', async () => {
     await open(['secretary'], () => ({
       ...agendaFor(),
-      appointments: [...agendaFor().appointments, { id: 'a-no-start', status: 'pending' }],
+      appointments: [...agendaFor().appointments, { id: 'a-no-start', status: 'pending' } as Appointment],
     }));
 
     await ui.click('.agenda__view-month');
@@ -270,7 +270,7 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
     const later = new Date(Math.floor(Date.now() / 1000) * 1000 + 48 * 3_600_000).toISOString();
     const DEEP = { date: abidjanDayKey(later), appointment: 'a9' };
     const booked = (over: Partial<Appointment> = {}): Appointment => ({
-      id: 'a9', code: 'RV-7K2', status: 'confirmed', professionalId: 'p1', siteId: 's1', actLabel: 'Consultation', patientId: 'secret-patient', start: later, end: later, ...over,
+      id: 'a9', establishmentId: 'e1', code: 'RV-7K2', status: 'confirmed', professionalId: 'p1', siteId: 's1', actLabel: 'Consultation', patientId: 'secret-patient', start: later, end: later, ...over,
     });
     const withAppointments = (...appointments: Appointment[]) => (): Agenda => ({ from: '', to: '', availability: [], blocks: [], appointments });
     const deep = (roles: string[], over: Partial<Appointment> = {}, fake = new FakeApi().on(cancelAppointment, () => booked({ status: 'cancelled' }))): Promise<void> =>
@@ -438,7 +438,7 @@ describe('AgendaComponent (US-041, RG-047, D9)', () => {
     it('Given_TheMonthView_When_Shown_Then_EachStatusHasAnIconAndAWord', async () => {
       await open(['secretary'], () => ({
         ...agendaFor(),
-        appointments: [...agendaFor().appointments, { id: 'a2', status: 'cancelled', start: `${TODAY}T10:00:00Z` }, { id: 'a3', status: 'confirmed', start: `${TODAY}T11:00:00Z` }],
+        appointments: [...agendaFor().appointments, { id: 'a2', status: 'cancelled', start: `${TODAY}T10:00:00Z` } as Appointment, { id: 'a3', status: 'confirmed', start: `${TODAY}T11:00:00Z` } as Appointment],
       }));
 
       await ui.click('.agenda__view-month');

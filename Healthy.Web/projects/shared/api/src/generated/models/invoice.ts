@@ -4,18 +4,40 @@
 export interface Invoice {
 
   /**
-   * Montant en francs CFA (XOF), entier
+   * Montant dû en francs CFA (XOF), entier ; ramené aux sommes conservées en cas d'annulation, d'acompte retenu ou d'absence (D9)
    */
-  amountXof?: number;
-  appointmentId?: string;
-  id?: string;
-  invoiceNumber?: string;
-  issueDate?: string;
+  amountXof: number;
+  appointmentCode: string;
+  appointmentId: string;
+  appointmentStart: string;
 
   /**
-   * Montant en francs CFA (XOF), entier
+   * Reste à payer (XOF) ; zéro pour une facture annulée
    */
-  paidXof?: number;
-  patientId?: string;
-  status?: string;
+  balanceXof: number;
+  establishmentId: string;
+  id: string;
+
+  /**
+   * Numérotation annuelle par établissement (RG-065)
+   */
+  invoiceNumber: string;
+  issueDate: string;
+
+  /**
+   * Cumul net des écritures (XOF)
+   */
+  paidXof: number;
+
+  /**
+   * Nom affiché (projection des événements `patient.*`) ; absent tant qu'il n'est pas connu ou après la suppression du compte
+   */
+  patientDisplayName?: string;
+
+  /**
+   * Le patient concerné (la personne à charge pour un proche)
+   */
+  patientId: string;
+  siteId: string;
+  status: 'issued' | 'partially_paid' | 'paid' | 'cancelled';
 }

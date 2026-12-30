@@ -2,11 +2,14 @@
 #pragma warning disable CS0618
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.Receipt;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.Settlements;
+using Healthy.Mobile.Core.Api.Generated.Models;
 using Microsoft.Kiota.Abstractions.Extensions;
+using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using System.Threading;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item
 {
@@ -41,6 +44,61 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
         public WithInvoiceItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/invoices/{invoiceId}", rawUrl)
         {
+        }
+        /// <summary>
+        /// Facture de l&apos;établissement actif avec ses écritures (`settlements`), écritures inverses comprises (US-065 c2). C&apos;est la **seule** lecture qui rend le motif (`reason`) d&apos;une écriture inverse et l&apos;auteur (`recordedBy`) de chaque écriture ; elle est réservée aux rôles de l&apos;établissement. `404` `billing.invoice_not_found` : facture inconnue ou d&apos;un autre établissement.
+        /// </summary>
+        /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.InvoiceDetail"/></returns>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.InvoiceDetail?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.InvoiceDetail> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.InvoiceDetail>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.InvoiceDetail.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <summary>
+        /// Facture de l&apos;établissement actif avec ses écritures (`settlements`), écritures inverses comprises (US-065 c2). C&apos;est la **seule** lecture qui rend le motif (`reason`) d&apos;une écriture inverse et l&apos;auteur (`recordedBy`) de chaque écriture ; elle est réservée aux rôles de l&apos;établissement. `404` `billing.invoice_not_found` : facture inconnue ou d&apos;un autre établissement.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
+        /// </summary>
+        /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.WithInvoiceItemRequestBuilder"/></returns>
+        /// <param name="rawUrl">The raw URL to use for the request builder.</param>
+        public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.WithInvoiceItemRequestBuilder WithUrl(string rawUrl)
+        {
+            return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.WithInvoiceItemRequestBuilder(rawUrl, RequestAdapter);
         }
     }
 }

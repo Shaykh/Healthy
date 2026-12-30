@@ -4,8 +4,8 @@
 export interface SettlementInput {
 
   /**
-   * Montant en francs CFA (XOF), entier
+   * Montant en francs CFA (XOF), entier, au plus le solde de la facture
    */
   amountXof: number;
-  means: 'cash' | 'mobile_money_counter' | 'card_counter';
+  means: 'cash' | 'mobile_money' | 'card';
 }

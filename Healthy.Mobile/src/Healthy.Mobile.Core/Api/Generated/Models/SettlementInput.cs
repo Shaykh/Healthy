@@ -14,7 +14,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Montant en francs CFA (XOF), entier</summary>
+        /// <summary>Montant en francs CFA (XOF), entier, au plus le solde de la facture</summary>
         public int? AmountXof { get; set; }
         /// <summary>The means property</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.SettlementInput_means? Means { get; set; }

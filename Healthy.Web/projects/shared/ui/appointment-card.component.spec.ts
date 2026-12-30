@@ -13,6 +13,10 @@ import { AppointmentCardComponent } from './appointment-card.component';
 
 const APPOINTMENT: Appointment = {
   id: 'a1',
+  establishmentId: 'e1',
+  patientId: 'pt1',
+  professionalId: 'p1',
+  siteId: 's1',
   code: 'RV-7K2',
   status: 'confirmed',
   start: '2026-12-30T09:30:00Z',
@@ -94,7 +98,7 @@ describe('AppointmentCardComponent (US-034, US-041)', () => {
   });
 
   it('Given_AnAppointmentWithoutDetails_When_Rendered_Then_NoEmptyLineIsShown', async () => {
-    const el = await render({ appointment: { id: 'a2', status: 'cancelled' } });
+    const el = await render({ appointment: { id: 'a2', status: 'cancelled' } as Appointment });
 
     for (const part of ['when', 'practitioner', 'site', 'act', 'code', 'person']) {
       expect(el.querySelector(`.appointment-card__${part}`)).toBeNull();

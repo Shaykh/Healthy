@@ -34,11 +34,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Mine
         {
         }
         /// <summary>
-        /// Lister mes factures et reçus
+        /// Factures du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (US-062), de la plus récente à la plus ancienne. Sans les écritures d&apos;encaissement : le patient ne reçoit **jamais** le motif d&apos;une écriture inverse.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedInvoices"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -53,13 +54,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Mine
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedInvoices>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedInvoices.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister mes factures et reçus
+        /// Factures du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (US-062), de la plus récente à la plus ancienne. Sans les écritures d&apos;encaissement : le patient ne reçoit **jamais** le motif d&apos;une écriture inverse.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -87,7 +89,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Mine
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Mine.MineRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Lister mes factures et reçus
+        /// Factures du patient connecté et des personnes à sa charge dont il est responsable, tous établissements confondus (US-062), de la plus récente à la plus ancienne. Sans les écritures d&apos;encaissement : le patient ne reçoit **jamais** le motif d&apos;une écriture inverse.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class MineRequestBuilderGetQueryParameters 

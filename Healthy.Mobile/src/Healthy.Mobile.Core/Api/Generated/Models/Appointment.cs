@@ -62,6 +62,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind? OnlineAmountKind { get; set; }
         /// <summary>Montant à payer en ligne, figé à la réservation (XOF, D5) ; absent pour un paiement sur place</summary>
         public int? OnlineAmountXof { get; set; }
+        /// <summary>Nom affiché du patient (projection des événements `patient.*`, D5) : **rendu aux rôles de l&apos;établissement seulement**, jamais au patient ni à son responsable ; absent tant qu&apos;il n&apos;est pas connu ou après la suppression du compte</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? PatientDisplayName { get; set; }
+#nullable restore
+#else
+        public string PatientDisplayName { get; set; }
+#endif
         /// <summary>Le patient concerné (la personne à charge pour un rendez-vous d&apos;un proche)</summary>
         public Guid? PatientId { get; set; }
         /// <summary>`on_site` ou `online`</summary>
@@ -94,7 +102,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The start property</summary>
         public DateTimeOffset? Start { get; set; }
-        /// <summary>`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived` à `no_show` à l&apos;itération 18</summary>
+        /// <summary>`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived`, `in_consultation`, `completed` et `no_show` depuis l&apos;itération 18 (RG-041)</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Appointment_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Appointment"/> and sets the default values.
@@ -136,6 +144,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "onlineAmountKind", n => { OnlineAmountKind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind>(); } },
                 { "onlineAmountXof", n => { OnlineAmountXof = n.GetIntValue(); } },
+                { "patientDisplayName", n => { PatientDisplayName = n.GetStringValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
                 { "paymentMode", n => { PaymentMode = n.GetStringValue(); } },
                 { "professionalDisplayName", n => { ProfessionalDisplayName = n.GetStringValue(); } },
@@ -168,6 +177,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteGuidValue("id", Id);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.OnlineAmountKind>("onlineAmountKind", OnlineAmountKind);
             writer.WriteIntValue("onlineAmountXof", OnlineAmountXof);
+            writer.WriteStringValue("patientDisplayName", PatientDisplayName);
             writer.WriteGuidValue("patientId", PatientId);
             writer.WriteStringValue("paymentMode", PaymentMode);
             writer.WriteStringValue("professionalDisplayName", ProfessionalDisplayName);

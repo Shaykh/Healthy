@@ -60,6 +60,8 @@ public static class Policies
     public const string ManageReception = "POL-155";
     /// <summary>POL-156 <c>ConductAppointment</c> : établissement, <c>practitioner</c>, <c>replacement</c>.</summary>
     public const string ConductAppointment = "POL-156";
+    /// <summary>POL-157 <c>DeclareNoShow</c> : établissement, <c>practitioner</c>, <c>replacement</c> (leur agenda), <c>reception</c>, <c>secretary</c>. Politique enregistrée avec la route (itération 18, Task 5).</summary>
+    public const string DeclareNoShow = "POL-157";
     /// <summary>POL-160 <c>PayAppointment</c> : rôle <c>patient</c>.</summary>
     public const string PayAppointment = "POL-160";
     /// <summary>POL-161 <c>ReadPayment</c> : <c>patient</c> ou établissement (<c>establishment_billing</c>, <c>establishment_admin</c>).</summary>

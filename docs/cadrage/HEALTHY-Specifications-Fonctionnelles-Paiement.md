@@ -18,14 +18,25 @@
 | RG-062 | Un rendez-vous a au plus un paiement en ligne réussi ; après un échec, le patient peut réessayer tant que le créneau est retenu. |
 | RG-063 | Un paiement réussi après l'expiration du créneau confirme le rendez-vous si le créneau est encore libre ; sinon il est remboursé intégralement et automatiquement, et le patient est prévenu. |
 | RG-064 | Remboursements : **intégral** (reste dû) si l'établissement annule, si la plateforme suspend avec annulation, si le patient annule dans le délai gratuit, ou si le patient annule hors délai un **tarif entier** (tout montant égal au tarif, RG-060) ; **l'acompte seul est retenu** si le patient annule hors délai un rendez-vous payé par acompte (la suppression du compte suit la règle du patient) ; aucun remboursement automatique en cas d'absence. Automatique et asynchrone (D10). |
-| RG-065 | Une facture est créée à la confirmation d'un rendez-vous payé en ligne (soldée par le paiement) ou à l'arrivée d'un patient qui paie sur place ; numérotation annuelle par établissement (existante). |
-| RG-066 | Encaissement sur place : espèces, Mobile Money au guichet ou carte ; partiel autorisé ; la facture est soldée quand le cumul atteint le montant ; un encaissement n'est jamais modifié, il est annulé par une écriture inverse motivée. |
+| RG-065 | Une facture est créée à la confirmation d'un rendez-vous payé en ligne (soldée par le paiement du tarif entier, **partiellement payée** après un acompte, solde au guichet) ou à l'arrivée d'un patient qui paie sur place ; montant : le tarif ; une facture au plus par rendez-vous ; tarif nul : aucune facture ; numérotation annuelle **par établissement** (D8, itération 18). **P16** : une arrivée annulée annule la facture sur place sans somme reçue (elle est gardée sinon) ; une nouvelle arrivée la rouvre sous le même numéro ; une absence annulée rétablit le tarif. Aucun encaissement n'est effacé. |
+| RG-066 | Encaissement sur place : espèces, Mobile Money au guichet ou carte ; partiel autorisé ; la facture est soldée quand le cumul atteint le montant ; un encaissement n'est jamais modifié, il est annulé par une écriture inverse motivée. **Itération 18 (D10)** : moyens au guichet `cash`, `mobile_money`, `card` ; jamais au-delà du solde ; une seule écriture inverse par encaissement ; le motif ne quitte pas Billing et n'est jamais rendu au patient. L'auteur de chaque écriture est conservé et rendu aux seuls rôles de facturation de l'établissement (P11). |
 | RG-067 | Le patient télécharge un reçu (PDF) pour toute facture soldée, pour lui ou une personne à sa charge. |
 | RG-068 | La clôture journalière d'un site totalise les encaissements par moyen de paiement et les paiements en ligne de la journée ; elle se consulte à tout moment et se fige à minuit (heure d'Abidjan). |
 | RG-069 | Toute transition d'un paiement (initié, en attente, réussi, échoué, remboursé) est conservée dans un journal non modifiable avec sa source (notification, vérification, back-office). |
 | RG-070 | Un paiement resté « en attente » plus de 30 minutes est vérifié auprès de l'agrégateur ; au-delà, il est signalé en supervision. |
 | RG-071 | Les frais de l'agrégateur et une éventuelle commission de la plateforme sont enregistrés sur chaque transaction (taux du contrat) ; leur répartition entre plateforme et établissement est à confirmer avec le modèle économique. |
 | RG-072 | Un remboursement est initié par l'établissement (`establishment_billing`, `establishment_admin`) ou automatiquement (RG-063, RG-064) ; il ne dépasse jamais le montant payé. |
+
+**État d'une facture selon le rendez-vous (itération 18, D9 ; à valider par la comptabilité)** :
+
+| Cas | Effet sur la facture |
+| --- | --- |
+| Annulation remboursable | `cancelled` |
+| Annulation avec acompte retenu (RG-064) | Ramenée à l'acompte, `paid` |
+| Absence | Ramenée aux sommes reçues ; `cancelled` si rien n'a été reçu |
+| `payment.refunded` | Écriture inverse ajoutée |
+
+La clôture (RG-068) est calculée à la lecture sur la date d'enregistrement des écritures (heure d'Abidjan) ; une écriture inverse compte le jour où elle est saisie, une journée passée ne change donc plus (D12). Le reçu (RG-067) ne porte ni acte ni motif (D11).
 
 > **Recette et développement (simulateur).** L'adresse de paiement ouvre une page statique qui annonce une simulation : aucun champ de saisie, aucune donnée de transaction, aucun script, aucun changement d'état ; le paiement aboutit par la notification. Elle n'est servie que si le simulateur est actif (jamais en Production) et la Gateway ne la route que par `SimulatorCheckout:Enabled` (désactivé par défaut).
 
@@ -82,7 +93,7 @@ stateDiagram-v2
 
 ### US-065 — Encaisser sur place
 **En tant qu'**agente d'accueil **je veux** enregistrer un paiement en espèces ou au guichet **afin de** solder la facture du patient.
-**Couvre** : PAY-005, FIN-002, FIN-003, FIN-005, FIN-007, ETA-016 · **Règles** : RG-065, RG-066 · **Politique** : POL-170 · **Contrats** : `listInvoices`, `recordOnSiteSettlement` · `billing.invoice.settled`
+**Couvre** : PAY-005, FIN-002, FIN-003, FIN-005, FIN-007, ETA-016 · **Règles** : RG-065, RG-066 · **Politique** : POL-170 · **Contrats** : `listInvoices`, `getInvoice`, `recordOnSiteSettlement`, `reverseSettlement` · `billing.invoice.settled`
 **Critères d'acceptation**
 - Étant donné une facture de 15 000 FCFA, quand j'encaisse 10 000 puis 5 000 FCFA, alors elle est soldée après le second encaissement.
 - Étant donné une erreur de saisie, quand je veux la corriger, alors j'enregistre une écriture inverse motivée ; l'encaissement d'origine reste visible.
@@ -132,6 +143,21 @@ stateDiagram-v2
 | `payment.already_paid` | 409 | `initiatePayment` | Une transaction a réussi |
 | `payment.not_refundable` | 409 | `refundPayment` | Paiement jamais encaissé ou déjà remboursé en totalité ; un paiement `failed` dont le succès est arrivé tard est remboursable, et la part d'un remboursement manuel échoué peut être redemandée |
 | `payment.refund_exceeds_balance` | 409 | `refundPayment` | Montant supérieur au reste remboursable (RG-072) |
+
+## 4 ter. Codes d'erreur `billing.*` (itération 18)
+
+| Code | Statut | Opération | Cause |
+| --- | --- | --- | --- |
+| `billing.invalid_query` | 400 | `listInvoices`, `listMyInvoices`, `getDailyClosing` | Filtre, date ou période invalide |
+| `billing.invalid_settlement` | 400 | `recordOnSiteSettlement` | Montant ou moyen invalide |
+| `billing.invalid_reversal` | 400 | `reverseSettlement` | Motif absent ou de plus de 500 caractères |
+| `billing.invoice_not_found` | 404 | lectures et écritures d'une facture | Facture inconnue ou hors portée |
+| `billing.settlement_not_found` | 404 | `reverseSettlement` | Écriture inconnue pour cette facture |
+| `billing.amount_exceeds_balance` | 409 | `recordOnSiteSettlement` | Montant supérieur au solde |
+| `billing.invoice_cancelled` | 409 | `recordOnSiteSettlement` | Facture annulée |
+| `billing.settlement_already_reversed` | 409 | `reverseSettlement` | Encaissement déjà contre-passé |
+| `billing.settlement_not_reversible` | 409 | `reverseSettlement` | Écriture inverse ou paiement en ligne |
+| `billing.receipt_unavailable` | 409 | `getInvoiceReceipt` | Facture non soldée |
 
 ## 5. Écrans
 

@@ -34,7 +34,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.Receipt
         {
         }
         /// <summary>
-        /// Télécharger le reçu (PDF) d&apos;une facture soldée
+        /// Reçu PDF généré à la demande pour une facture **soldée** (`paid`), pour soi ou une personne à charge (RG-067, D11) : numéro, établissement, patient, date, montant en FCFA et moyens de paiement ; **ni acte ni motif**. `404` `billing.invoice_not_found` : facture inconnue ou hors portée (existence non révélée) ; `409` `billing.receipt_unavailable` : facture non soldée ou annulée.
         /// </summary>
         /// <returns>A <see cref="Stream"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -42,6 +42,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.Receipt
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 404 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<Stream?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -57,11 +58,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.Item.Receipt
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "404", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendPrimitiveAsync<Stream>(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Télécharger le reçu (PDF) d&apos;une facture soldée
+        /// Reçu PDF généré à la demande pour une facture **soldée** (`paid`), pour soi ou une personne à charge (RG-067, D11) : numéro, établissement, patient, date, montant en FCFA et moyens de paiement ; **ni acte ni motif**. `404` `billing.invoice_not_found` : facture inconnue ou hors portée (existence non révélée) ; `409` `billing.receipt_unavailable` : facture non soldée ou annulée.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

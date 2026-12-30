@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Invoice } from '../../models/invoice';
+import { InvoiceDetail } from '../../models/invoice-detail';
 import { SettlementInput } from '../../models/settlement-input';
 
 export interface RecordOnSiteSettlement$Params {
@@ -25,7 +25,7 @@ export interface RecordOnSiteSettlement$Params {
       body: SettlementInput
 }
 
-export function recordOnSiteSettlement(http: HttpClient, rootUrl: string, params: RecordOnSiteSettlement$Params, context?: HttpContext): Observable<StrictHttpResponse<Invoice>> {
+export function recordOnSiteSettlement(http: HttpClient, rootUrl: string, params: RecordOnSiteSettlement$Params, context?: HttpContext): Observable<StrictHttpResponse<InvoiceDetail>> {
   const rb = new RequestBuilder(rootUrl, recordOnSiteSettlement.PATH, 'post');
   if (params) {
     rb.path('invoiceId', params.invoiceId, {});
@@ -39,7 +39,7 @@ export function recordOnSiteSettlement(http: HttpClient, rootUrl: string, params
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Invoice>;
+      return r as StrictHttpResponse<InvoiceDetail>;
     })
   );
 }

@@ -15,13 +15,27 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Montant en francs CFA (XOF), entier</summary>
+        /// <summary>Montant dû en francs CFA (XOF), entier ; ramené aux sommes conservées en cas d&apos;annulation, d&apos;acompte retenu ou d&apos;absence (D9)</summary>
         public int? AmountXof { get; set; }
+        /// <summary>The appointmentCode property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? AppointmentCode { get; set; }
+#nullable restore
+#else
+        public string AppointmentCode { get; set; }
+#endif
         /// <summary>The appointmentId property</summary>
         public Guid? AppointmentId { get; set; }
+        /// <summary>The appointmentStart property</summary>
+        public DateTimeOffset? AppointmentStart { get; set; }
+        /// <summary>Reste à payer (XOF) ; zéro pour une facture annulée</summary>
+        public int? BalanceXof { get; set; }
+        /// <summary>The establishmentId property</summary>
+        public Guid? EstablishmentId { get; set; }
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
-        /// <summary>The invoiceNumber property</summary>
+        /// <summary>Numérotation annuelle par établissement (RG-065)</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? InvoiceNumber { get; set; }
@@ -31,18 +45,22 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The issueDate property</summary>
         public Date? IssueDate { get; set; }
-        /// <summary>Montant en francs CFA (XOF), entier</summary>
+        /// <summary>Cumul net des écritures (XOF)</summary>
         public int? PaidXof { get; set; }
-        /// <summary>The patientId property</summary>
-        public Guid? PatientId { get; set; }
-        /// <summary>The status property</summary>
+        /// <summary>Nom affiché (projection des événements `patient.*`) ; absent tant qu&apos;il n&apos;est pas connu ou après la suppression du compte</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? Status { get; set; }
+        public string? PatientDisplayName { get; set; }
 #nullable restore
 #else
-        public string Status { get; set; }
+        public string PatientDisplayName { get; set; }
 #endif
+        /// <summary>Le patient concerné (la personne à charge pour un proche)</summary>
+        public Guid? PatientId { get; set; }
+        /// <summary>The siteId property</summary>
+        public Guid? SiteId { get; set; }
+        /// <summary>The status property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.Invoice_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.Invoice"/> and sets the default values.
         /// </summary>
@@ -69,13 +87,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "amountXof", n => { AmountXof = n.GetIntValue(); } },
+                { "appointmentCode", n => { AppointmentCode = n.GetStringValue(); } },
                 { "appointmentId", n => { AppointmentId = n.GetGuidValue(); } },
+                { "appointmentStart", n => { AppointmentStart = n.GetDateTimeOffsetValue(); } },
+                { "balanceXof", n => { BalanceXof = n.GetIntValue(); } },
+                { "establishmentId", n => { EstablishmentId = n.GetGuidValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "invoiceNumber", n => { InvoiceNumber = n.GetStringValue(); } },
                 { "issueDate", n => { IssueDate = n.GetDateValue(); } },
                 { "paidXof", n => { PaidXof = n.GetIntValue(); } },
+                { "patientDisplayName", n => { PatientDisplayName = n.GetStringValue(); } },
                 { "patientId", n => { PatientId = n.GetGuidValue(); } },
-                { "status", n => { Status = n.GetStringValue(); } },
+                { "siteId", n => { SiteId = n.GetGuidValue(); } },
+                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Invoice_status>(); } },
             };
         }
         /// <summary>
@@ -86,13 +110,19 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteIntValue("amountXof", AmountXof);
+            writer.WriteStringValue("appointmentCode", AppointmentCode);
             writer.WriteGuidValue("appointmentId", AppointmentId);
+            writer.WriteDateTimeOffsetValue("appointmentStart", AppointmentStart);
+            writer.WriteIntValue("balanceXof", BalanceXof);
+            writer.WriteGuidValue("establishmentId", EstablishmentId);
             writer.WriteGuidValue("id", Id);
             writer.WriteStringValue("invoiceNumber", InvoiceNumber);
             writer.WriteDateValue("issueDate", IssueDate);
             writer.WriteIntValue("paidXof", PaidXof);
+            writer.WriteStringValue("patientDisplayName", PatientDisplayName);
             writer.WriteGuidValue("patientId", PatientId);
-            writer.WriteStringValue("status", Status);
+            writer.WriteGuidValue("siteId", SiteId);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Invoice_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

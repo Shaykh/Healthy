@@ -3,8 +3,8 @@
 
 export interface PatientSummary {
   dateOfBirth?: string;
-  displayName?: string;
-  id?: string;
+  displayName: string;
+  id: string;
   phoneMasked?: string;
   status?: 'active' | 'deletion_pending';
 }

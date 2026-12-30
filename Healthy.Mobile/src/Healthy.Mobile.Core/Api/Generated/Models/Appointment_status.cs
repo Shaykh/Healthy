@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Healthy.Mobile.Core.Api.Generated.Models
 {
-    /// <summary>`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived` à `no_show` à l&apos;itération 18</summary>
+    /// <summary>`pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived`, `in_consultation`, `completed` et `no_show` depuis l&apos;itération 18 (RG-041)</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum Appointment_status
     {

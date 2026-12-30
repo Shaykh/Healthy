@@ -14,7 +14,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>Rendez-vous concerné ; absent pour `waitlist_offer`</summary>
+        /// <summary>Rendez-vous concerné ; absent pour `waitlist_offer`, `invoice_settled`, `guardian_request`, `dependent_added` et `guardian_added`</summary>
         public Guid? AppointmentId { get; set; }
         /// <summary>The body property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -26,6 +26,8 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #endif
         /// <summary>The id property</summary>
         public Guid? Id { get; set; }
+        /// <summary>Facture concernée, pour `invoice_settled` seulement</summary>
+        public Guid? InvoiceId { get; set; }
         /// <summary>Nature de la notification (US-046) ; les gabarits ne portent ni motif ni spécialité</summary>
         public global::Healthy.Mobile.Core.Api.Generated.Models.Notification_kind? Kind { get; set; }
         /// <summary>The occurredAt property</summary>
@@ -70,6 +72,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
                 { "appointmentId", n => { AppointmentId = n.GetGuidValue(); } },
                 { "body", n => { Body = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
+                { "invoiceId", n => { InvoiceId = n.GetGuidValue(); } },
                 { "kind", n => { Kind = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Notification_kind>(); } },
                 { "occurredAt", n => { OccurredAt = n.GetDateTimeOffsetValue(); } },
                 { "readAt", n => { ReadAt = n.GetDateTimeOffsetValue(); } },
@@ -87,6 +90,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             writer.WriteGuidValue("appointmentId", AppointmentId);
             writer.WriteStringValue("body", Body);
             writer.WriteGuidValue("id", Id);
+            writer.WriteGuidValue("invoiceId", InvoiceId);
             writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.Notification_kind>("kind", Kind);
             writer.WriteDateTimeOffsetValue("occurredAt", OccurredAt);
             writer.WriteDateTimeOffsetValue("readAt", ReadAt);

@@ -41,7 +41,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public InvoicesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/invoices{?fields*,from*,page*,pageSize*,status*,to*}", pathParameters)
+        public InvoicesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/invoices{?fields*,from*,page*,pageSize*,status*,to*,unpaid*}", pathParameters)
         {
         }
         /// <summary>
@@ -49,15 +49,16 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public InvoicesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/invoices{?fields*,from*,page*,pageSize*,status*,to*}", rawUrl)
+        public InvoicesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/v1/invoices{?fields*,from*,page*,pageSize*,status*,to*,unpaid*}", rawUrl)
         {
         }
         /// <summary>
-        /// Lister les factures de l&apos;établissement actif
+        /// Factures de l&apos;établissement actif, de la plus récente à la plus ancienne. `from` et `to` bornent la date d&apos;émission. `unpaid=true` ne garde que les **impayées** (solde positif : `issued` et `partially_paid`, US-066). Refus `400` `billing.invalid_query` : statut inconnu, période incohérente ou pagination invalide.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedInvoices"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -72,13 +73,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedInvoices>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedInvoices.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Lister les factures de l&apos;établissement actif
+        /// Factures de l&apos;établissement actif, de la plus récente à la plus ancienne. `from` et `to` bornent la date d&apos;émission. `unpaid=true` ne garde que les **impayées** (solde positif : `issued` et `partially_paid`, US-066). Refus `400` `billing.invalid_query` : statut inconnu, période incohérente ou pagination invalide.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -106,7 +108,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices.InvoicesRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Lister les factures de l&apos;établissement actif
+        /// Factures de l&apos;établissement actif, de la plus récente à la plus ancienne. `from` et `to` bornent la date d&apos;émission. `unpaid=true` ne garde que les **impayées** (solde positif : `issued` et `partially_paid`, US-066). Refus `400` `billing.invalid_query` : statut inconnu, période incohérente ou pagination invalide.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class InvoicesRequestBuilderGetQueryParameters 
@@ -140,6 +142,10 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices
             #pragma warning disable CS1591
             [QueryParameter("to")]
             public Date? To { get; set; }
+            #pragma warning restore CS1591
+            #pragma warning disable CS1591
+            [QueryParameter("unpaid")]
+            public bool? Unpaid { get; set; }
             #pragma warning restore CS1591
         }
     }

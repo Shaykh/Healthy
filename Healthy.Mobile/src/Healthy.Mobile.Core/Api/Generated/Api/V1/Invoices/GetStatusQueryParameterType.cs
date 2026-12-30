@@ -8,10 +8,6 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Invoices
     public enum GetStatusQueryParameterType
     #pragma warning restore CS1591
     {
-        [EnumMember(Value = "draft")]
-        #pragma warning disable CS1591
-        Draft,
-        #pragma warning restore CS1591
         [EnumMember(Value = "issued")]
         #pragma warning disable CS1591
         Issued,

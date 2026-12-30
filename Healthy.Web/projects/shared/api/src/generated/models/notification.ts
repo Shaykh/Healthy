@@ -4,16 +4,21 @@
 export interface Notification {
 
   /**
-   * Rendez-vous concerné ; absent pour `waitlist_offer`
+   * Rendez-vous concerné ; absent pour `waitlist_offer`, `invoice_settled`, `guardian_request`, `dependent_added` et `guardian_added`
    */
   appointmentId?: string;
   body?: string;
   id?: string;
 
   /**
+   * Facture concernée, pour `invoice_settled` seulement
+   */
+  invoiceId?: string;
+
+  /**
    * Nature de la notification (US-046) ; les gabarits ne portent ni motif ni spécialité
    */
-  kind?: 'appointment_confirmed' | 'appointment_reminder' | 'appointment_cancelled' | 'appointment_rescheduled' | 'waitlist_offer' | 'appointment_expired' | 'payment_failed' | 'payment_refunded';
+  kind?: 'appointment_confirmed' | 'appointment_reminder' | 'appointment_cancelled' | 'appointment_rescheduled' | 'waitlist_offer' | 'appointment_expired' | 'payment_failed' | 'payment_refunded' | 'invoice_settled' | 'guardian_request' | 'dependent_added' | 'guardian_added';
   occurredAt?: string;
   readAt?: string;
   title?: string;

@@ -7,7 +7,7 @@ import { Block } from '../models/block';
 export interface Agenda {
 
   /**
-   * Rendez-vous de la période (D9) : sans nom de patient jusqu'à l'itération 18 (identifiant, code, statut, acte, heures ; le client affiche « Patient » et le code)
+   * Rendez-vous de la période (D9) avec `patientDisplayName` depuis l'itération 18 (D5) ; à défaut de nom connu, le client affiche « Patient » et le code
    */
   appointments: Array<Appointment>;
 

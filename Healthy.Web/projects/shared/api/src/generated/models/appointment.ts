@@ -30,9 +30,9 @@ export interface Appointment {
    * Présent pour un rendez-vous `cancelled`
    */
   cancelledBy?: 'patient' | 'establishment';
-  code?: string;
-  end?: string;
-  establishmentId?: string;
+  code: string;
+  end: string;
+  establishmentId: string;
 
   /**
    * Échéance de la retenue du créneau (15 minutes, bornée au début du rendez-vous, D4) ; présente en `pending_payment` seulement
@@ -43,7 +43,7 @@ export interface Appointment {
    * Secondes restantes de la retenue, calculées par le serveur au moment de la réponse : le compte à rebours ne dépend pas de l'horloge de l'appareil (D17) ; présent en `pending_payment` seulement
    */
   holdRemainingSeconds?: number;
-  id?: string;
+  id: string;
   onlineAmountKind?: OnlineAmountKind;
 
   /**
@@ -52,9 +52,14 @@ export interface Appointment {
   onlineAmountXof?: number;
 
   /**
+   * Nom affiché du patient (projection des événements `patient.*`, D5) : **rendu aux rôles de l'établissement seulement**, jamais au patient ni à son responsable ; absent tant qu'il n'est pas connu ou après la suppression du compte
+   */
+  patientDisplayName?: string;
+
+  /**
    * Le patient concerné (la personne à charge pour un rendez-vous d'un proche)
    */
-  patientId?: string;
+  patientId: string;
 
   /**
    * `on_site` ou `online`
@@ -65,17 +70,17 @@ export interface Appointment {
    * Nom affiché du praticien (projection `staff.professional-profile-changed`)
    */
   professionalDisplayName?: string;
-  professionalId?: string;
-  siteId?: string;
+  professionalId: string;
+  siteId: string;
 
   /**
    * Nom du site (projection `directory.site-changed`)
    */
   siteName?: string;
-  start?: string;
+  start: string;
 
   /**
-   * `pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived` à `no_show` à l'itération 18
+   * `pending_payment` (créneau retenu, paiement attendu), `confirmed`, `cancelled` et `expired` (retenue échue sans paiement ; un paiement tardif peut le confirmer, RG-063) ; `arrived`, `in_consultation`, `completed` et `no_show` depuis l'itération 18 (RG-041)
    */
-  status?: 'pending_payment' | 'pending' | 'confirmed' | 'arrived' | 'in_consultation' | 'completed' | 'cancelled' | 'no_show' | 'expired';
+  status: 'pending_payment' | 'pending' | 'confirmed' | 'arrived' | 'in_consultation' | 'completed' | 'cancelled' | 'no_show' | 'expired';
 }

@@ -18,16 +18,28 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         /// <summary>The byMeans property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing_byMeans? ByMeans { get; set; }
+        public global::Healthy.Mobile.Core.Api.Generated.Models.ClosingByMeans? ByMeans { get; set; }
 #nullable restore
 #else
-        public global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing_byMeans ByMeans { get; set; }
+        public global::Healthy.Mobile.Core.Api.Generated.Models.ClosingByMeans ByMeans { get; set; }
 #endif
+        /// <summary>Vrai pour une journée passée, qui ne change plus</summary>
+        public bool? Closed { get; set; }
         /// <summary>The date property</summary>
         public Date? Date { get; set; }
-        /// <summary>The invoiceCount property</summary>
+        /// <summary>Factures distinctes portant une écriture dans la journée</summary>
         public int? InvoiceCount { get; set; }
-        /// <summary>Montant en francs CFA (XOF), entier</summary>
+        /// <summary>Paiements en ligne nets de la journée (XOF), à part</summary>
+        public int? OnlineXof { get; set; }
+        /// <summary>The sites property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosingSite>? Sites { get; set; }
+#nullable restore
+#else
+        public List<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosingSite> Sites { get; set; }
+#endif
+        /// <summary>Total net encaissé sur place (XOF), somme de `byMeans`</summary>
         public int? TotalXof { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing"/> and sets the default values.
@@ -54,9 +66,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "byMeans", n => { ByMeans = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing_byMeans>(global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing_byMeans.CreateFromDiscriminatorValue); } },
+                { "byMeans", n => { ByMeans = n.GetObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.ClosingByMeans>(global::Healthy.Mobile.Core.Api.Generated.Models.ClosingByMeans.CreateFromDiscriminatorValue); } },
+                { "closed", n => { Closed = n.GetBoolValue(); } },
                 { "date", n => { Date = n.GetDateValue(); } },
                 { "invoiceCount", n => { InvoiceCount = n.GetIntValue(); } },
+                { "onlineXof", n => { OnlineXof = n.GetIntValue(); } },
+                { "sites", n => { Sites = n.GetCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosingSite>(global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosingSite.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "totalXof", n => { TotalXof = n.GetIntValue(); } },
             };
         }
@@ -67,9 +82,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing_byMeans>("byMeans", ByMeans);
+            writer.WriteObjectValue<global::Healthy.Mobile.Core.Api.Generated.Models.ClosingByMeans>("byMeans", ByMeans);
+            writer.WriteBoolValue("closed", Closed);
             writer.WriteDateValue("date", Date);
             writer.WriteIntValue("invoiceCount", InvoiceCount);
+            writer.WriteIntValue("onlineXof", OnlineXof);
+            writer.WriteCollectionOfObjectValues<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosingSite>("sites", Sites);
             writer.WriteIntValue("totalXof", TotalXof);
             writer.WriteAdditionalData(AdditionalData);
         }

@@ -7,8 +7,8 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { PatientProfile } from '../../models/patient-profile';
-import { PatientProfileInput } from '../../models/patient-profile-input';
+import { EstablishmentPatient } from '../../models/establishment-patient';
+import { EstablishmentPatientInput } from '../../models/establishment-patient-input';
 
 export interface RegisterPatientForEstablishment$Params {
 
@@ -21,10 +21,10 @@ export interface RegisterPatientForEstablishment$Params {
  * Clé d'idempotence générée par le client, conservée 24 h
  */
   'Idempotency-Key': string;
-      body: PatientProfileInput
+      body: EstablishmentPatientInput
 }
 
-export function registerPatientForEstablishment(http: HttpClient, rootUrl: string, params: RegisterPatientForEstablishment$Params, context?: HttpContext): Observable<StrictHttpResponse<PatientProfile>> {
+export function registerPatientForEstablishment(http: HttpClient, rootUrl: string, params: RegisterPatientForEstablishment$Params, context?: HttpContext): Observable<StrictHttpResponse<EstablishmentPatient>> {
   const rb = new RequestBuilder(rootUrl, registerPatientForEstablishment.PATH, 'post');
   if (params) {
     rb.header('X-Establishment-Id', params['X-Establishment-Id'], {});
@@ -37,7 +37,7 @@ export function registerPatientForEstablishment(http: HttpClient, rootUrl: strin
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<PatientProfile>;
+      return r as StrictHttpResponse<EstablishmentPatient>;
     })
   );
 }

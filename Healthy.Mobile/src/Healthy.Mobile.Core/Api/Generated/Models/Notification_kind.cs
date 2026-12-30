@@ -39,5 +39,21 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         #pragma warning disable CS1591
         Payment_refunded,
         #pragma warning restore CS1591
+        [EnumMember(Value = "invoice_settled")]
+        #pragma warning disable CS1591
+        Invoice_settled,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "guardian_request")]
+        #pragma warning disable CS1591
+        Guardian_request,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "dependent_added")]
+        #pragma warning disable CS1591
+        Dependent_added,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "guardian_added")]
+        #pragma warning disable CS1591
+        Guardian_added,
+        #pragma warning restore CS1591
     }
 }

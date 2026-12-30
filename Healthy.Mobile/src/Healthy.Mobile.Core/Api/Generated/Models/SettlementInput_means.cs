@@ -12,13 +12,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         #pragma warning disable CS1591
         Cash,
         #pragma warning restore CS1591
-        [EnumMember(Value = "mobile_money_counter")]
+        [EnumMember(Value = "mobile_money")]
         #pragma warning disable CS1591
-        Mobile_money_counter,
+        Mobile_money,
         #pragma warning restore CS1591
-        [EnumMember(Value = "card_counter")]
+        [EnumMember(Value = "card")]
         #pragma warning disable CS1591
-        Card_counter,
+        Card,
         #pragma warning restore CS1591
     }
 }

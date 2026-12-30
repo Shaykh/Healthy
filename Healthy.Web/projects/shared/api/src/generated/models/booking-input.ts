@@ -14,6 +14,11 @@ export interface BookingInput {
   patientId?: string;
 
   /**
+   * Secrétariat seulement, obligatoire et vrai (D3) : l'agent atteste avoir informé le patient ; ignoré pour un patient
+   */
+  patientInformed?: boolean;
+
+  /**
    * Mode choisi parmi les `paymentModes` des conditions de réservation ; un mode non proposé est refusé (`409` `appointment.payment_mode_unavailable`, D6)
    */
   paymentMode: 'online' | 'on_site';

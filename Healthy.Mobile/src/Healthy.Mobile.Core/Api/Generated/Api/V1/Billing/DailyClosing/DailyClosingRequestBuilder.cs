@@ -34,11 +34,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Billing.DailyClosing
         {
         }
         /// <summary>
-        /// Synthèse des recettes de la journée
+        /// Clôture **calculée à la lecture** sur la date d&apos;enregistrement des écritures, en heure d&apos;Abidjan (RG-068, D12), par site et par moyen de paiement ; les paiements en ligne sont comptés à part (`onlineXof`). `date` absente : la journée en cours ; une journée passée ne change plus (`closed`). Les montants sont nets : une écriture inverse (ou un remboursement) du jour se retranche du jour où elle est enregistrée, un total peut donc être négatif. `siteId` restreint à un site. Refus `400` `billing.invalid_query` : date mal formée.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -53,13 +54,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Billing.DailyClosing
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.DailyClosing.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Synthèse des recettes de la journée
+        /// Clôture **calculée à la lecture** sur la date d&apos;enregistrement des écritures, en heure d&apos;Abidjan (RG-068, D12), par site et par moyen de paiement ; les paiements en ligne sont comptés à part (`onlineXof`). `date` absente : la journée en cours ; une journée passée ne change plus (`closed`). Les montants sont nets : une écriture inverse (ou un remboursement) du jour se retranche du jour où elle est enregistrée, un total peut donc être négatif. `siteId` restreint à un site. Refus `400` `billing.invalid_query` : date mal formée.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -87,7 +89,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Billing.DailyClosing
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Billing.DailyClosing.DailyClosingRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Synthèse des recettes de la journée
+        /// Clôture **calculée à la lecture** sur la date d&apos;enregistrement des écritures, en heure d&apos;Abidjan (RG-068, D12), par site et par moyen de paiement ; les paiements en ligne sont comptés à part (`onlineXof`). `date` absente : la journée en cours ; une journée passée ne change plus (`closed`). Les montants sont nets : une écriture inverse (ou un remboursement) du jour se retranche du jour où elle est enregistrée, un total peut donc être négatif. `siteId` restreint à un site. Refus `400` `billing.invalid_query` : date mal formée.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class DailyClosingRequestBuilderGetQueryParameters 

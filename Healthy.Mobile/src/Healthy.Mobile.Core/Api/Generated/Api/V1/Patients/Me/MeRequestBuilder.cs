@@ -3,6 +3,7 @@
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.DeletionRequest;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Dependents;
 using Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites;
+using Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.GuardianRequests;
 using Healthy.Mobile.Core.Api.Generated.Models;
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -34,6 +35,11 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me
         public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites.FavoritesRequestBuilder Favorites
         {
             get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.Favorites.FavoritesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The guardianRequests property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.GuardianRequests.GuardianRequestsRequestBuilder GuardianRequests
+        {
+            get => new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.GuardianRequests.GuardianRequestsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.Me.MeRequestBuilder"/> and sets the default values.

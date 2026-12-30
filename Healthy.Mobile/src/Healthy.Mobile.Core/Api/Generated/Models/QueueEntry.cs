@@ -18,7 +18,15 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
         public Guid? AppointmentId { get; set; }
         /// <summary>The arrivedAt property</summary>
         public DateTimeOffset? ArrivedAt { get; set; }
-        /// <summary>The patientDisplayName property</summary>
+        /// <summary>The code property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Code { get; set; }
+#nullable restore
+#else
+        public string Code { get; set; }
+#endif
+        /// <summary>Nom affiché du patient (rôles de l&apos;établissement) ; absent tant qu&apos;il n&apos;est pas connu</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public string? PatientDisplayName { get; set; }
@@ -26,8 +34,24 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
 #else
         public string PatientDisplayName { get; set; }
 #endif
+        /// <summary>The patientId property</summary>
+        public Guid? PatientId { get; set; }
+        /// <summary>The professionalDisplayName property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? ProfessionalDisplayName { get; set; }
+#nullable restore
+#else
+        public string ProfessionalDisplayName { get; set; }
+#endif
         /// <summary>The professionalId property</summary>
         public Guid? ProfessionalId { get; set; }
+        /// <summary>The siteId property</summary>
+        public Guid? SiteId { get; set; }
+        /// <summary>The start property</summary>
+        public DateTimeOffset? Start { get; set; }
+        /// <summary>The status property</summary>
+        public global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry_status? Status { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry"/> and sets the default values.
         /// </summary>
@@ -55,8 +79,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             {
                 { "appointmentId", n => { AppointmentId = n.GetGuidValue(); } },
                 { "arrivedAt", n => { ArrivedAt = n.GetDateTimeOffsetValue(); } },
+                { "code", n => { Code = n.GetStringValue(); } },
                 { "patientDisplayName", n => { PatientDisplayName = n.GetStringValue(); } },
+                { "patientId", n => { PatientId = n.GetGuidValue(); } },
+                { "professionalDisplayName", n => { ProfessionalDisplayName = n.GetStringValue(); } },
                 { "professionalId", n => { ProfessionalId = n.GetGuidValue(); } },
+                { "siteId", n => { SiteId = n.GetGuidValue(); } },
+                { "start", n => { Start = n.GetDateTimeOffsetValue(); } },
+                { "status", n => { Status = n.GetEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry_status>(); } },
             };
         }
         /// <summary>
@@ -68,8 +98,14 @@ namespace Healthy.Mobile.Core.Api.Generated.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("appointmentId", AppointmentId);
             writer.WriteDateTimeOffsetValue("arrivedAt", ArrivedAt);
+            writer.WriteStringValue("code", Code);
             writer.WriteStringValue("patientDisplayName", PatientDisplayName);
+            writer.WriteGuidValue("patientId", PatientId);
+            writer.WriteStringValue("professionalDisplayName", ProfessionalDisplayName);
             writer.WriteGuidValue("professionalId", ProfessionalId);
+            writer.WriteGuidValue("siteId", SiteId);
+            writer.WriteDateTimeOffsetValue("start", Start);
+            writer.WriteEnumValue<global::Healthy.Mobile.Core.Api.Generated.Models.QueueEntry_status>("status", Status);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

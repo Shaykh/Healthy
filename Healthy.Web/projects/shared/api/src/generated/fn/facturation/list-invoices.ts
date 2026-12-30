@@ -22,7 +22,8 @@ export interface ListInvoices$Params {
  * Champs à renvoyer, séparés par des virgules (sobriété réseau)
  */
   fields?: string;
-  status?: 'draft' | 'issued' | 'partially_paid' | 'paid' | 'cancelled';
+  status?: 'issued' | 'partially_paid' | 'paid' | 'cancelled';
+  unpaid?: boolean;
   from?: string;
   to?: string;
 }
@@ -35,6 +36,7 @@ export function listInvoices(http: HttpClient, rootUrl: string, params: ListInvo
     rb.query('pageSize', params.pageSize, {});
     rb.query('fields', params.fields, {});
     rb.query('status', params.status, {});
+    rb.query('unpaid', params.unpaid, {});
     rb.query('from', params.from, {});
     rb.query('to', params.to, {});
   }

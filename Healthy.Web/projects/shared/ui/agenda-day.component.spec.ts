@@ -19,8 +19,8 @@ const BLOCKS: Block[] = [
   { id: 'b2', establishmentId: 'e1', professionalId: 'p1', from: '2026-12-22T22:00:00Z', to: '2026-12-23T01:00:00Z' },
 ];
 const APPOINTMENTS: Appointment[] = [
-  { id: 'a1', professionalId: 'p1', siteId: 's1', start: '2026-12-23T11:00:00Z', end: '2026-12-23T11:30:00Z', status: 'confirmed', code: 'RV-1' },
-  { id: 'a2', professionalId: 'p1', siteId: 's1', start: '2026-12-23T11:30:00Z', end: '2026-12-23T12:00:00Z', status: 'no_show' },
+  { id: 'a1', professionalId: 'p1', siteId: 's1', start: '2026-12-23T11:00:00Z', end: '2026-12-23T11:30:00Z', status: 'confirmed', code: 'RV-1' } as Appointment,
+  { id: 'a2', professionalId: 'p1', siteId: 's1', start: '2026-12-23T11:30:00Z', end: '2026-12-23T12:00:00Z', status: 'no_show' } as Appointment,
 ];
 
 describe('AgendaDayComponent (US-041, D9)', () => {
@@ -122,7 +122,7 @@ describe('AgendaDayComponent (US-041, D9)', () => {
       day: '2026-12-23',
       availability: [],
       blocks: [],
-      appointments: [{ id: 'a9', start: '2026-12-23T10:00:00Z', end: '2026-12-23T10:30:00Z' }],
+      appointments: [{ id: 'a9', start: '2026-12-23T10:00:00Z', end: '2026-12-23T10:30:00Z' } as Appointment],
     });
 
     const row = el.querySelector('.agenda-day__entry--appointment') as HTMLElement;
@@ -133,7 +133,7 @@ describe('AgendaDayComponent (US-041, D9)', () => {
 
 describe('AgendaDayComponent : rendez-vous de la plateforme (D9, itération 16)', () => {
   const APPOINTMENT: Appointment = {
-    id: 'a9', professionalId: 'p1', siteId: 's1', start: '2026-12-23T09:00:00Z', end: '2026-12-23T09:30:00Z', status: 'confirmed', code: 'RV-9', actLabel: 'Consultation',
+    id: 'a9', establishmentId: 'e1', patientId: 'pt1', professionalId: 'p1', siteId: 's1', start: '2026-12-23T09:00:00Z', end: '2026-12-23T09:30:00Z', status: 'confirmed', code: 'RV-9', actLabel: 'Consultation',
   };
   const render = async (inputs: Record<string, unknown>) => {
     TestBed.configureTestingModule({ providers: [provideTestTransloco({ en }, 'en')] });

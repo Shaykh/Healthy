@@ -53,11 +53,12 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients
         {
         }
         /// <summary>
-        /// Rechercher les patients de l&apos;établissement actif (nom, téléphone, identifiant)
+        /// Recherche limitée aux patients **liés à l&apos;établissement actif** (projection `establishment_patients`, itération 18, D4) : ceux que le secrétariat a créés et ceux qui y ont un rendez-vous. Un patient sans lien n&apos;apparaît jamais, même à l&apos;identique (US-042 c2). Téléphone masqué (`phoneMasked`). Fiche réduite : ni couverture, ni adresse, ni existence d&apos;un compte (`status` n&apos;est pas rendu à l&apos;établissement). `400` `patient.invalid_query` : paramètre de recherche ou de pagination invalide.
         /// </summary>
         /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -72,28 +73,31 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients
             var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
+                { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
             return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PagedPatientSummaries.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Créer un patient depuis le secrétariat (rendez-vous pris par téléphone ou sur place)
+        /// Crée un patient **non réclamé** (sans compte, RG-008) et le lie à l&apos;établissement actif (D2, D4). Une inscription ultérieure avec le même téléphone, le nom et la date de naissance confirmés rattache le dossier au compte.**Adulte** : nom, prénom, date de naissance et `phone`. Si un dossier porte **exactement** le même téléphone, le même nom, le même prénom et la même date de naissance, l&apos;établissement est lié à ce dossier, qui n&apos;est pas modifié ; sinon un nouveau dossier est créé.**Mineur** (moins de 18 ans, RG-003) : l&apos;enfant est créé comme **personne à charge** avec son responsable (`guardian` : nom, prénom, téléphone, lien). Le responsable, adulte, est rapproché d&apos;un dossier existant selon la même règle (sa date de naissance est obligatoire, son rôle est représentant légal, P14) ; s&apos;il a un compte, il est prévenu dans l&apos;application. `phone` n&apos;est pas attendu pour l&apos;enfant. L&apos;enfant et le responsable sont liés à l&apos;établissement.**Enfant déjà lié à l&apos;établissement** (même nom, prénom et date de naissance, P17), sous un autre responsable : `409` `patient.possible_duplicate` avec, dans `candidates`, les seules fiches réduites déjà visibles de l&apos;établissement. L&apos;agent ajoute alors le responsable à l&apos;enfant existant (`addEstablishmentPatientGuardian`) ou confirme qu&apos;il s&apos;agit d&apos;une autre personne (`confirmNewPatient: true`, avec une nouvelle `Idempotency-Key`) ; le responsable de l&apos;homonyme lié à l&apos;établissement n&apos;est alors pas sollicité (P23). Un enfant identique déjà à la charge du responsable rapproché est réutilisé.Un dossier identique **hors** de l&apos;établissement ne change pas la réponse : le dossier demandé est créé, et la suite (P18) se traite hors de cette route, sans que l&apos;établissement ni le demandeur en soient informés.**Aucune révélation** (D2) : la réponse est la même, par son statut, sa forme et son contenu, que les dossiers aient existé ou non. Elle ne contient que les informations saisies du patient et son identifiant : ni compte, ni couverture, ni adresse, ni responsable, ni indication d&apos;un rattachement. Aucun code d&apos;erreur ne dépend de l&apos;existence d&apos;un dossier hors de l&apos;établissement.Publie `patient.registered-by-establishment`, et `patient.dependent-added` pour un mineur nouvellement rattaché à son responsable. `Idempotency-Key` obligatoire. Refus `400` : `patient.invalid_registration` (nom, prénom ou date de naissance absent ou incohérent ; `phone` absent pour un adulte ; responsable incomplet ; `guardian` pour un adulte), `patient.invalid_phone` (numéro non ivoirien, RG-001), `patient.underage` (mineur **sans** responsable, ou responsable mineur) ; `409` `patient.possible_duplicate` et `idempotency.in_progress` ; `422` `idempotency.key_reused`.
         /// </summary>
-        /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile"/></returns>
-        /// <param name="body">The request body</param>
+        /// <returns>A <see cref="global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatient"/></returns>
+        /// <param name="body">Patient créé par le secrétariat (D2), données minimales ; `phone` pour un adulte, `guardian` pour un mineur</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 400 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 401 status code</exception>
         /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 403 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.PossibleDuplicateProblem">When receiving a 409 status code</exception>
+        /// <exception cref="global::Healthy.Mobile.Core.Api.Generated.Models.Problem">When receiving a 422 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatient?> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatientInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatient> PostAsync(global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatientInput body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -103,11 +107,13 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients
                 { "400", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "401", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
                 { "403", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
+                { "409", global::Healthy.Mobile.Core.Api.Generated.Models.PossibleDuplicateProblem.CreateFromDiscriminatorValue },
+                { "422", global::Healthy.Mobile.Core.Api.Generated.Models.Problem.CreateFromDiscriminatorValue },
             };
-            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfile.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+            return await RequestAdapter.SendAsync<global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatient>(requestInfo, global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatient.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Rechercher les patients de l&apos;établissement actif (nom, téléphone, identifiant)
+        /// Recherche limitée aux patients **liés à l&apos;établissement actif** (projection `establishment_patients`, itération 18, D4) : ceux que le secrétariat a créés et ceux qui y ont un rendez-vous. Un patient sans lien n&apos;apparaît jamais, même à l&apos;identique (US-042 c2). Téléphone masqué (`phoneMasked`). Fiche réduite : ni couverture, ni adresse, ni existence d&apos;un compte (`status` n&apos;est pas rendu à l&apos;établissement). `400` `patient.invalid_query` : paramètre de recherche ou de pagination invalide.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -126,18 +132,18 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients
             return requestInfo;
         }
         /// <summary>
-        /// Créer un patient depuis le secrétariat (rendez-vous pris par téléphone ou sur place)
+        /// Crée un patient **non réclamé** (sans compte, RG-008) et le lie à l&apos;établissement actif (D2, D4). Une inscription ultérieure avec le même téléphone, le nom et la date de naissance confirmés rattache le dossier au compte.**Adulte** : nom, prénom, date de naissance et `phone`. Si un dossier porte **exactement** le même téléphone, le même nom, le même prénom et la même date de naissance, l&apos;établissement est lié à ce dossier, qui n&apos;est pas modifié ; sinon un nouveau dossier est créé.**Mineur** (moins de 18 ans, RG-003) : l&apos;enfant est créé comme **personne à charge** avec son responsable (`guardian` : nom, prénom, téléphone, lien). Le responsable, adulte, est rapproché d&apos;un dossier existant selon la même règle (sa date de naissance est obligatoire, son rôle est représentant légal, P14) ; s&apos;il a un compte, il est prévenu dans l&apos;application. `phone` n&apos;est pas attendu pour l&apos;enfant. L&apos;enfant et le responsable sont liés à l&apos;établissement.**Enfant déjà lié à l&apos;établissement** (même nom, prénom et date de naissance, P17), sous un autre responsable : `409` `patient.possible_duplicate` avec, dans `candidates`, les seules fiches réduites déjà visibles de l&apos;établissement. L&apos;agent ajoute alors le responsable à l&apos;enfant existant (`addEstablishmentPatientGuardian`) ou confirme qu&apos;il s&apos;agit d&apos;une autre personne (`confirmNewPatient: true`, avec une nouvelle `Idempotency-Key`) ; le responsable de l&apos;homonyme lié à l&apos;établissement n&apos;est alors pas sollicité (P23). Un enfant identique déjà à la charge du responsable rapproché est réutilisé.Un dossier identique **hors** de l&apos;établissement ne change pas la réponse : le dossier demandé est créé, et la suite (P18) se traite hors de cette route, sans que l&apos;établissement ni le demandeur en soient informés.**Aucune révélation** (D2) : la réponse est la même, par son statut, sa forme et son contenu, que les dossiers aient existé ou non. Elle ne contient que les informations saisies du patient et son identifiant : ni compte, ni couverture, ni adresse, ni responsable, ni indication d&apos;un rattachement. Aucun code d&apos;erreur ne dépend de l&apos;existence d&apos;un dossier hors de l&apos;établissement.Publie `patient.registered-by-establishment`, et `patient.dependent-added` pour un mineur nouvellement rattaché à son responsable. `Idempotency-Key` obligatoire. Refus `400` : `patient.invalid_registration` (nom, prénom ou date de naissance absent ou incohérent ; `phone` absent pour un adulte ; responsable incomplet ; `guardian` pour un adulte), `patient.invalid_phone` (numéro non ivoirien, RG-001), `patient.underage` (mineur **sans** responsable, ou responsable mineur) ; `409` `patient.possible_duplicate` et `idempotency.in_progress` ; `422` `idempotency.key_reused`.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">The request body</param>
+        /// <param name="body">Patient créé par le secrétariat (D2), données minimales ; `phone` pour un adulte, `guardian` pour un mineur</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPostRequestInformation(global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatientInput body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPostRequestInformation(global::Healthy.Mobile.Core.Api.Generated.Models.PatientProfileInput body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Healthy.Mobile.Core.Api.Generated.Models.EstablishmentPatientInput body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -157,7 +163,7 @@ namespace Healthy.Mobile.Core.Api.Generated.Api.V1.Patients
             return new global::Healthy.Mobile.Core.Api.Generated.Api.V1.Patients.PatientsRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Rechercher les patients de l&apos;établissement actif (nom, téléphone, identifiant)
+        /// Recherche limitée aux patients **liés à l&apos;établissement actif** (projection `establishment_patients`, itération 18, D4) : ceux que le secrétariat a créés et ceux qui y ont un rendez-vous. Un patient sans lien n&apos;apparaît jamais, même à l&apos;identique (US-042 c2). Téléphone masqué (`phoneMasked`). Fiche réduite : ni couverture, ni adresse, ni existence d&apos;un compte (`status` n&apos;est pas rendu à l&apos;établissement). `400` `patient.invalid_query` : paramètre de recherche ou de pagination invalide.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class PatientsRequestBuilderGetQueryParameters 
